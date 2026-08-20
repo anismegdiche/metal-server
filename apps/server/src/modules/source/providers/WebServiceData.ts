@@ -18,8 +18,7 @@ import type { TInternalResponse } from "../../core/types/TInternalResponse"
 import type { U__sources_source } from "../../core/types/U__sources"
 import {
 	HttpErrorBadRequest,
-	HttpErrorInternalServerError,
-	HttpErrorNotImplemented
+	HttpErrorInternalServerError
 } from "../../errors/HttpErrors"
 import type { TContext } from "../../sandbox/types/TContext"
 import type {
@@ -252,12 +251,12 @@ export class WebServiceData extends absDataProvider {
 
 	@Logger.LogFunction()
 	ListEntities(_schemaRequest: TSchemaRequestListEntities): Promise<TInternalResponse<TSchemaResponse>> {
-		throw new HttpErrorNotImplemented()
+		throw new HttpErrorBadRequest()
 	}
 
 	@Logger.LogFunction()
 	AddEntity(_schemaRequest: TSchemaRequest): Promise<TInternalResponse<undefined>> {
-		throw new HttpErrorNotImplemented()
+		throw new HttpErrorBadRequest()
 	}
 
 	@Logger.LogFunction()

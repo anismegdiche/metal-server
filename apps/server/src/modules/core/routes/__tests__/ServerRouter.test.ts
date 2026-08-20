@@ -7,7 +7,10 @@ vi.mock("express", () => {
 		post: vi.fn().mockReturnThis(),
 		all: vi.fn().mockReturnThis(),
 	}
+	const mExpress = vi.fn().mockReturnValue(mRouter)
+	;(mExpress as typeof mExpress & { default: typeof mExpress }).default = mExpress
 	return {
+		default: mExpress,
 		Router: () => mRouter,
 	}
 })

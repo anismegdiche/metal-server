@@ -1,4 +1,4 @@
-/** biome-ignore-all lint/suspicious/noNonNullAssertedOptionalChain: <explanation> */
+/** biome-ignore-all lint/suspicious/noNonNullAssertedOptionalChain: <!+> */
 //
 //
 //

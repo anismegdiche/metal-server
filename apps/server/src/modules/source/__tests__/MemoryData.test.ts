@@ -1,6 +1,6 @@
 //
-/** biome-ignore-all lint/suspicious/noNonNullAssertedOptionalChain: <explanation> */
-/** biome-ignore-all lint/style/noNonNullAssertion: <explanation> */
+/** biome-ignore-all lint/suspicious/noNonNullAssertedOptionalChain: <!+> */
+/** biome-ignore-all lint/style/noNonNullAssertion: <!+> */
 import { DataBase } from "../../../types/DataBase"
 import { DataTable } from "../../../types/DataTable"
 import { Cache } from "../../cache/Cache"

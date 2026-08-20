@@ -10,6 +10,19 @@ import type { T_StepMetrics } from "../PlanMetrics"
 import { PLAN_METRICS, PlanMetrics } from "../PlanMetrics"
 import { Step } from "../Step"
 
+const metricsStore = vi.hoisted(() => new Map<string, any>())
+vi.mock("../../metrics/MetricsCollector", () => ({
+	MetricsCollector: {
+		Data: metricsStore,
+		Get: vi.fn((key: string, defaultValue?: any) => (metricsStore.has(key) ? metricsStore.get(key) : defaultValue)),
+		Set: vi.fn(),
+		DispatchEvent_set: vi.fn(),
+		DispatchEvent_inc: vi.fn(),
+		DispatchEvent_update: vi.fn(),
+		Bus: { dispatchEvent: vi.fn() },
+	},
+}))
+
 // Mock DataTable methods
 const mockDataTable = {
     Count: vi.fn(),
@@ -23,6 +36,7 @@ describe("Step Metrics Collection", () => {
 
     beforeEach(() => {
         vi.clearAllMocks()
+        metricsStore.clear()
         capturedEvents.length = 0
         // PlanMetrics.Metrics.clear()
         PlanMetrics.Set("test-plan", {

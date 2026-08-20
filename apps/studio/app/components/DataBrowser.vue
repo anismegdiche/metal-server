@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TreeItem } from '@nuxt/ui'
 import { getProviderIcon } from '~/utils/constants'
 
 interface SourceConfig {
@@ -21,46 +22,24 @@ const props = defineProps<{
   schemas: Record<string, SchemaConfig>
 }>()
 
-const treeData = computed(() =>
-  Object.entries(props.sources).map(([name, config]) => ({
-    name,
-    provider: config.provider,
-    schemas: Object.entries(props.schemas)
-      .filter(([, s]) => s.source === name)
-      .map(([schemaName, schemaConfig]) => ({
-        name: schemaName,
-        entities: schemaConfig.entities
-          ? Object.entries(schemaConfig.entities).map(([key, val]) => ({ name: key, source: val.source, entity: val.entity }))
-          : [],
-      })),
-  }))
-)
-
-const expandedSources = ref<Record<string, boolean>>({})
-
-function isSourceExpanded(name: string): boolean {
-  return expandedSources.value[name] ?? false
-}
-
-function toggleSource(name: string) {
-  expandedSources.value[name] = !isSourceExpanded(name)
-  if (isSourceExpanded(name) && !sourceEntities.value[name]) fetchSourceEntities(name)
-}
-
-const selectedEntity = ref<{ source: string; schema: string; entity: { name: string; source: string; entity: string } } | null>(null)
+const expandedKeys = ref<string[]>([])
+const selectedKey = ref<string | null>(null)
 const previewRows = ref<Record<string, unknown>[]>([])
 const previewFields = ref<string[]>([])
 const previewTotal = ref<number | null>(null)
 const previewLoading = ref(false)
+const previewError = ref<string | null>(null)
 
 const PREVIEW_LIMIT = 50
 
 const sourceEntities = ref<Record<string, { name: string; type?: string; size?: number }[]>>({})
 const sourceEntitiesLoading = ref<Record<string, boolean>>({})
+const sourceEntitiesError = ref<Record<string, string>>({})
 
 async function fetchSourceEntities(sourceName: string) {
   if (sourceEntitiesLoading.value[sourceName]) return
   sourceEntitiesLoading.value[sourceName] = true
+  sourceEntitiesError.value[sourceName] = ''
   try {
     const res = await $fetch<Record<string, unknown>>(`/server-api/api/source/${encodeURIComponent(sourceName)}`)
     const rows = (res.rows ?? []) as Record<string, unknown>[]
@@ -69,7 +48,9 @@ async function fetchSourceEntities(sourceName: string) {
       type: r.type ? String(r.type) : undefined,
       size: r.size ? Number(r.size) : undefined,
     }))
-  } catch {
+  } catch (e: any) {
+    const data = e?.data ?? e?.response?._data
+    sourceEntitiesError.value[sourceName] = data?.error ?? data?.message ?? e?.message ?? 'Unknown error'
     sourceEntities.value[sourceName] = []
   } finally {
     sourceEntitiesLoading.value[sourceName] = false
@@ -81,6 +62,7 @@ async function fetchEntityRows(sourceName: string, entityName: string) {
   previewRows.value = []
   previewFields.value = []
   previewTotal.value = null
+  previewError.value = null
   try {
     const res = await $fetch<Record<string, unknown>>(
       `/server-api/api/source/${encodeURIComponent(sourceName)}/${encodeURIComponent(entityName)}?limit=${PREVIEW_LIMIT}`,
@@ -98,7 +80,9 @@ async function fetchEntityRows(sourceName: string, entityName: string) {
     previewTotal.value = metadata?.__pagination__?.total ?? null
     previewFields.value = fieldNames
     previewRows.value = rows
-  } catch {
+  } catch (e: any) {
+    const data = e?.data ?? e?.response?._data
+    previewError.value = data?.error ?? data?.message ?? e?.message ?? 'Unknown error'
     previewFields.value = []
     previewRows.value = []
     previewTotal.value = null
@@ -107,9 +91,71 @@ async function fetchEntityRows(sourceName: string, entityName: string) {
   }
 }
 
-function selectEntity(sourceName: string, schemaName: string, entity: { name: string; source: string; entity: string }) {
-  selectedEntity.value = { source: sourceName, schema: schemaName, entity }
-  fetchEntityRows(sourceName, entity.entity)
+const selectedEntity = computed(() => {
+  if (!selectedKey.value) return null
+  const parts = selectedKey.value.split('/')
+  if (parts.length !== 2) return null
+  return { source: parts[0]!, entity: parts[1]! }
+})
+
+const treeItems = computed<TreeItem[]>(() => {
+  return Object.entries(props.sources).map(([name, config]) => {
+    const isLoading = sourceEntitiesLoading.value[name] ?? false
+    const entities = sourceEntities.value[name]
+
+    let children: TreeItem[]
+    if (isLoading) {
+      children = [{ label: 'Loading…', disabled: true }]
+    } else if (sourceEntitiesError.value[name]) {
+      children = [{ label: sourceEntitiesError.value[name], disabled: true, icon: 'i-lucide-circle-alert', _isError: true }]
+    } else if (entities !== undefined) {
+      children = entities.map(e => ({
+        label: e.name,
+        icon: 'i-lucide-table',
+        _size: e.size,
+      }))
+      if (children.length === 0) {
+        children = [{ label: 'No entities', disabled: true }]
+      }
+    } else {
+      children = [{ label: '…', disabled: true }]
+    }
+
+    return {
+      label: name,
+      icon: getProviderIcon(config.provider),
+      onSelect: (e: Event) => e.preventDefault(),
+      _isSource: true,
+      children,
+    }
+  })
+})
+
+function getTreeItemKey(item: TreeItem): string {
+  const label = item.label ?? ''
+  if (item.onSelect) return label
+  const parentEntry = treeItems.value.find(parent =>
+    parent.children?.some(child => child === item),
+  )
+  if (parentEntry?.label) return `${parentEntry.label}/${label}`
+  return label
+}
+
+function onTreeToggle(_event: unknown, item: TreeItem) {
+  const key = getTreeItemKey(item)
+  if (key.includes('/')) return
+  const alreadyLoaded = sourceEntities.value[key] !== undefined && !sourceEntitiesError.value[key]
+  if (!alreadyLoaded && !sourceEntitiesLoading.value[key]) {
+    fetchSourceEntities(key)
+  }
+}
+
+function onTreeSelect(_event: unknown, item: TreeItem) {
+  const key = getTreeItemKey(item)
+  if (!key.includes('/')) return
+  selectedKey.value = key
+  const parts = key.split('/')
+  fetchEntityRows(parts[0]!, parts[1]!)
 }
 </script>
 
@@ -125,33 +171,35 @@ function selectEntity(sourceName: string, schemaName: string, entity: { name: st
     <div class="flex h-96">
       <div class="w-56 border-r border-default flex flex-col shrink-0">
         <div class="flex-1 overflow-auto p-2">
-          <div v-for="node in treeData" :key="node.name" class="mb-1">
-            <div
-              class="flex items-center gap-1.5 px-2 py-1 cursor-pointer hover:bg-elevated/50 rounded text-sm font-medium"
-              @click="toggleSource(node.name)"
-            >
-              <UIcon :name="isSourceExpanded(node.name) ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" class="size-3 text-muted" />
-              <UIcon :name="getProviderIcon(node.provider)" class="size-3.5 text-primary" />
-              <span>{{ node.name }}</span>
-              <span v-if="sourceEntitiesLoading[node.name]" class="ml-auto text-[10px] text-muted">loading...</span>
-            </div>
-            <div v-if="isSourceExpanded(node.name)" class="ml-5 border-l border-default pl-2">
-              <div v-if="sourceEntitiesLoading[node.name]" class="px-2 py-1 text-xs text-muted italic">Loading entities...</div>
-              <div v-else-if="(sourceEntities[node.name] ?? []).length === 0" class="px-2 py-1 text-xs text-muted italic">No entities found</div>
-              <div
-                v-for="ent in sourceEntities[node.name] ?? []"
-                :key="ent.name"
-                class="flex items-center gap-1.5 px-2 py-1 cursor-pointer hover:bg-elevated/50 rounded text-sm"
-                :class="{ 'bg-elevated/50': selectedEntity?.entity.entity === ent.name && selectedEntity?.source === node.name }"
-                @click="selectEntity(node.name, node.name, { name: ent.name, source: node.name, entity: ent.name })"
-              >
-                <UIcon name="i-lucide-table" class="size-3.5 text-info" />
-                <span>{{ ent.name }}</span>
-                <span v-if="ent.size" class="ml-auto text-[10px] text-muted">{{ ent.size.toLocaleString() }}</span>
-              </div>
-            </div>
-          </div>
-          <div v-if="treeData.length === 0" class="px-2 py-1 text-xs text-muted italic">No sources</div>
+          <UTree
+            :items="treeItems"
+            :get-key="getTreeItemKey"
+            v-model:expanded="expandedKeys"
+            size="sm"
+            @toggle="onTreeToggle"
+            @select="onTreeSelect"
+          >
+            <template #item-leading="{ item }">
+              <UIcon
+                v-if="item.icon"
+                :name="item.icon"
+                :class="(item as any)._isError ? 'text-error' : (item as any)._isSource ? 'text-primary' : 'text-info'"
+                class="size-4 shrink-0"
+              />
+            </template>
+            <template #item-label="{ item }">
+              <UTooltip v-if="(item as any)._isError" :text="String(item.label)" :ui="{ content: 'max-w-full text-xs h-full' }">
+                <span class="text-error">{{ item.label }}</span>
+              </UTooltip>
+              <span v-else>{{ item.label }}</span>
+            </template>
+            <template #item-trailing="{ item }">
+              <span v-if="(item as any)._size" class="text-[10px] text-muted">
+                {{ (item as any)._size.toLocaleString() }}
+              </span>
+            </template>
+          </UTree>
+          <div v-if="treeItems.length === 0" class="px-2 py-1 text-xs text-muted italic">No sources</div>
         </div>
       </div>
 
@@ -159,9 +207,10 @@ function selectEntity(sourceName: string, schemaName: string, entity: { name: st
         <div v-if="selectedEntity" class="flex flex-col h-full">
           <div class="px-3 py-2 border-b border-default flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-medium">{{ selectedEntity.source }}.{{ selectedEntity.entity.name }}</h3>
+              <h3 class="text-sm font-medium">{{ selectedEntity.source }}.{{ selectedEntity.entity }}</h3>
               <p class="text-[10px] text-muted">
-                <template v-if="previewTotal != null && previewRows.length < previewTotal">Showing first {{ previewRows.length }} of {{ previewTotal.toLocaleString() }} rows</template>
+                <template v-if="previewTotal != null && previewRows.length < previewTotal">Showing first {{
+                  previewRows.length }} of {{ previewTotal.toLocaleString() }} rows</template>
                 <template v-else>{{ previewRows.length }} rows</template>
                 &middot; {{ previewFields.length }} columns
               </p>
@@ -173,12 +222,16 @@ function selectEntity(sourceName: string, schemaName: string, entity: { name: st
             </div>
           </div>
           <div class="flex-1 overflow-auto p-3">
-            <div v-if="previewLoading" class="flex items-center justify-center text-muted text-sm py-8">Loading rows...</div>
+            <div v-if="previewLoading" class="flex items-center justify-center text-muted text-sm py-8">Loading rows...
+            </div>
             <UTable v-else-if="previewRows.length > 0"
-              :columns="previewFields.map(c => ({ accessorKey: c, header: c }))"
-              :data="previewRows"
-              :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }"
-            />
+              :columns="previewFields.map(c => ({ accessorKey: c, header: c }))" :data="previewRows"
+              :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }" />
+            <div v-else-if="previewError" class="flex flex-col items-center justify-center text-sm py-8 gap-2">
+              <UIcon name="i-lucide-circle-alert" class="size-8 text-error" />
+              <span class="text-error font-medium">Failed to load data</span>
+              <span class="text-xs text-muted text-center max-w-sm">{{ previewError }}</span>
+            </div>
             <div v-else class="flex items-center justify-center text-muted text-sm py-8">No rows returned</div>
           </div>
         </div>

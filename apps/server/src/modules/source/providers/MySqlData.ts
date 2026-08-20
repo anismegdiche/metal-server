@@ -220,7 +220,7 @@ export class MySqlData extends absDataProvider {
 
 	@Logger.LogFunction()
 	async AddEntity(_schemaRequest: TSchemaRequest): Promise<TInternalResponse<undefined>> {
-		throw new HttpErrorNotImplemented("AddEntity operation is not implemented")
+		throw new HttpErrorNotImplemented()
 	}
 
 	@Logger.LogFunction()

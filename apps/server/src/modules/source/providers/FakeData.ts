@@ -86,11 +86,11 @@ import { RESPONSE } from "../../core/@consts"
 import { HttpResponse } from "../../core/HttpResponse"
 import type { TInternalResponse } from "../../core/types/TInternalResponse"
 import type { U__sources_source } from "../../core/types/U__sources"
-import { HttpErrorBadRequest, HttpErrorNotFound, HttpErrorNotImplemented } from "../../errors/HttpErrors"
+import { HttpErrorBadRequest, HttpErrorNotFound } from "../../errors/HttpErrors"
 import { Sandbox } from "../../sandbox/Sandbox"
 import type { TContext } from "../../sandbox/types/TContext"
 import type {
-	TSchemaRequest,
+	TSchemaRequestAddEntity,
 	TSchemaRequestDelete,
 	TSchemaRequestInsert,
 	TSchemaRequestListEntities,
@@ -320,8 +320,8 @@ export class FakeData extends MemoryData {
 	}
 
 	@Logger.LogFunction()
-	async AddEntity(_schemaRequest: TSchemaRequest): Promise<TInternalResponse<undefined>> {
-		throw new HttpErrorNotImplemented("FakeData: entities are defined in source configuration")
+	async AddEntity(schemaRequest: TSchemaRequestAddEntity): Promise<TInternalResponse<undefined>> {
+		return super.AddEntity(schemaRequest)
 	}
 
 	@Logger.LogFunction()
@@ -364,17 +364,17 @@ export class FakeData extends MemoryData {
 
 		if (Object.keys(fields).length === 0) return []
 
-		// entity locale		
+		// entity locale
 		const locale =
 			LOCALE_MAP[
-			this._fakeDataConfig.options?.entities
-				? (Object.values(this._fakeDataConfig.options.entities)[0]?.locale ?? "en_US")
-				: "en_US"
+				this._fakeDataConfig.options?.entities
+					? (Object.values(this._fakeDataConfig.options.entities)[0]?.locale ?? "en_US")
+					: "en_US"
 			] ?? en_US
 
 		const sandbox = new Sandbox({
 			faker: new Faker({ locale, seed: this._seed }),
-			fallbackFaker: new Faker({ locale: en, seed: this._seed })
+			fallbackFaker: new Faker({ locale: en, seed: this._seed }),
 		} as Partial<TContext>)
 
 		const generators = Object.entries(fields).map(([fieldName, expression]) => {

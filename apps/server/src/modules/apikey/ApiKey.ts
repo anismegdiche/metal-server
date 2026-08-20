@@ -94,6 +94,7 @@ export class ApiKey {
 		const entries = ApiKey.#store.entries()
 		//
 		const keys = entries
+			.filter(([_, record]) => (record as TApiKeyRecord).userId === userId)
 			.map(([_, record]) => ApiKey._recordToInfo(record as TApiKeyRecord))
 			.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 		//

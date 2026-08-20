@@ -9,8 +9,8 @@ server:
       autocreate: true
   authentication:
     default-role: all
-    session-lifetime: 14400
-    session-timeout: 3600
+    session-lifetime: 144000
+    session-timeout: 36000
     provider: local
   request-limit: 100mb
   response-limit: 100mb
@@ -78,7 +78,7 @@ sources:
           json-path: rows
       autocreate: true
       storage-type: fs
-      folder: ../metal-tests/fs-storage
+      folder: ../../../metal-tests/fs-storage
   src-csv:
     provider: storage
     options:
@@ -86,14 +86,14 @@ sources:
       content:
         '*.csv':
           content-type: csv
-          csv-delimiter: ;
           csv-newline: |+
 
-          csv-header: true
-          csv-quote: '"'
+        country_full.csv:
+          content-type: csv
+          csv-quote: ''
       autocreate: true
       storage-type: fs
-      folder: ./data/
+      folder: ../../../metal-tests/fs-storage
   rest-fakerestapi:
     provider: webservice
     host: https://fakerestapi.azurewebsites.net/api/v1/

@@ -389,6 +389,8 @@ const $__stepParams = PlaceHolder.EvaluateJsCode(stepParams, new Sandbox($contex
 
 ## 10. Testing Patterns (Vitest)
 
+> **Rule:** Every code change (new feature, bug fix, refactor) must include or update tests. Do not submit code without corresponding test coverage.
+
 **Root-level config:** Vitest is configured centrally in the root `vitest.config.ts` using the `test.projects` API. Each workspace with tests is a separate project. Current projects: `@metal/server`, `@metal/types`, `@metal/logger`, `@metal/utils`, `@metal/config`, `@metal/persistent-map` (server + logger use `setupFiles: ["../../vitest.setup.ts"]` and `globals: true`).
 
 **Commands:**
@@ -434,6 +436,7 @@ describe("FeatureName", () => {
 - Use `<T>` type assertions for partial mock objects
 - Test both success and error paths
 - Clean up DataTable instances in `afterEach` when reusing across tests
+- **Every dev change must include test coverage** — add new tests for new functionality, update existing tests for changed behavior, and ensure both success and error paths are covered
 
 ## 11. Key Imports Reference (Server)
 

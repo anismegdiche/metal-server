@@ -134,14 +134,18 @@ export class FsStorage extends absStorageProvider {
 		const _folders = await fs.promises
 			.readdir(this.Params.folder, { withFileTypes: true })
 			.then((folders) =>
-				folders
-					.filter((folder) => folder.isDirectory())
-					.map((folder) => {
-						return JsonUtils.RemoveUndefined(<TStorageFolder>{
-							name: folder.name,
-							type: DATA_ENTITY_TYPE.FOLDER,
-						})
-					}),
+				Promise.all(
+					folders
+						.filter((folder) => folder.isDirectory())
+						.map(async (folder) => {
+							const _size = await (await this.FolderListFiles(folder.name)).Count()
+							return JsonUtils.RemoveUndefined(<TStorageFolder>{
+								name: folder.name,
+								type: DATA_ENTITY_TYPE.FOLDER,
+								size: _size,
+							})
+						}),
+				),
 			)
 			.catch((error) => {
 				throw new HttpErrorInternalServerError(`Failed to read folder '${this.Params?.folder}': ${error.message}`)

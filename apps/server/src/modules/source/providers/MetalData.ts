@@ -1,5 +1,5 @@
 //
-/** biome-ignore-all lint/suspicious/noTemplateCurlyInString: <explanation> */
+/** biome-ignore-all lint/suspicious/noTemplateCurlyInString: <!+> */
 //
 //
 import { Logger } from "@metal/logger"

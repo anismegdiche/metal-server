@@ -1,4 +1,4 @@
-/** biome-ignore-all lint/style/noNonNullAssertion: <explanation> */
+/** biome-ignore-all lint/style/noNonNullAssertion: <!+> */
 import type { LogEntry } from "@metal/logger"
 import PersistentMap from "@metal/persistent-map"
 import { beforeEach, describe, expect, it, vi } from "vitest"

@@ -10,8 +10,39 @@ import { ServerCore } from "../ServerCore"
 import { ServerEndpoint } from "../ServerEndpoint"
 import { ServerInitializer } from "../ServerInitializer"
 
+vi.mock("@metal/config", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@metal/config")>()
+	return {
+		...actual,
+		_MTR_: {
+			SERVER_VERSION: "server:version",
+			SERVER_UPTIME: "server:uptime",
+			SERVER_MEMORY_USAGE: "server:memory:usage",
+			SERVER_CPU_USAGE: "server:cpu:usage",
+			HTTP_REQUESTS_TOTAL: "http:requests:total",
+			HTTP_REQUESTS_ACTIVE: "http:requests:active",
+			HTTP_REQUESTS_2XX: "http:requests:2xx",
+			HTTP_REQUESTS_3XX: "http:requests:3xx",
+			HTTP_REQUESTS_4XX: "http:requests:4xx",
+			HTTP_REQUESTS_5XX: "http:requests:5xx",
+			HTTP_REQUESTS_AVG_DURATION: "http:requests:avg_duration",
+			SOURCES_TOTAL: "sources:total",
+			SOURCES_ACTIVE: "sources:active",
+			SOURCES_DETAILS: "sources:details",
+			SCHEDULES_TOTAL: "schedules:total",
+			SCHEDULES_ACTIVE: "schedules:active",
+			SCHEDULES_DETAILS: "schedules:details",
+		},
+	}
+})
 vi.mock("../ConfigManager")
 vi.mock("../ConfigStore")
+vi.mock("../../metrics/MetricsCollector", () => ({
+	MetricsCollector: {
+		Clear: vi.fn(),
+		DispatchEvent_set: vi.fn(),
+	},
+}))
 vi.mock("../../schema/Schema", () => ({
 	Schema: {
 		Init: vi.fn(),

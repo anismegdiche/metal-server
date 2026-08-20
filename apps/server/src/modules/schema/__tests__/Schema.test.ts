@@ -12,9 +12,23 @@ import type { TSchemaRequestSelect } from "../types/TSchemaRequest"
 vi.mock("../../core/ConfigManager")
 vi.mock("../../auth/Roles")
 
+const metricsStore = vi.hoisted(() => new Map<string, any>())
+vi.mock("../../metrics/MetricsCollector", () => ({
+	MetricsCollector: {
+		Data: metricsStore,
+		Get: vi.fn((key: string, defaultValue?: any) => (metricsStore.has(key) ? metricsStore.get(key) : defaultValue)),
+		Set: vi.fn(),
+		DispatchEvent_set: vi.fn(),
+		DispatchEvent_inc: vi.fn(),
+		DispatchEvent_update: vi.fn(),
+		Bus: { dispatchEvent: vi.fn() },
+	},
+}))
+
 describe("Schema", () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
+		metricsStore.clear()
 		Schema.fnCacheGet = vi.fn().mockResolvedValue(undefined)
 		SourceRegistry.Sources.clear()
 	})

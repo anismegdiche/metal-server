@@ -1,4 +1,4 @@
-/** biome-ignore-all lint/suspicious/noTemplateCurlyInString: <explanation> */
+/** biome-ignore-all lint/suspicious/noTemplateCurlyInString: <!+> */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { TContext } from "../../../../modules/sandbox/types/TContext"
 import { DataTable } from "../../../../types/DataTable"

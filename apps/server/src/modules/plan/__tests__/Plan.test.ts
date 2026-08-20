@@ -18,6 +18,19 @@ import { z_U__plans_plan } from "../types/U__plans"
 vi.mock("../../core/ConfigManager")
 vi.mock("../../auth/Roles")
 
+const metricsStore = vi.hoisted(() => new Map<string, any>())
+vi.mock("../../metrics/MetricsCollector", () => ({
+	MetricsCollector: {
+		Data: metricsStore,
+		Get: vi.fn((key: string, defaultValue?: any) => (metricsStore.has(key) ? metricsStore.get(key) : defaultValue)),
+		Set: vi.fn(),
+		DispatchEvent_set: vi.fn(),
+		DispatchEvent_inc: vi.fn(),
+		DispatchEvent_update: vi.fn(),
+		Bus: { dispatchEvent: vi.fn() },
+	},
+}))
+
 vi.mock("../Step", () => ({
 	Step: {
 		ExecuteCaseMap: {},
@@ -154,6 +167,7 @@ describe("Plan", () => {
 
 	beforeEach(async () => {
 		vi.clearAllMocks()
+		metricsStore.clear()
 		// PlanMetrics.Metrics.clear()
 		// Mock Zod validation before creating plan to avoid validation errors during Init
 		mockZodValidation({ steps: [] })

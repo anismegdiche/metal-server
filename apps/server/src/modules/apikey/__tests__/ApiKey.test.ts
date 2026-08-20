@@ -6,14 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 //
 import { ApiKey } from "../ApiKey"
 
-vi.mock("@metal/config", () => {
-	const config = { server: {} }
-	return {
-		Config: config,
-		config,
-		default: config,
-	}
-})
+vi.mock("@metal/config", () => ({
+	Env: {
+		server: {
+			apiKeys: { path: "test-api-keys" },
+		},
+	},
+}))
 
 //
 const mockPersistentMapStore = vi.hoisted(() => new Map<string, unknown>())

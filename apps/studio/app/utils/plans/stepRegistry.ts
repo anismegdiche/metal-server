@@ -1,3 +1,4 @@
+/** biome-ignore-all lint/suspicious/noTemplateCurlyInString: <!+> */
 export type StepCategory = 'Data I/O'
   | 'Transform'
   | 'AI'
