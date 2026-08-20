@@ -311,10 +311,7 @@ await fetchData()
           { accessorKey: 'actions', header: '' },
         ]"
         :data="scheduleRows"
-        :ui="{
-          th: 'px-2',
-          td: 'px-2 py-2'
-        }"
+        :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }"
       >
         <template #cron-cell="{ row }">
           <code class="text-xs font-mono bg-muted/30 px-1.5 py-0.5 rounded">{{ row.original.cron }}</code>
@@ -326,7 +323,7 @@ await fetchData()
               icon="i-lucide-trash-2"
               size="xs"
               variant="ghost"
-              color="error"
+              color="primary"
               @click="deleteSchedule(row.original.name)"
             />
           </div>

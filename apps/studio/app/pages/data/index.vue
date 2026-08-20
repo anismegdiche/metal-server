@@ -63,7 +63,7 @@ const schemaTableData = computed(() => {
     return {
       name,
       source: config.source ?? '-',
-      entityCount: config.entities ? Object.keys(config.entities).length : 0,
+      entities: config.entities ? Object.keys(config.entities) : [],
       status: anyDisconnected ? 'degraded' : allConnected ? 'healthy' : 'healthy',
     }
   })
@@ -80,7 +80,7 @@ const schemaColumns = [
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'status', header: 'Status' },
   { accessorKey: 'source', header: 'Source' },
-  { accessorKey: 'entityCount', header: 'Entities' },
+  { accessorKey: 'entities', header: 'Entities' },
   { accessorKey: 'actions', header: '' },
 ]
 
@@ -191,7 +191,7 @@ onMounted(loadData)
             <UButton icon="i-lucide-plus" label="Add Source" size="xs" variant="outline" @click="openAddSource" />
           </div>
         </template>
-        <UTable :columns="sourceColumns" :data="sourceTableData" :ui="{ th: 'px-2', td: 'px-2 py-2' }">
+        <UTable :columns="sourceColumns" :data="sourceTableData" :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }">
           <template #provider-cell="{ row }">
             <div class="flex items-center gap-2">
               <UIcon :name="getProviderIcon(row.original.provider)" class="size-4 text-muted" />
@@ -199,7 +199,7 @@ onMounted(loadData)
             </div>
           </template>
           <template #status-cell="{ row }">
-            <StatusBadge :status="row.original.status === 'connected' ? 'connected' : 'disconnected'" size="md" />
+            <StatusBadge :status="row.original.status === 'connected' ? 'connected' : 'disconnected'" />
           </template>
           <template #actions-cell="{ row }">
             <div class="flex gap-1">
@@ -209,7 +209,8 @@ onMounted(loadData)
           </template>
         </UTable>
         <div v-if="sourcesLoading" class="text-center text-sm text-muted py-4">Loading sources...</div>
-        <div v-else-if="sourceTableData.length === 0" class="text-center text-sm text-muted py-4">No sources configured</div>
+        <div v-else-if="sourceTableData.length === 0" class="text-center text-sm text-muted py-4">No sources configured
+        </div>
       </UCard>
 
       <UCard class="bg-metal-gradient">
@@ -222,12 +223,13 @@ onMounted(loadData)
             <UButton icon="i-lucide-plus" label="Add Schema" size="xs" variant="outline" @click="openAddSchema" />
           </div>
         </template>
-        <UTable :columns="schemaColumns" :data="schemaTableData" :ui="{ th: 'px-2', td: 'px-2 py-2' }">
-          <template #entityCount-cell="{ row }">
-            <UBadge variant="subtle" color="neutral" size="sm">{{ row.original.entityCount }}</UBadge>
+        <UTable :columns="schemaColumns" :data="schemaTableData" :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }">
+          <template #entities-cell="{ row }">
+            <span v-if="row.original.entities.length" class="text-xs">{{ row.original.entities.join(', ') }}</span>
+            <span v-else class="text-xs text-muted">-</span>
           </template>
           <template #status-cell="{ row }">
-            <StatusBadge :status="row.original.status" size="md" />
+            <StatusBadge :status="row.original.status" />
           </template>
           <template #actions-cell="{ row }">
             <div class="flex gap-1">
@@ -237,7 +239,8 @@ onMounted(loadData)
           </template>
         </UTable>
         <div v-if="schemasLoading" class="text-center text-sm text-muted py-4">Loading schemas...</div>
-        <div v-else-if="schemaTableData.length === 0" class="text-center text-sm text-muted py-4">No schemas configured</div>
+        <div v-else-if="schemaTableData.length === 0" class="text-center text-sm text-muted py-4">No schemas configured
+        </div>
       </UCard>
     </div>
 

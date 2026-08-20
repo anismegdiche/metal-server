@@ -198,7 +198,7 @@ function onJsonBlur() {
             icon="i-lucide-minus"
             size="xs"
             variant="ghost"
-            color="error"
+            color="primary"
             aria-label="Remove entry"
             @click="removeRow(index)"
           />
@@ -248,7 +248,7 @@ function onJsonBlur() {
             icon="i-lucide-minus"
             size="xs"
             variant="ghost"
-            color="error"
+            color="primary"
             aria-label="Remove entry"
             @click="removeRow(index)"
           />

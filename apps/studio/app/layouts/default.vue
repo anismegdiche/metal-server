@@ -127,7 +127,8 @@ const headerTabs = computed(() => {
       <template #body>
         <div class="overflow-auto h-full" :class="isDesignerRoute ? '' : 'p-4'">
           <slot />
-          <p class="text-[0.7rem] text-muted text-center p-6">Released under the GNU v3 License. Copyright &copy;
+          <p v-if="!isDesignerRoute"
+          class="text-[0.7rem] text-muted text-center p-6">Released under the GNU v3 License. Copyright &copy;
             2026-present Anis Megdiche</p>
         </div>
       </template>

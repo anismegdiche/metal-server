@@ -26,7 +26,7 @@ const createdKey = ref<string>('')
 
 const createForm = reactive({
   name: '',
-  scopes: '' as string,
+  scopes: [] as string[],
 })
 
 const columns = [
@@ -59,19 +59,16 @@ async function fetchKeys() {
 
 function openCreateModal() {
   createForm.name = ''
-  createForm.scopes = ''
+  createForm.scopes = []
   createModalOpen.value = true
 }
 
 async function createKey() {
   saving.value = true
   try {
-    const scopes = createForm.scopes
-      ? createForm.scopes.split(',').map(s => s.trim()).filter(Boolean)
-      : []
     const result = await $fetch<ApiKeyCreated>('/server-api/api/keys', {
       method: 'POST',
-      body: { name: createForm.name, scopes },
+      body: { name: createForm.name, scopes: createForm.scopes },
     })
     createdKey.value = result.key
     createModalOpen.value = false
@@ -121,7 +118,7 @@ await fetchKeys()
     </div>
 
     <UCard class="bg-metal-gradient">
-      <UTable :columns="columns" :data="tableData" :ui="{ th: 'px-2', td: 'px-2 py-2' }">
+      <UTable :columns="columns" :data="tableData" :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }">
         <template #prefix-cell="{ row }">
           <code class="text-xs font-mono bg-muted px-1.5 py-0.5 rounded">{{ row.original.prefix }}***</code>
         </template>
@@ -148,7 +145,7 @@ await fetchKeys()
               icon="i-lucide-ban"
               size="xs"
               variant="ghost"
-              color="error"
+              color="primary"
               label="Revoke"
               @click="confirmRevoke(row.original.id)"
             />
@@ -168,8 +165,8 @@ await fetchKeys()
           <UFormField label="Name">
             <UInput v-model="createForm.name" placeholder="e.g. CI/CD Pipeline" />
           </UFormField>
-          <UFormField label="Scopes (comma-separated, optional)">
-            <UInput v-model="createForm.scopes" placeholder="e.g. read, write" />
+          <UFormField label="Scopes" description="Roles this key can access (leave empty for all)">
+            <RolesSelect v-model="createForm.scopes" />
           </UFormField>
         </div>
       </template>

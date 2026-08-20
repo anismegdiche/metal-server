@@ -180,7 +180,7 @@ export class ApiResponse {
 			}
 
 			const target = (config as Record<string, unknown>)[section] as Record<string, unknown>
-			target[name] = req.body
+			target[name] = req.body?.permissions !== undefined ? req.body.permissions : req.body
 
 			const result = z_U_config.safeParse(config)
 			if (!result.success) {

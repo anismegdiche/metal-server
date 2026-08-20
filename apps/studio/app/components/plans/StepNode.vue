@@ -144,7 +144,7 @@ function onDown() {
           icon="i-lucide-trash-2"
           size="xs"
           variant="ghost"
-          color="error"
+          color="primary"
           aria-label="Remove step"
           @click.stop="onDelete"
         />

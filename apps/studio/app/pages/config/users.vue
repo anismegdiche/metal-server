@@ -31,10 +31,6 @@ const permissionLabels: Record<string, string> = {
   a: 'Admin',
 }
 
-const roleOptions = computed(() =>
-  Object.keys(roles.value).map(r => ({ label: r, value: r }))
-)
-
 const usersTableData = computed(() =>
   Object.entries(users.value).map(([username, info]) => ({
     username,
@@ -141,7 +137,7 @@ async function saveRole() {
   try {
     await $fetch(`/server-api/api/config/roles/${encodeURIComponent(roleForm.name)}`, {
       method: 'PUT',
-      body: roleForm.permissions || null,
+      body: { permissions: roleForm.permissions || null },
     })
     toast.add({ title: 'Saved', color: 'success' })
     roleModalOpen.value = false
@@ -193,7 +189,7 @@ await fetchData()
             <UButton icon="i-lucide-plus" label="Add User" size="xs" variant="outline" @click="openAddUser" />
           </div>
         </template>
-        <UTable :columns="userColumns" :data="usersTableData" :ui="{ th: 'px-2', td: 'px-2 py-2' }">
+        <UTable :columns="userColumns" :data="usersTableData" :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }">
           <template #roles-cell="{ row }">
             <div class="flex flex-wrap gap-1">
               <UBadge v-for="r in row.original.roles" :key="r" variant="subtle" size="sm" color="neutral">
@@ -222,7 +218,7 @@ await fetchData()
             <UButton icon="i-lucide-plus" label="Add Role" size="xs" variant="outline" @click="openAddRole" />
           </div>
         </template>
-        <UTable :columns="roleColumns" :data="rolesTableData" :ui="{ th: 'px-2', td: 'px-2 py-2' }">
+        <UTable :columns="roleColumns" :data="rolesTableData" :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }">
           <template #permissions-cell="{ row }">
             <div class="flex flex-wrap gap-1">
               <UBadge v-for="p in row.original.permissions" :key="p" variant="subtle" size="sm" color="neutral">
@@ -252,7 +248,7 @@ await fetchData()
             <UInput v-model="userForm.password" type="password" placeholder="password" />
           </UFormField>
           <UFormField label="Roles">
-            <USelect v-model="userForm.roles" :items="roleOptions" multiple placeholder="Select roles" />
+            <RolesSelect v-model="userForm.roles" />
           </UFormField>
         </div>
       </template>

@@ -164,7 +164,7 @@ function onTreeSelect(_event: unknown, item: TreeItem) {
     <template #header>
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-table" class="size-5 text-info" />
-        <h2 class="font-semibold text-sm">Data Browser</h2>
+        <h2 class="font-semibold text-sm">Source Browser</h2>
       </div>
     </template>
 

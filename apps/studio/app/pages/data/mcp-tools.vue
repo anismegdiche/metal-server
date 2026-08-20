@@ -403,7 +403,7 @@ onMounted(loadData)
         <div v-else-if="tools.length === 0" class="text-sm text-muted">
           No MCP tools configured yet.
         </div>
-        <UTable v-else :columns="toolColumns" :data="toolTableData" :ui="{ th: 'px-2', td: 'px-2 py-2' }">
+        <UTable v-else :columns="toolColumns" :data="toolTableData" :ui="{ th: 'px-2', td: 'px-2 py-1 text-xs' }">
           <template #actions-cell="{ row }">
             <div class="flex gap-1">
               <UButton icon="i-lucide-pencil" size="xs" variant="ghost" @click="openEditTool(row.original.tool)" />

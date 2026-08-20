@@ -29,8 +29,6 @@ const schemaForm = ref({
   roles: [] as string[]
 })
 
-const roleInput = ref('')
-
 const sourceList = ref<string[]>([])
 const sourcesLoading = ref(false)
 const sourceEntities = ref<Record<string, string[]>>({})
@@ -88,23 +86,8 @@ watch(
 
 onMounted(fetchSources)
 
-function addRole() {
-  const value = roleInput.value.trim()
-  if (value && !schemaForm.value.roles.includes(value)) {
-    schemaForm.value.roles.push(value)
-  }
-  roleInput.value = ''
-}
-
-function onRoleBackspace() {
-  if (!roleInput.value && schemaForm.value.roles.length > 0) {
-    schemaForm.value.roles.pop()
-  }
-}
-
 function resetForm() {
   schemaForm.value = { name: '', source: '', entities: [], anonymize: '', roles: [] }
-  roleInput.value = ''
 }
 
 function populateForm(name: string) {
@@ -164,10 +147,6 @@ async function save() {
   }
 }
 
-function removeRole(index: number) {
-  schemaForm.value.roles.splice(index, 1)
-}
-
 defineExpose({ openAdd, openEdit })
 </script>
 
@@ -206,30 +185,7 @@ defineExpose({ openAdd, openEdit })
           <UInput v-model="schemaForm.anonymize" placeholder="email,ssn,phone" class="w-48" />
         </UFormField>
         <UFormField label="Roles" description="Roles allowed to access this schema" :ui="{ description: 'text-xs' }">
-          <div class="flex flex-wrap items-center gap-1.5 rounded-lg border border-muted bg-background px-2 py-1.5">
-            <UBadge
-              v-for="(role, idx) in schemaForm.roles"
-              :key="idx"
-              color="neutral"
-              variant="subtle"
-              size="sm"
-            >
-              {{ role }}
-              <button class="ml-1 text-muted hover:text-error" @click="removeRole(idx)">
-                <UIcon name="i-lucide-trash-2" class="size-3" />
-              </button>
-            </UBadge>
-            <UInput
-              v-model="roleInput"
-              placeholder="Add role..."
-              size="sm"
-              variant="none"
-              class="flex-1 min-w-24"
-              @keydown.enter.prevent="addRole"
-              @keydown.tab.prevent="addRole"
-              @keydown.backspace="onRoleBackspace"
-            />
-          </div>
+          <RolesSelect v-model="schemaForm.roles" />
         </UFormField>
       </div>
     </template>

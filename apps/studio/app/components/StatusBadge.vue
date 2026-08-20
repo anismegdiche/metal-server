@@ -15,7 +15,7 @@ const color = computed(() => getStatusColor(props.status))
 </script>
 
 <template>
-  <UBadge :color="color" variant="subtle" size="md">
+  <UBadge :color="color" variant="subtle" size="sm">
     {{ status }}
   </UBadge>
 </template>

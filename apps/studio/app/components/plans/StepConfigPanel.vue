@@ -179,10 +179,7 @@ function onDelete() {
       <div class="flex items-start justify-between gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
         <div class="flex items-center gap-2.5">
           <div class="flex h-8 w-8 items-center justify-center rounded-lg text-primary-500 bg-primary-500/10">
-            <UIcon
-              :name="meta.icon"
-              class="h-4 w-4"
-            />
+            <UIcon :name="meta.icon" class="h-4 w-4" />
           </div>
           <div>
             <p class="text-sm font-semibold text-gray-900 dark:text-white">
@@ -194,29 +191,14 @@ function onDelete() {
           </div>
         </div>
         <div class="flex items-center gap-1.5">
-          <UBadge
-            :label="`Step ${stepIndex + 1} of ${stepCount}`"
-            color="neutral"
-            variant="soft"
-            size="sm"
-          />
-          <UButton
-            icon="i-lucide-trash-2"
-            size="xs"
-            variant="ghost"
-            color="error"
-            aria-label="Remove step"
-            @click="onDelete"
-          />
+          <UBadge :label="`Step ${stepIndex + 1} of ${stepCount}`" color="neutral" variant="soft" size="sm" />
+          <UButton icon="i-lucide-trash-2" size="xs" variant="ghost" color="primary" aria-label="Remove step"
+            @click="onDelete" />
         </div>
       </div>
 
       <div class="border-b border-gray-100 px-4 pt-2 dark:border-gray-800">
-        <UTabs
-          v-model="tab"
-          :items="tabItems"
-          size="sm"
-        />
+        <UTabs v-model="tab" :items="tabItems" size="sm" />
       </div>
 
       <div class="flex-1 overflow-y-auto p-4">
@@ -225,71 +207,40 @@ function onDelete() {
             <template v-for="(field, idx) in visibleFormFields" :key="field.name || '__params__'">
               <div
                 v-if="hasFilter && (field.name === 'filter' || field.name === 'filter-expression') && (idx === 0 || (visibleFormFields[idx - 1]?.name !== 'filter' && visibleFormFields[idx - 1]?.name !== 'filter-expression'))"
-                class="flex items-center gap-2"
-              >
+                class="flex items-center gap-2">
                 <span class="text-xs text-gray-400 dark:text-gray-500">Filter:</span>
-                <UTabs
-                  v-model="filterMode"
-                  :items="[{ value: 'kv', label: 'Key : Value' }, { value: 'expression', label: 'Expression' }]"
-                  size="xs"
-                />
+                <UTabs v-model="filterMode"
+                  :items="[{ value: 'kv', label: 'Key/Value' }, { value: 'expression', label: 'Expression' }]"
+                  size="xs" />
               </div>
-              <PlanFieldInput
-                v-if="field.name !== '_filter-mode'"
-                :field="field"
-                :params="paramsObj"
+              <PlanFieldInput v-if="field.name !== '_filter-mode'" :field="field" :params="paramsObj"
                 :model-value="isWholeParamsField(field) ? params : getPath(paramsObj, field.name)"
-                @update:model-value="isWholeParamsField(field) ? doc.updateParams(entry.id, $event as TStepParams) : setParam(field.name, $event)"
-              />
+                @update:model-value="isWholeParamsField(field) ? doc.updateParams(entry.id, $event as TStepParams) : setParam(field.name, $event)" />
             </template>
           </div>
 
           <template v-if="meta.supportsOnError">
             <USeparator class="my-5" />
-            <p class="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-              <UIcon
-                name="i-lucide-shield-alert"
-                class="h-3.5 w-3.5"
-              />
+            <p
+              class="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+              <UIcon name="i-lucide-shield-alert" class="h-3.5 w-3.5" />
               On error
             </p>
             <div class="space-y-4">
-              <PlanFieldInput
-                v-for="field in onErrorFields"
-                :key="`on-error-${field.name}`"
-                :field="field"
-                :params="paramsObj"
-                params-path="on-error"
-                :model-value="getPath(paramsObj, `on-error.${field.name}`)"
-                @update:model-value="setOnError(field.name, $event)"
-              />
+              <PlanFieldInput v-for="field in onErrorFields" :key="`on-error-${field.name}`" :field="field"
+                :params="paramsObj" params-path="on-error" :model-value="getPath(paramsObj, `on-error.${field.name}`)"
+                @update:model-value="setOnError(field.name, $event)" />
             </div>
           </template>
         </template>
 
         <template v-else>
           <div class="flex flex-col gap-3">
-            <UTextarea
-              v-model="jsonText"
-              :class="[jsonError ? 'border-error-500' : 'font-mono']"
-              :rows="18"
-              size="sm"
-              class="w-full"
-              spellcheck="false"
-              placeholder="{ }"
-            />
+            <UTextarea v-model="jsonText" :class="[jsonError ? 'border-error-500' : 'font-mono']" :rows="18" size="sm"
+              class="w-full" spellcheck="false" placeholder="{ }" />
             <div class="flex items-center gap-2">
-              <UButton
-                icon="i-lucide-check"
-                label="Apply"
-                color="primary"
-                size="sm"
-                @click="applyJson"
-              />
-              <p
-                v-if="jsonError"
-                class="text-xs text-error-500"
-              >
+              <UButton icon="i-lucide-check" label="Apply" color="primary" size="sm" @click="applyJson" />
+              <p v-if="jsonError" class="text-xs text-error-500">
                 Invalid JSON — must be an object.
               </p>
             </div>
@@ -300,11 +251,9 @@ function onDelete() {
 
     <template v-else>
       <div class="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-          <UIcon
-            name="i-lucide-sliders-horizontal"
-            class="h-6 w-6"
-          />
+        <div
+          class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
+          <UIcon name="i-lucide-sliders-horizontal" class="h-6 w-6" />
         </div>
         <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
           No step selected
