@@ -174,7 +174,7 @@ function onDelete() {
 </script>
 
 <template>
-  <div class="flex h-full flex-col">
+  <div class="flex h-full flex-col pb-8">
     <template v-if="entry && meta">
       <div class="flex items-start justify-between gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
         <div class="flex items-center gap-2.5">

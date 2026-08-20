@@ -30,9 +30,9 @@ const entityOptions = computed(() => {
   }))
 })
 const options = computed(() => {
-  if (props.field.options) return props.field.options
-  if (props.field.source === 'schema') return schemaOptions.value
-  if (props.field.source === 'entity') return entityOptions.value
+  if (props.field.options) return props.field.options.map(o => o.label ?? o.value)
+  if (props.field.source === 'schema') return schemaOptions.value.map(o => o.value)
+  if (props.field.source === 'entity') return entityOptions.value.map(o => o.value)
   return []
 })
 const currentValue = computed(() => {
@@ -119,13 +119,14 @@ function onJsonBlur() {
       >📜</span>
     </label>
 
-    <USelect
+    <UInputMenu
       v-if="field.type === 'select'"
-      :model-value="selectValue"
+      :model-value="currentValue"
       :items="options"
+      mode="autocomplete"
       size="sm"
       class="w-full"
-      placeholder="Select…"
+      :placeholder="field.expression ? 'Select or type ${{ }} expression…' : 'Select…'"
       @update:model-value="model = $event"
     />
 
