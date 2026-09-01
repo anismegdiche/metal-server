@@ -33,6 +33,7 @@ data/
 
 # Nuxt dev/build outputs
 .output/
+.output-dev/
 .data/
 .nuxt/
 .nitro/

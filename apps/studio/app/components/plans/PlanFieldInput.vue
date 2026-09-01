@@ -46,7 +46,9 @@ const selectValue = computed(() => {
 
 function onNumberInput(event: Event) {
   const raw = (event.target as HTMLInputElement).value
-  model.value = raw === '' ? undefined : Number(raw)
+  if (raw === '') { model.value = undefined; return }
+  const num = Number(raw)
+  model.value = props.field.min !== undefined && num < props.field.min ? props.field.min : num
 }
 
 const mapRows = ref<Array<{ k: string, v: string }>>([])
@@ -159,6 +161,7 @@ function onJsonBlur() {
       v-else-if="field.type === 'number'"
       :model-value="model === undefined || model === null ? '' : String(model)"
       type="number"
+      :min="field.min"
       :placeholder="field.placeholder"
       size="sm"
       class="w-full"

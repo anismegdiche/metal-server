@@ -40,6 +40,8 @@ export interface StepField {
   hint?: string
   /** Field supports the `${{ }}` JavaScript Expression Engine */
   expression?: boolean
+  /** Minimum value for number fields */
+  min?: number
   /** For 'map' fields: labels for key/value columns */
   mapKey?: string
   mapValue?: string
@@ -111,7 +113,7 @@ export const STEP_REGISTRY: StepMeta[] = [
   {
     key: 'select',
     label: 'Select',
-    icon: 'i-lucide-arrow-down-to-line',
+    icon: 'i-lucide-arrow-up-from-line',
     color: 'info',
     category: 'Data I/O',
     supportsOnError: true,
@@ -123,7 +125,7 @@ export const STEP_REGISTRY: StepMeta[] = [
       { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true },
       { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true, hint: 'Free form SQL-like condition' },
       { name: 'sort', label: 'Sort', type: 'kv', placeholder: 'field', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs', expression: true },
-      { name: 'limit', label: 'Limit', type: 'number', expression: true },
+      { name: 'limit', label: 'Limit', type: 'number', min: 1, expression: true },
       { name: 'offset', label: 'Offset', type: 'number', expression: true },
       { name: 'cache', label: 'Cache (s)', type: 'number', hint: 'Cache duration in seconds', expression: true }
     ]
@@ -131,7 +133,7 @@ export const STEP_REGISTRY: StepMeta[] = [
   {
     key: 'insert',
     label: 'Insert',
-    icon: 'i-lucide-arrow-up-from-line',
+    icon: 'i-lucide-arrow-down-to-line',
     color: 'info',
     category: 'Data I/O',
     supportsOnError: true,
@@ -140,7 +142,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     formFields: [
       { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
       { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'data', label: 'Data', type: 'json', hint: 'Object or array of rows to insert. Empty to use plan data', expression: true }
+      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs. Empty to use plan data', expression: true }
     ]
   },
   {
@@ -156,7 +158,7 @@ export const STEP_REGISTRY: StepMeta[] = [
       { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
       { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true },
       { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true },
-      { name: 'data', label: 'Data', type: 'json', hint: 'Field values to update', expression: true }
+      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs to update', expression: true }
     ]
   },
   {

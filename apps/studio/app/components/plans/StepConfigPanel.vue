@@ -39,10 +39,16 @@ function setPath(obj: Record<string, unknown>, path: string, value: unknown) {
 }
 
 function setParam(path: string, value: unknown) {
-  if (!entry.value) return
-  const next = clonePlain(paramsObj.value)
-  setPath(next, path, value)
-  doc.updateParams(entry.value.id, next)
+	if (!entry.value) return
+	const next = clonePlain(paramsObj.value)
+	const isEmpty = value === '' || value === undefined || value === null
+		|| (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0)
+	if (isEmpty) {
+		delete next[path]
+	} else {
+		setPath(next, path, value)
+	}
+	doc.updateParams(entry.value.id, next)
 }
 
 const hasFilter = computed(() => meta.value?.formFields.some(f => f.name === 'filter' || f.name === 'filter-expression') ?? false)
@@ -174,7 +180,7 @@ function onDelete() {
 </script>
 
 <template>
-  <div class="flex h-full flex-col pb-8">
+  <div class="flex h-full flex-col">
     <template v-if="entry && meta">
       <div class="flex items-start justify-between gap-2 border-b border-gray-100 px-4 py-3 dark:border-gray-800">
         <div class="flex items-center gap-2.5">
@@ -201,16 +207,16 @@ function onDelete() {
         <UTabs v-model="tab" :items="tabItems" size="sm" />
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4">
+      <div class="flex-1 overflow-y-auto pr-4 pl-4 pt-4 pb-8">
         <template v-if="tab === 'form'">
           <div class="space-y-4">
             <template v-for="(field, idx) in visibleFormFields" :key="field.name || '__params__'">
               <div
                 v-if="hasFilter && (field.name === 'filter' || field.name === 'filter-expression') && (idx === 0 || (visibleFormFields[idx - 1]?.name !== 'filter' && visibleFormFields[idx - 1]?.name !== 'filter-expression'))"
                 class="flex items-center gap-2">
-                <span class="text-xs text-gray-400 dark:text-gray-500">Filter:</span>
                 <UTabs v-model="filterMode"
-                  :items="[{ value: 'kv', label: 'Key/Value' }, { value: 'expression', label: 'Expression' }]"
+                  :items="[{ value: 'kv', label: 'Key/Value Filter' }, { value: 'expression', label: 'Expression Filter' }]"
+                  variant="link"
                   size="xs" />
               </div>
               <PlanFieldInput v-if="field.name !== '_filter-mode'" :field="field" :params="paramsObj"
