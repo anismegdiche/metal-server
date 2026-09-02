@@ -44,9 +44,12 @@ roles:
   reader: r
   writer: cu
   cleaner: d
+  api: crudl
 users:
   myapiuser:
     password: myStr@ngpa$$w0rd
+    roles:
+      - all
 sources:
   src-fs:
     provider: storage
@@ -159,12 +162,17 @@ sources:
 schemas:
   fs:
     source: src-fs
-  myplan:
-    source: src-myplan
     entities:
+      books:
+        source: fake
+        entity: books
       contacts:
         source: fake
         entity: contacts
+    roles:
+      - all
+  myplan:
+    source: src-myplan
   json:
     source: src-json
   failed:

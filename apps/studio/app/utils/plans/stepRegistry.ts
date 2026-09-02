@@ -42,6 +42,8 @@ export interface StepField {
   expression?: boolean
   /** Minimum value for number fields */
   min?: number
+  /** Maximum value for number fields */
+  max?: number
   /** For 'map' fields: labels for key/value columns */
   mapKey?: string
   mapValue?: string
@@ -49,6 +51,8 @@ export interface StepField {
   mapOptions?: StepFieldOption[]
   /** Rows render in a table (map) */
   rows?: boolean
+  kvAddLabel?: string
+  /** Label for the add button in key-value fields */
 }
 
 export interface StepMeta {
@@ -122,12 +126,12 @@ export const STEP_REGISTRY: StepMeta[] = [
       { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
       { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
       { name: 'fields', label: 'Fields', type: 'text', placeholder: 'id, name, email', hint: 'Comma separated field names', expression: true },
-      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true },
+      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition' },
       { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true, hint: 'Free form SQL-like condition' },
-      { name: 'sort', label: 'Sort', type: 'kv', placeholder: 'field', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs', expression: true },
+      { name: 'sort', label: 'Sort', type: 'kv', placeholder: 'field', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs', expression: true, kvAddLabel: 'Add sorting' },
       { name: 'limit', label: 'Limit', type: 'number', min: 1, expression: true },
-      { name: 'offset', label: 'Offset', type: 'number', expression: true },
-      { name: 'cache', label: 'Cache (s)', type: 'number', hint: 'Cache duration in seconds', expression: true }
+      { name: 'offset', label: 'Offset', type: 'number', min: 0, expression: true },
+      { name: 'cache', label: 'Cache', type: 'number', min: 0, hint: 'Cache duration in seconds', expression: true }
     ]
   },
   {
@@ -142,7 +146,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     formFields: [
       { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
       { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs. Empty to use plan data', expression: true }
+      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs. Empty to use plan data', expression: true , kvAddLabel: 'Add data'}
     ]
   },
   {
@@ -156,9 +160,9 @@ export const STEP_REGISTRY: StepMeta[] = [
     formFields: [
       { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
       { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true },
+      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition' },
       { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true },
-      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs to update', expression: true }
+      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs to update', expression: true, kvAddLabel: 'Add data' }
     ]
   },
   {
@@ -172,7 +176,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     formFields: [
       { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
       { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true },
+      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition' },
       { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true }
     ]
   },

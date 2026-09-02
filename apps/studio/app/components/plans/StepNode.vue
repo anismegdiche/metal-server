@@ -117,7 +117,7 @@ function onDown() {
           :kbds="['Alt', 'ArrowUp']"
         >
           <UButton
-            icon="i-lucide-chevron-up"
+            icon="i-lucide-arrow-up"
             size="xs"
             variant="ghost"
             color="neutral"
@@ -130,7 +130,7 @@ function onDown() {
           :kbds="['Alt', 'ArrowDown']"
         >
           <UButton
-            icon="i-lucide-chevron-down"
+            icon="i-lucide-arrow-down"
             size="xs"
             variant="ghost"
             color="neutral"

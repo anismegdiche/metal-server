@@ -39,17 +39,44 @@ const currentValue = computed(() => {
   const value = model.value
   return value === undefined || value === null ? '' : String(value)
 })
-const selectValue = computed(() => {
-  const value = model.value
-  return value === undefined || value === null ? undefined : String(value)
-})
 
+/** Permissive input mask for `expression: true` number fields — allows partial numeric
+ * or `${{ }}` typing but blocks anything else at the keystroke level. */
+function numberInputIsValid(val: string) {
+  return /^(-?\d*\.?\d*|\$|\$\{|\$\{\{|\$\{\{.*|\$\{\{.*\}|\$\{\{.*\}\}.*)$/.test(val)
+}
 function onNumberInput(event: Event) {
   const raw = (event.target as HTMLInputElement).value
-  if (raw === '') { model.value = undefined; return }
-  const num = Number(raw)
-  model.value = props.field.min !== undefined && num < props.field.min ? props.field.min : num
+  if (numberText.value !== raw && !numberInputIsValid(raw)) {
+    ;(event.target as HTMLInputElement).value = numberText.value
+    return
+  }
+  numberText.value = raw
+  if (raw === '') {
+    model.value = undefined
+    return
+  }
+  if (raw.includes('${{') || raw.includes('}}')) {
+    model.value = raw
+    return
+  }
+  let num = Number(raw)
+  if (!Number.isNaN(num)) {
+    if (props.field.min !== undefined && num < props.field.min) num = props.field.min
+    if (props.field.max !== undefined && num > props.field.max) num = props.field.max
+    model.value = num
+  }
 }
+/** Display buffer for `expression: true` number fields */
+const numberText = ref('')
+watch(() => model.value, (value) => {
+  if (!props.field.expression) return
+  const next = value === undefined || value === null ? '' : String(value)
+  if (next !== numberText.value) numberText.value = next
+}, { immediate: true })
+
+/** Live text of the autocomplete input (model only syncs on select, not per keystroke) */
+const searchTerm = ref('')
 
 const mapRows = ref<Array<{ k: string, v: string }>>([])
 let lastEmitted: string | undefined
@@ -104,6 +131,38 @@ function onJsonBlur() {
     jsonError.value = true
   }
 }
+
+const hasExpression = computed(() => {
+  if (props.field.type === 'json') {
+    return jsonText.value.includes('${{') && jsonText.value.includes('}}')
+  }
+  if (props.field.type === 'select') {
+    return searchTerm.value.includes('${{') && searchTerm.value.includes('}}')
+  }
+  const value = model.value
+  if (typeof value === 'string') return value.includes('${{') && value.includes('}}')
+  if (value && typeof value === 'object') {
+    for (const k of Object.keys(value)) {
+      if (k.includes('${{') && k.includes('}}')) return true
+    }
+    for (const v of Object.values(value)) {
+      if (typeof v === 'string' && v.includes('${{') && v.includes('}}')) return true
+    }
+  }
+  return false
+})
+const expressionUi = computed(() => (hasExpression.value ? { base: 'bg-metal-primary-50' } : undefined))
+const numberUi = computed(() => {
+  if (!props.field.expression) return undefined
+  if (numberText.value.includes('${{') && numberText.value.includes('}}')) return { base: 'bg-metal-primary-50' }
+  return undefined
+})
+function rowHasExpression(text: string) {
+  return text.includes('${{') && text.includes('}}')
+}
+function rowUi(text: string) {
+  return rowHasExpression(text) ? { base: 'bg-metal-primary-50' } : undefined
+}
 </script>
 
 <template>
@@ -123,11 +182,13 @@ function onJsonBlur() {
 
     <UInputMenu
       v-if="field.type === 'select'"
+      v-model:search-term="searchTerm"
       :model-value="currentValue"
       :items="options"
       mode="autocomplete"
       size="sm"
       class="w-full"
+      :ui="expressionUi"
       :placeholder="field.expression ? 'Select or type ${{ }} expression…' : 'Select…'"
       @update:model-value="model = $event"
     />
@@ -138,6 +199,7 @@ function onJsonBlur() {
       placeholder="Type and press Enter"
       size="sm"
       class="w-full"
+      :ui="expressionUi"
       @update:model-value="model = $event"
     />
 
@@ -154,17 +216,20 @@ function onJsonBlur() {
       :rows="4"
       size="sm"
       class="w-full"
+      :ui="expressionUi"
       @update:model-value="model = $event"
     />
 
     <UInput
       v-else-if="field.type === 'number'"
-      :model-value="model === undefined || model === null ? '' : String(model)"
-      type="number"
-      :min="field.min"
-      :placeholder="field.placeholder"
+      :model-value="field.expression ? numberText : (model === undefined || model === null ? '' : String(model))"
+      :type="field.expression ? 'text' : 'number'"
+      :min="field.expression ? undefined : field.min"
+      :max="field.expression ? undefined : field.max"
+      :placeholder="field.expression ? (field.placeholder ?? 'Number or ${{ }} expression…') : field.placeholder"
       size="sm"
       class="w-full"
+      :ui="numberUi"
       @input="onNumberInput"
     />
 
@@ -180,6 +245,7 @@ function onJsonBlur() {
             :placeholder="field.mapKey"
             size="sm"
             class="flex-1"
+            :ui="rowUi(row.k)"
             @update:model-value="commitMap"
           />
           <USelect
@@ -196,6 +262,7 @@ function onJsonBlur() {
             :placeholder="field.mapValue"
             size="sm"
             class="flex-1"
+            :ui="rowUi(row.v)"
             @update:model-value="commitMap"
           />
           <UButton
@@ -230,6 +297,7 @@ function onJsonBlur() {
             placeholder="field"
             size="sm"
             class="flex-1"
+            :ui="rowUi(row.k)"
             @update:model-value="commitMap"
           />
           <USelect
@@ -246,6 +314,7 @@ function onJsonBlur() {
             placeholder="value"
             size="sm"
             class="flex-1"
+            :ui="rowUi(row.v)"
             @update:model-value="commitMap"
           />
           <UButton
@@ -259,11 +328,12 @@ function onJsonBlur() {
         </div>
         <UButton
           icon="i-lucide-plus"
-          label="Add condition"
           size="xs"
           variant="soft"
           color="neutral"
+          class="text-[0.7rem]"
           @click="addRow"
+          :label="field.kvAddLabel || 'Add entry'"
         />
       </div>
     </div>
@@ -275,6 +345,7 @@ function onJsonBlur() {
       :rows="5"
       size="sm"
       class="w-full"
+      :ui="expressionUi"
       spellcheck="false"
       placeholder="{ &quot;key&quot;: &quot;value&quot; }"
       @update:model-value="jsonText = $event"
@@ -287,6 +358,7 @@ function onJsonBlur() {
       :placeholder="field.placeholder"
       size="sm"
       class="w-full"
+      :ui="expressionUi"
       @update:model-value="model = $event"
     />
 
