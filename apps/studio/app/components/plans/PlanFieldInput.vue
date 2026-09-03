@@ -48,7 +48,7 @@ function numberInputIsValid(val: string) {
 function onNumberInput(event: Event) {
   const raw = (event.target as HTMLInputElement).value
   if (numberText.value !== raw && !numberInputIsValid(raw)) {
-    ;(event.target as HTMLInputElement).value = numberText.value
+    ; (event.target as HTMLInputElement).value = numberText.value
     return
   }
   numberText.value = raw
@@ -169,209 +169,78 @@ function rowUi(text: string) {
   <div v-if="field.source !== 'entity' || entitySchema">
     <label class="mb-1 flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300">
       <span>{{ field.label }}</span>
-      <span
-        v-if="field.required"
-        class="text-error-500"
-      >*</span>
-      <span
-        v-if="field.expression"
+      <!-- <span v-if="field.required" class="text-error-500" title="Mandatory field">*</span> -->
+      <span v-if="field.expression && field.label"
         class="inline-flex items-center rounded bg-transparent px-1 text-[10px] text-primary-500"
-        title="Supports JavaScript Expression Engine"
-      >📜</span>
+        title="Supports JavaScript Expression Engine">📜</span>
     </label>
 
-    <UInputMenu
-      v-if="field.type === 'select'"
-      v-model:search-term="searchTerm"
-      :model-value="currentValue"
-      :items="options"
-      mode="autocomplete"
-      size="sm"
-      class="w-full"
-      :ui="expressionUi"
+    <UInputMenu v-if="field.type === 'select'" v-model:search-term="searchTerm" :model-value="currentValue"
+      :items="options" mode="autocomplete" size="sm" class="w-full" :ui="expressionUi"
       :placeholder="field.expression ? 'Select or type ${{ }} expression…' : 'Select…'"
-      @update:model-value="model = $event"
-    />
+      @update:model-value="model = $event" />
 
-    <UInputTags
-      v-else-if="field.type === 'tags'"
-      :model-value="(Array.isArray(model) ? model : []) as string[]"
-      placeholder="Type and press Enter"
-      size="sm"
-      class="w-full"
-      :ui="expressionUi"
-      @update:model-value="model = $event"
-    />
+    <UInputTags v-else-if="field.type === 'tags'" :model-value="(Array.isArray(model) ? model : []) as string[]"
+      placeholder="Type and press Enter" size="sm" class="w-full" :ui="expressionUi"
+      @update:model-value="model = $event" />
 
-    <USwitch
-      v-else-if="field.type === 'switch'"
-      :model-value="Boolean(model)"
-      @update:model-value="model = $event"
-    />
+    <USwitch v-else-if="field.type === 'switch'" :model-value="Boolean(model)" @update:model-value="model = $event" />
 
-    <UTextarea
-      v-else-if="field.type === 'textarea'"
-      :model-value="currentValue"
-      :placeholder="field.placeholder"
-      :rows="4"
-      size="sm"
-      class="w-full"
-      :ui="expressionUi"
-      @update:model-value="model = $event"
-    />
+    <UTextarea v-else-if="field.type === 'textarea'" :model-value="currentValue" :placeholder="field.placeholder"
+      :rows="4" size="sm" class="w-full" :ui="expressionUi" @update:model-value="model = $event" />
 
-    <UInput
-      v-else-if="field.type === 'number'"
+    <UInput v-else-if="field.type === 'number'"
       :model-value="field.expression ? numberText : (model === undefined || model === null ? '' : String(model))"
-      :type="field.expression ? 'text' : 'number'"
-      :min="field.expression ? undefined : field.min"
+      :type="field.expression ? 'text' : 'number'" :min="field.expression ? undefined : field.min"
       :max="field.expression ? undefined : field.max"
       :placeholder="field.expression ? (field.placeholder ?? 'Number or ${{ }} expression…') : field.placeholder"
-      size="sm"
-      class="w-full"
-      :ui="numberUi"
-      @input="onNumberInput"
-    />
+      size="sm" class="w-full" :ui="numberUi" @input="onNumberInput" />
 
     <div v-else-if="field.type === 'map'">
       <div class="space-y-1.5">
-        <div
-          v-for="(row, index) in mapRows"
-          :key="index"
-          class="flex items-center gap-1.5"
-        >
-          <UInput
-            v-model="row.k"
-            :placeholder="field.mapKey"
-            size="sm"
-            class="flex-1"
-            :ui="rowUi(row.k)"
-            @update:model-value="commitMap"
-          />
-          <USelect
-            v-if="field.mapOptions"
-            v-model="row.v"
-            :items="field.mapOptions"
-            size="sm"
-            class="flex-1"
-            @update:model-value="commitMap"
-          />
-          <UInput
-            v-else
-            v-model="row.v"
-            :placeholder="field.mapValue"
-            size="sm"
-            class="flex-1"
-            :ui="rowUi(row.v)"
-            @update:model-value="commitMap"
-          />
-          <UButton
-            icon="i-lucide-minus"
-            size="xs"
-            variant="ghost"
-            color="primary"
-            aria-label="Remove entry"
-            @click="removeRow(index)"
-          />
+        <div v-for="(row, index) in mapRows" :key="index" class="flex items-center gap-1.5">
+          <UInput v-model="row.k" :placeholder="field.mapKey" size="sm" class="flex-1" :ui="rowUi(row.k)"
+            @update:model-value="commitMap" />
+          <USelect v-if="field.mapOptions" v-model="row.v" :items="field.mapOptions" size="sm" class="flex-1"
+            @update:model-value="commitMap" />
+          <UInput v-else v-model="row.v" :placeholder="field.mapValue" size="sm" class="flex-1" :ui="rowUi(row.v)"
+            @update:model-value="commitMap" />
+          <UButton icon="i-lucide-minus" size="xs" variant="ghost" color="primary" aria-label="Remove entry"
+            @click="removeRow(index)" />
         </div>
-        <UButton
-          icon="i-lucide-plus"
-          label="Add entry"
-          size="xs"
-          variant="soft"
-          color="neutral"
-          @click="addRow"
-        />
+        <UButton icon="i-lucide-plus" label="Add entry" size="xs" variant="soft" color="neutral" @click="addRow" />
       </div>
     </div>
 
     <div v-else-if="field.type === 'kv'">
       <div class="space-y-1.5">
-        <div
-          v-for="(row, index) in mapRows"
-          :key="index"
-          class="flex items-center gap-1.5"
-        >
-          <UInput
-            v-model="row.k"
-            placeholder="field"
-            size="sm"
-            class="flex-1"
-            :ui="rowUi(row.k)"
-            @update:model-value="commitMap"
-          />
-          <USelect
-            v-if="field.mapOptions"
-            v-model="row.v"
-            :items="field.mapOptions"
-            size="sm"
-            class="flex-1"
-            @update:model-value="commitMap"
-          />
-          <UInput
-            v-else
-            v-model="row.v"
-            placeholder="value"
-            size="sm"
-            class="flex-1"
-            :ui="rowUi(row.v)"
-            @update:model-value="commitMap"
-          />
-          <UButton
-            icon="i-lucide-minus"
-            size="xs"
-            variant="ghost"
-            color="primary"
-            aria-label="Remove entry"
-            @click="removeRow(index)"
-          />
+        <div v-for="(row, index) in mapRows" :key="index" class="flex items-center gap-1.5">
+          <UInput v-model="row.k" placeholder="field" size="sm" class="flex-1" :ui="rowUi(row.k)"
+            @update:model-value="commitMap" />
+          <USelect v-if="field.mapOptions" v-model="row.v" :items="field.mapOptions" size="sm" class="flex-1"
+            @update:model-value="commitMap" />
+          <UInput v-else v-model="row.v" placeholder="value" size="sm" class="flex-1" :ui="rowUi(row.v)"
+            @update:model-value="commitMap" />
+          <UButton icon="i-lucide-minus" size="xs" variant="ghost" color="primary" aria-label="Remove entry"
+            @click="removeRow(index)" />
         </div>
-        <UButton
-          icon="i-lucide-plus"
-          size="xs"
-          variant="soft"
-          color="neutral"
-          class="text-[0.7rem]"
-          @click="addRow"
-          :label="field.kvAddLabel || 'Add entry'"
-        />
+        <UButton icon="i-lucide-plus" size="xs" variant="soft" color="neutral" class="text-[0.7rem]" @click="addRow"
+          :label="field.kvAddLabel || 'Add entry'" />
       </div>
     </div>
 
-    <UTextarea
-      v-else-if="field.type === 'json'"
-      :model-value="jsonText"
-      :class="[jsonError ? 'border-error-500' : 'font-mono']"
-      :rows="5"
-      size="sm"
-      class="w-full"
-      :ui="expressionUi"
-      spellcheck="false"
-      placeholder="{ &quot;key&quot;: &quot;value&quot; }"
-      @update:model-value="jsonText = $event"
-      @blur="onJsonBlur"
-    />
+    <UTextarea v-else-if="field.type === 'json'" :model-value="jsonText"
+      :class="[jsonError ? 'border-error-500' : 'font-mono']" :rows="5" size="sm" class="w-full" :ui="expressionUi"
+      spellcheck="false" placeholder="{ &quot;key&quot;: &quot;value&quot; }" @update:model-value="jsonText = $event"
+      @blur="onJsonBlur" />
 
-    <UInput
-      v-else
-      :model-value="currentValue"
-      :placeholder="field.placeholder"
-      size="sm"
-      class="w-full"
-      :ui="expressionUi"
-      @update:model-value="model = $event"
-    />
+    <UInput v-else :model-value="currentValue" :placeholder="field.placeholder" size="sm" class="w-full"
+      :ui="expressionUi" @update:model-value="model = $event" />
 
-    <p
-      v-if="jsonError"
-      class="mt-1 text-xs text-error-500"
-    >
+    <p v-if="jsonError" class="mt-1 text-xs text-error-500">
       Invalid JSON — changes not applied.
     </p>
-    <p
-      v-else-if="field.hint"
-      class="mt-1 text-xs text-gray-400 dark:text-gray-500"
-    >
+    <p v-else-if="field.hint" class="mt-1 text-xs text-gray-400 dark:text-gray-500">
       {{ field.hint }}
     </p>
   </div>

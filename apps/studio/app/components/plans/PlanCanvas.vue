@@ -94,7 +94,8 @@ function onDrop(event: DragEvent) {
       </VueFlow>
       <template #fallback>
         <div class="flex h-full w-full items-center justify-center text-sm text-gray-400">
-          Loading editor…
+          Loading Designer 
+          <UProgress animation="swing" size="xs"  class="ml-4 w-16" />
         </div>
       </template>
     </ClientOnly>

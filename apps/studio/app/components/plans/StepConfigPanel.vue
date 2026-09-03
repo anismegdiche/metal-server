@@ -39,16 +39,17 @@ function setPath(obj: Record<string, unknown>, path: string, value: unknown) {
 }
 
 function setParam(path: string, value: unknown) {
-	if (!entry.value) return
-	const next = clonePlain(paramsObj.value)
-	const isEmpty = value === '' || value === undefined || value === null
-		|| (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0)
-	if (isEmpty) {
-		delete next[path]
-	} else {
-		setPath(next, path, value)
-	}
-	doc.updateParams(entry.value.id, next)
+  if (!entry.value) return
+  const next = clonePlain(paramsObj.value)
+  const isEmpty = value === '' || value === undefined || value === null
+    || (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0)
+  if (isEmpty) {
+    const { [path]: _removed, ...rest } = next
+    Object.assign(next, rest)
+  } else {
+    setPath(next, path, value)
+  }
+  doc.updateParams(entry.value.id, next)
 }
 
 const hasFilter = computed(() => meta.value?.formFields.some(f => f.name === 'filter' || f.name === 'filter-expression') ?? false)
@@ -211,13 +212,19 @@ function onDelete() {
         <template v-if="tab === 'form'">
           <div class="space-y-4">
             <template v-for="(field, idx) in visibleFormFields" :key="field.name || '__params__'">
+              <div v-if="field.group && (idx === 0 || visibleFormFields[idx - 1]?.group !== field.group)"
+                class="p-1 text-[0.6rem] font-bold uppercase tracking-widest text-metal-primary-500 dark:text-gray-500 bg-metal-primary-50 text-center mb-3">
+                {{ field.group }}
+                <span v-if="field.expression && !field.label"
+                  class="inline-flex items-center rounded bg-transparent px-1 text-[10px] text-primary-500"
+                  title="Supports JavaScript Expression Engine">📜</span>
+              </div>
               <div
                 v-if="hasFilter && (field.name === 'filter' || field.name === 'filter-expression') && (idx === 0 || (visibleFormFields[idx - 1]?.name !== 'filter' && visibleFormFields[idx - 1]?.name !== 'filter-expression'))"
                 class="flex items-center gap-2">
                 <UTabs v-model="filterMode"
                   :items="[{ value: 'kv', label: 'Key/Value Filter' }, { value: 'expression', label: 'Expression Filter' }]"
-                  variant="link"
-                  size="xs" />
+                  variant="link" size="xs" />
               </div>
               <PlanFieldInput v-if="field.name !== '_filter-mode'" :field="field" :params="paramsObj"
                 :model-value="isWholeParamsField(field) ? params : getPath(paramsObj, field.name)"
@@ -226,16 +233,20 @@ function onDelete() {
           </div>
 
           <template v-if="meta.supportsOnError">
-            <USeparator class="my-5" />
-            <p
-              class="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-              <UIcon name="i-lucide-shield-alert" class="h-3.5 w-3.5" />
+            <div
+              class="p-1 text-[0.6rem] font-bold uppercase tracking-widest text-metal-primary-500 dark:text-gray-500 bg-metal-primary-50 text-center mb-3 mt-3">
               On error
-            </p>
+            </div>
             <div class="space-y-4">
-              <PlanFieldInput v-for="field in onErrorFields" :key="`on-error-${field.name}`" :field="field"
-                :params="paramsObj" params-path="on-error" :model-value="getPath(paramsObj, `on-error.${field.name}`)"
-                @update:model-value="setOnError(field.name, $event)" />
+              <template v-for="(field, idx) in onErrorFields" :key="`on-error-${field.name}`">
+                <div v-if="field.group && (idx === 0 || onErrorFields[idx - 1]?.group !== field.group)"
+                  class="pt-3 text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+                  {{ field.group }}
+                </div>
+                <PlanFieldInput :field="field" :params="paramsObj" params-path="on-error"
+                  :model-value="getPath(paramsObj, `on-error.${field.name}`)"
+                  @update:model-value="setOnError(field.name, $event)" />
+              </template>
             </div>
           </template>
         </template>

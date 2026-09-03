@@ -132,12 +132,12 @@ Sets the authentication configuration for the Metal server.
 
 The parameters that can be configured inside the `server` section include:
 
-| Parameter            | Type         | Required | Description                                                                                       | Metal version                         |
-| -------------------- | ------------ | -------- | ------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `provider`           | Enum(String) | Y        | Authentication Provider, defaults to `local` (see: [Authentication providers](#authentication-providers)) | <Badge type="default" text="v0.3+" /> |
-| `default-role`       | String       | N        | Default role assigned to the user when is authenticated, defaults empty. (see: [roles](#roles))   | <Badge type="default" text="v0.3+" /> |
-| `session-lifetime`   | Integer      | N        | Absolute maximum session duration in seconds. Default: `14400` (4 hours) | <Badge type="info" text="v0.5+" /> |
-| `session-timeout`    | Integer      | N        | Inactivity timeout in seconds (sliding window, resets on each request). Default: `3600` (1 hour)  | <Badge type="info" text="v0.5+" /> |
+| Parameter          | Type         | Required | Description                                                                                               | Metal version                         |
+| ------------------ | ------------ | -------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `provider`         | Enum(String) | Y        | Authentication Provider, defaults to `local` (see: [Authentication providers](#authentication-providers)) | <Badge type="default" text="v0.3+" /> |
+| `default-role`     | String       | N        | Default role assigned to the user when is authenticated, defaults empty. (see: [roles](#roles))           | <Badge type="default" text="v0.3+" /> |
+| `session-lifetime` | Integer      | N        | Absolute maximum session duration in seconds. Default: `14400` (4 hours)                                  | <Badge type="info" text="v0.5+" />    |
+| `session-timeout`  | Integer      | N        | Inactivity timeout in seconds (sliding window, resets on each request). Default: `3600` (1 hour)          | <Badge type="info" text="v0.5+" />    |
 
 **Authentication providers** :
 
@@ -1320,7 +1320,7 @@ The parameters that can be configured inside `map` tag are :
 
 | Name        | Type   | Description                                                               | Metal version                      |
 | ----------- | ------ | ------------------------------------------------------------------------- | ---------------------------------- |
-| 📜`script`   | String | JavaScript code to transform each row                                     | <Badge type="info" text="v0.5+" /> |
+| `script`    | String | JavaScript code to transform each row                                     | <Badge type="info" text="v0.5+" /> |
 | 📜`on-error` | Object | Error handling strategy when script fails (see: [on-error](on-error-yml)) | <Badge type="info" text="v0.5+" /> |
 
 > 📜: Supports JavaScript Expression Engine (see: [JavaScript Expression Engine](dynamic-expression-engine#javascript-expression-engine))
@@ -1376,7 +1376,9 @@ The parameters that can be configured inside `set-var` tag are key-value pairs w
 - **key**: the name of the variable (accessible via `$vars.key` in expressions).
 - **value**: the value to assign, which can be a literal or a JavaScript expression.
 
-> 📜: Supports JavaScript Expression Engine (see: [JavaScript Expression Engine](dynamic-expression-engine#javascript-expression-engine))
+::: tip ℹ️ NOTE
+Supports JavaScript Expression Engine (see: [JavaScript Expression Engine](dynamic-expression-engine#javascript-expression-engine))
+:::
 
 **Available context variables**
 

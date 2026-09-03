@@ -29,7 +29,7 @@ export interface StepFieldOption {
 export interface StepField {
   /** Param key; dotted paths ('from.schema') target nested objects */
   name: string
-  label: string
+  label?: string
   type: StepFieldType
   /** Static select options */
   options?: StepFieldOption[]
@@ -53,11 +53,13 @@ export interface StepField {
   rows?: boolean
   kvAddLabel?: string
   /** Label for the add button in key-value fields */
+  /** Optional group header shown above this field (and siblings with the same group) */
+  group?: string
 }
 
 export interface StepMeta {
   key: string
-  label: string
+  label?: string
   icon: string
   color: StepColor
   category: StepCategory
@@ -72,17 +74,17 @@ export interface StepMeta {
  * Strategy / after-retries options are made scope-dependent in StepConfigPanel.
  */
 export const ON_ERROR_FIELDS: StepField[] = [
-  { name: 'scope', label: 'Scope', type: 'select', options: [{ label: 'Step', value: 'step' }, { label: 'Row', value: 'row' }], hint: 'Row scope requires the step to support row-level processing' },
+  { name: 'scope', label: 'Scope', type: 'select', options: [{ label: 'Step', value: 'step' }, { label: 'Row', value: 'row' }], hint: 'Row scope requires the step to support row-level processing', group: 'Scope' },
   { name: 'strategy', label: 'Strategy', type: 'select', options: [{ label: 'Throw', value: 'throw' }, { label: 'Skip', value: 'skip' }, { label: 'Retry', value: 'retry' }, { label: 'Sink', value: 'sink' }] },
-  { name: 'retry.attempts', label: 'Retry attempts', type: 'number', hint: 'Retry strategy only' },
-  { name: 'retry.delay', label: 'Retry delay (ms)', type: 'number', hint: 'Retry strategy only' },
-  { name: 'retry.backoff', label: 'Backoff', type: 'select', options: [{ label: 'Fixed', value: 'fixed' }, { label: 'Linear', value: 'linear' }, { label: 'Exponential', value: 'exponential' }], hint: 'Retry strategy only' },
-  { name: 'retry.max-delay', label: 'Max delay (ms)', type: 'number', hint: 'Retry strategy only' },
-  { name: 'retry.after-retries', label: 'After retries', type: 'select', options: [{ label: 'Throw', value: 'throw' }, { label: 'Skip', value: 'skip' }, { label: 'Sink', value: 'sink' }], hint: 'Retry strategy only' },
-  { name: 'sink.schema', label: 'Sink schema', type: 'select', source: 'schema', required: true, hint: 'Sink strategy only' },
-  { name: 'sink.entity', label: 'Sink entity', type: 'select', source: 'entity', required: true, hint: 'Sink strategy only' },
-  { name: 'sink.include-error', label: 'Include error details', type: 'switch', hint: 'Sink strategy only' },
-  { name: 'sink.error-field', label: 'Error field name', type: 'text', hint: 'Sink strategy only' }
+  { name: 'retry.attempts', label: 'Retry attempts', type: 'number', hint: 'Retry strategy only', group: 'Retry' },
+  { name: 'retry.delay', label: 'Retry delay (ms)', type: 'number', hint: 'Retry strategy only', group: 'Retry' },
+  { name: 'retry.backoff', label: 'Backoff', type: 'select', options: [{ label: 'Fixed', value: 'fixed' }, { label: 'Linear', value: 'linear' }, { label: 'Exponential', value: 'exponential' }], hint: 'Retry strategy only', group: 'Retry' },
+  { name: 'retry.max-delay', label: 'Max delay (ms)', type: 'number', hint: 'Retry strategy only', group: 'Retry' },
+  { name: 'retry.after-retries', label: 'After retries', type: 'select', options: [{ label: 'Throw', value: 'throw' }, { label: 'Skip', value: 'skip' }, { label: 'Sink', value: 'sink' }], hint: 'Retry strategy only', group: 'Retry' },
+  { name: 'sink.schema', label: 'Sink schema', type: 'select', source: 'schema', required: true, hint: 'Sink strategy only', group: 'Sink' },
+  { name: 'sink.entity', label: 'Sink entity', type: 'select', source: 'entity', required: true, hint: 'Sink strategy only', group: 'Sink' },
+  { name: 'sink.include-error', label: 'Include error details', type: 'switch', hint: 'Sink strategy only', group: 'Sink' },
+  { name: 'sink.error-field', label: 'Error field name', type: 'text', hint: 'Sink strategy only', group: 'Sink' }
 ]
 
 const JOIN_TYPES = [
@@ -112,6 +114,13 @@ const DEDUPE_STRATEGIES = [
   { label: 'Custom', value: 'custom' }
 ]
 
+const OPT_SCHEMA: StepField = { name: 'schema', label: 'Schema', type: 'select', hint:'Empty to use plan data', source: 'schema', expression: true, group: 'Source' }
+const OPT_ENTITY: StepField = { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true, group: 'Source' }
+const OPT_FILTER: StepField = { name: 'filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition', group: 'Filter' }
+const OPT_FILTER_EXPRESSION: StepField = { name: 'filter-expression', type: 'text', expression: true, group: 'Filter' }
+const OPT_DATA: StepField = { name: 'data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs. Empty to use plan data', expression: true, kvAddLabel: 'Add data', group: 'Data' }
+const OPT_SORT: StepField = { name: 'sort', type: 'kv', placeholder: 'field or type ${{ }} expression…', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs', expression: true, kvAddLabel: 'Add sorting', group: 'Sort' }
+
 /** Metadata for every step command, ordered as shown in the palette */
 export const STEP_REGISTRY: StepMeta[] = [
   {
@@ -123,15 +132,15 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: {},
     formFields: [
-      { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
-      { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'fields', label: 'Fields', type: 'text', placeholder: 'id, name, email', hint: 'Comma separated field names', expression: true },
-      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition' },
-      { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true, hint: 'Free form SQL-like condition' },
-      { name: 'sort', label: 'Sort', type: 'kv', placeholder: 'field', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs', expression: true, kvAddLabel: 'Add sorting' },
-      { name: 'limit', label: 'Limit', type: 'number', min: 1, expression: true },
-      { name: 'offset', label: 'Offset', type: 'number', min: 0, expression: true },
-      { name: 'cache', label: 'Cache', type: 'number', min: 0, hint: 'Cache duration in seconds', expression: true }
+      OPT_SCHEMA,
+      OPT_ENTITY,
+      { name: 'fields', type: 'text', placeholder: 'id, name, email or type ${{ }} expression…', hint: 'Comma separated field names', expression: true, group: 'Fields' },
+      OPT_FILTER,
+      OPT_FILTER_EXPRESSION,
+      OPT_SORT,
+      { name: 'limit', label: 'Limit', type: 'number', min: 1, hint: 'Maximum number of rows to return', expression: true, group: 'Pagination' },
+      { name: 'offset', label: 'Offset', type: 'number', min: 0, hint: 'Number of rows to skip', expression: true, group: 'Pagination' },
+      { name: 'cache', type: 'number', min: 0, hint: 'Cache duration in seconds', expression: true, group: 'Cache' }
     ]
   },
   {
@@ -144,9 +153,9 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsScopeRow: true,
     defaultParams: {},
     formFields: [
-      { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
-      { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs. Empty to use plan data', expression: true , kvAddLabel: 'Add data'}
+      OPT_SCHEMA,
+      OPT_ENTITY,
+      OPT_DATA
     ]
   },
   {
@@ -158,11 +167,11 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: {},
     formFields: [
-      { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
-      { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition' },
-      { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true },
-      { name: 'data', label: 'Data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs to update', expression: true, kvAddLabel: 'Add data' }
+      OPT_SCHEMA,
+      OPT_ENTITY,
+      OPT_FILTER,
+      OPT_FILTER_EXPRESSION,
+      OPT_DATA
     ]
   },
   {
@@ -174,10 +183,10 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: {},
     formFields: [
-      { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
-      { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'filter', label: 'Filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition' },
-      { name: 'filter-expression', label: 'Filter expression', type: 'text', expression: true }
+      OPT_SCHEMA,
+      OPT_ENTITY,
+      OPT_FILTER,
+      OPT_FILTER_EXPRESSION
     ]
   },
   {
@@ -189,7 +198,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: {},
     formFields: [
-      { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true }
+      { ...OPT_SCHEMA, hint: undefined }
     ]
   },
   {
@@ -201,11 +210,11 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: { type: 'left' },
     formFields: [
-      { name: 'schema', label: 'Schema', type: 'select', source: 'schema', expression: true },
-      { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true },
-      { name: 'type', label: 'Type', type: 'select', options: JOIN_TYPES, expression: true },
-      { name: 'left-field', label: 'Left field', type: 'text', expression: true },
-      { name: 'right-field', label: 'Right field', type: 'text', expression: true }
+      { ...OPT_SCHEMA, group: 'Destination' },
+      { ...OPT_ENTITY, group: 'Destination' },
+      { name: 'type', label: 'Type', type: 'select', options: JOIN_TYPES, expression: true, group: 'Join' },
+      { name: 'left-field', label: 'Source field', type: 'text', expression: true, group: 'Join' },
+      { name: 'right-field', label: 'Destination field', type: 'text', expression: true, group: 'Join' }
     ]
   },
   {
@@ -217,7 +226,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: {},
     formFields: [
-      { name: 'fields', label: 'Fields', type: 'map', mapKey: 'Field', mapValue: 'Direction', mapOptions: SORT_DIRECTIONS, rows: true, expression: true }
+      OPT_SORT
     ]
   },
   {
@@ -230,7 +239,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsScopeRow: true,
     defaultParams: {},
     formFields: [
-      { name: 'fields', label: 'Fields to keep', type: 'tags', hint: 'Add one field per entry' }
+      { name: 'fields', group: 'Fields to keep', type: 'tags', hint: 'Add one field per entry' }
     ]
   },
   {
@@ -243,7 +252,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsScopeRow: true,
     defaultParams: {},
     formFields: [
-      { name: 'fields', label: 'Fields to remove', type: 'tags', hint: 'Add one field per entry' }
+      { name: 'fields', group: 'Fields to remove', type: 'tags', hint: 'Add one field per entry' }
     ]
   },
   {
@@ -256,7 +265,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsScopeRow: true,
     defaultParams: {},
     formFields: [
-      { name: 'script', label: 'Script', type: 'textarea', required: true, hint: 'JS executed per row ($row). A `return $row;` is appended automatically.' }
+      { name: 'script', group: 'JS Script', type: 'textarea', required: true, hint: 'JS executed per row ($row). A `return $row;` is appended automatically.' }
     ]
   },
   {
@@ -296,11 +305,11 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: {},
     formFields: [
-      { name: 'from.schema', label: 'From schema', type: 'select', source: 'schema', expression: true },
-      { name: 'from.entity', label: 'From entity', type: 'select', source: 'entity', expression: true },
-      { name: 'to.schema', label: 'To schema', type: 'select', source: 'schema', expression: true },
-      { name: 'to.entity', label: 'To entity', type: 'select', source: 'entity', expression: true },
-      { name: 'id', label: 'Identity field', type: 'text', expression: true, hint: 'Field used as unique identity for the sync' }
+      { ...OPT_SCHEMA, name: 'from.schema', label: 'From schema', group: 'Source' },
+      { ...OPT_ENTITY, name: 'from.entity', label: 'From entity', group: 'Source' },
+      { ...OPT_SCHEMA, name: 'to.schema', label: 'To schema', group: 'Destination' },
+      { ...OPT_ENTITY, name: 'to.entity', label: 'To entity', group: 'Destination' },
+      { name: 'id', group: 'Identity field', type: 'text', expression: true, hint: 'Field used as unique identity for the sync' },
     ]
   },
   {
@@ -313,7 +322,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsScopeRow: true,
     defaultParams: {},
     formFields: [
-      { name: 'fields', label: 'Fields', type: 'tags', hint: 'Add one field per entry' }
+      { name: 'fields', group: 'Fields', type: 'tags', hint: 'Add one field per entry' }
     ]
   },
   {
@@ -325,10 +334,10 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: { method: 'hash', strategy: 'first' },
     formFields: [
-      { name: 'key', label: 'Key fields', type: 'tags', hint: 'Fields used for comparison (empty = whole row)' },
-      { name: 'method', label: 'Method', type: 'select', options: DEDUPE_METHODS },
-      { name: 'strategy', label: 'Strategy', type: 'select', options: DEDUPE_STRATEGIES },
-      { name: 'condition', label: 'Condition', type: 'text', hint: 'Field name for lowest/highest, SQL predicate for custom' }
+      { name: 'key', group: 'Key fields', type: 'tags', hint: 'Fields used for comparison (empty = whole row)' },
+      { name: 'method', group: 'Method', type: 'select', options: DEDUPE_METHODS },
+      { name: 'strategy', group: 'Strategy', type: 'select', options: DEDUPE_STRATEGIES },
+      { name: 'condition', group: 'Condition', type: 'text', hint: 'Field name for lowest/highest, SQL predicate for custom' }
     ]
   },
   {
