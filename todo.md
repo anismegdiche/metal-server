@@ -41,3 +41,4 @@ users > crypt passwords {f}
 (B) limit offset in steps
 (A) designer > on error matching with steps {f}
 (A) designer > on error expression icon {f}
+(A) designer > step panel for data field (json array jspn)   {f}

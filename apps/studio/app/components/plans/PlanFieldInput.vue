@@ -163,6 +163,59 @@ function rowHasExpression(text: string) {
 function rowUi(text: string) {
   return rowHasExpression(text) ? { base: 'bg-metal-primary-50' } : undefined
 }
+
+/** Criteria toggle helpers */
+function criteriaToggle(key: string) {
+  const obj = (model.value && typeof model.value === 'object' ? model.value : {}) as Record<string, boolean>
+  return Boolean(obj[key])
+}
+function setCriteriaToggle(key: string, value: boolean) {
+  const obj = (model.value && typeof model.value === 'object' ? { ...(model.value as Record<string, boolean>) } : {}) as Record<string, boolean>
+  obj[key] = value
+  model.value = obj
+}
+
+/** Field-criteria list helpers */
+interface FieldCriteriaEntry {
+  name: string
+  useDefaults: boolean
+  criteria: Record<string, boolean>
+}
+const fieldCriteriaEntries = ref<FieldCriteriaEntry[]>([])
+let lastFieldCriteriaEmit = ''
+watch(
+  () => model.value,
+  (value) => {
+    if (props.field.type !== 'field-criteria') return
+    const obj = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+    const serialized = JSON.stringify(obj)
+    if (serialized === lastFieldCriteriaEmit) return
+    lastFieldCriteriaEmit = serialized
+    fieldCriteriaEntries.value = Object.entries(obj).map(([name, val]) => ({
+      name,
+      useDefaults: val === null || val === undefined,
+      criteria: (val && typeof val === 'object' ? val as Record<string, boolean> : {})
+    }))
+  },
+  { immediate: true }
+)
+function addCriteriaField() {
+  fieldCriteriaEntries.value.push({ name: '', useDefaults: true, criteria: {} })
+  commitFieldCriteria()
+}
+function removeCriteriaField(index: number) {
+  fieldCriteriaEntries.value.splice(index, 1)
+  commitFieldCriteria()
+}
+function commitFieldCriteria() {
+  const obj: Record<string, null | Record<string, boolean>> = {}
+  for (const entry of fieldCriteriaEntries.value) {
+    if (!entry.name.trim()) continue
+    obj[entry.name.trim()] = entry.useDefaults ? null : entry.criteria
+  }
+  lastFieldCriteriaEmit = JSON.stringify(obj)
+  model.value = obj
+}
 </script>
 
 <template>
@@ -170,9 +223,11 @@ function rowUi(text: string) {
     <label class="mb-1 flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300">
       <span>{{ field.label }}</span>
       <!-- <span v-if="field.required" class="text-error-500" title="Mandatory field">*</span> -->
-      <span v-if="field.expression && field.label"
+      <span
+        v-if="field.expression && field.label"
         class="inline-flex items-center rounded bg-transparent px-1 text-[10px] text-primary-500"
-        title="Supports JavaScript Expression Engine">📜</span>
+        title="Supports JavaScript Expression Engine"
+      >📜</span>
     </label>
 
     <UInputMenu v-if="field.type === 'select'" v-model:search-term="searchTerm" :model-value="currentValue"
@@ -233,6 +288,44 @@ function rowUi(text: string) {
       :class="[jsonError ? 'border-error-500' : 'font-mono']" :rows="5" size="sm" class="w-full" :ui="expressionUi"
       spellcheck="false" placeholder="{ &quot;key&quot;: &quot;value&quot; }" @update:model-value="jsonText = $event"
       @blur="onJsonBlur" />
+
+    <div v-else-if="field.type === 'criteria'" class="grid grid-cols-2 gap-x-4 gap-y-2">
+      <label v-for="item in field.criteriaItems" :key="item.key"
+        class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
+        <USwitch :model-value="criteriaToggle(item.key)" size="xs"
+          @update:model-value="setCriteriaToggle(item.key, $event)" />
+        <span :title="item.hint">{{ item.label }}</span>
+      </label>
+    </div>
+
+    <div v-else-if="field.type === 'field-criteria'">
+      <div class="space-y-3">
+        <div v-for="(entry, index) in fieldCriteriaEntries" :key="index"
+          class="rounded border border-gray-100 dark:border-gray-800 p-2.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <UInput v-model="entry.name" placeholder="Field name" size="sm" class="flex-1"
+              @update:model-value="commitFieldCriteria" />
+            <UButton icon="i-lucide-minus" size="xs" variant="ghost" color="primary" aria-label="Remove field"
+              @click="removeCriteriaField(index)" />
+          </div>
+          <div class="flex items-center gap-2">
+            <USwitch v-model="entry.useDefaults" size="xs"
+              @update:model-value="commitFieldCriteria" />
+            <span class="text-[11px] text-gray-400 dark:text-gray-500">Use defaults</span>
+          </div>
+          <div v-if="!entry.useDefaults" class="grid grid-cols-2 gap-x-4 gap-y-1.5 pl-4">
+            <label v-for="item in field.criteriaItems" :key="item.key"
+              class="flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-400 cursor-pointer">
+              <USwitch :model-value="Boolean(entry.criteria[item.key])" size="xs"
+                @update:model-value="entry.criteria[item.key] = $event; commitFieldCriteria()" />
+              <span :title="item.hint">{{ item.label }}</span>
+            </label>
+          </div>
+        </div>
+        <UButton icon="i-lucide-plus" label="Add field" size="xs" variant="soft" color="neutral"
+          @click="addCriteriaField" />
+      </div>
+    </div>
 
     <UInput v-else :model-value="currentValue" :placeholder="field.placeholder" size="sm" class="w-full"
       :ui="expressionUi" @update:model-value="model = $event" />

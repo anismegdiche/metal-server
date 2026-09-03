@@ -210,7 +210,11 @@ function onDelete() {
 
       <div class="flex-1 overflow-y-auto pr-4 pl-4 pt-4 pb-8">
         <template v-if="tab === 'form'">
-          <div class="space-y-4">
+          <p v-if="visibleFormFields.length === 0 && !meta.supportsOnError"
+            class="text-xs text-gray-400 dark:text-gray-500">
+            No configuration is needed for this step.
+          </p>
+          <div v-else class="space-y-4">
             <template v-for="(field, idx) in visibleFormFields" :key="field.name || '__params__'">
               <div v-if="field.group && (idx === 0 || visibleFormFields[idx - 1]?.group !== field.group)"
                 class="p-1 text-[0.6rem] font-bold uppercase tracking-widest text-metal-primary-500 dark:text-gray-500 bg-metal-primary-50 text-center mb-3">

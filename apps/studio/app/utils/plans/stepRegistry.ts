@@ -18,6 +18,8 @@ export type StepFieldType
   | 'map'
   | 'kv'
   | 'json'
+  | 'criteria'
+  | 'field-criteria'
 
 export type StepFieldSource = 'static' | 'schema' | 'entity'
 
@@ -25,6 +27,24 @@ export interface StepFieldOption {
   label: string
   value: string
 }
+
+export interface StepCriteriaOption {
+  key: string
+  label: string
+  hint: string
+}
+
+/** Empty-value criteria for the `remove-empty-fields` step */
+export const EMPTY_VALUE_CRITERIA: StepCriteriaOption[] = [
+  { key: 'null', label: 'Null', hint: 'Remove null/undefined values' },
+  { key: 'empty-string', label: 'Empty string', hint: 'Remove empty string ""' },
+  { key: 'blank-string', label: 'Blank string', hint: 'Remove whitespace-only strings' },
+  { key: 'string-null', label: 'String "null"', hint: 'Remove literal "null" string' },
+  { key: 'zero', label: 'Zero', hint: 'Remove numeric 0' },
+  { key: 'false', label: 'False', hint: 'Remove boolean false' },
+  { key: 'empty-array', label: 'Empty array', hint: 'Remove empty arrays []' },
+  { key: 'empty-object', label: 'Empty object', hint: 'Remove empty objects {}' }
+]
 
 export interface StepField {
   /** Param key; dotted paths ('from.schema') target nested objects */
@@ -55,6 +75,8 @@ export interface StepField {
   /** Label for the add button in key-value fields */
   /** Optional group header shown above this field (and siblings with the same group) */
   group?: string
+  /** Criteria items for 'criteria' and 'field-criteria' field types */
+  criteriaItems?: StepCriteriaOption[]
 }
 
 export interface StepMeta {
@@ -276,7 +298,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     category: 'Context',
     defaultParams: {},
     formFields: [
-      { name: '', label: 'Variables', type: 'map', mapKey: 'Name', mapValue: 'Value', hint: 'Accessible as $vars.name' }
+      { name: '', group: 'Variables', type: 'map', mapKey: 'Name', mapValue: 'Value', hint: 'Accessible as $vars.name' }
     ]
   },
   {
@@ -348,10 +370,10 @@ export const STEP_REGISTRY: StepMeta[] = [
     category: 'Transform',
     supportsOnError: true,
     supportsScopeRow: true,
-    defaultParams: {},
+    defaultParams: { defaults: { 'null': false, 'empty-string': false, 'blank-string': false, 'string-null': false, 'zero': false, 'false': false, 'empty-array': false, 'empty-object': false } },
     formFields: [
-      { name: 'defaults', label: 'Defaults', type: 'json', hint: 'Criterion applied to all fields (null, empty-string, blank-string, zero, false, ...)' },
-      { name: 'fields', label: 'Fields', type: 'json', hint: 'Field-specific criterion overriding defaults' }
+      { name: 'fields',  type: 'field-criteria', group: 'Fields', criteriaItems: EMPTY_VALUE_CRITERIA },
+      { name: 'defaults', type: 'criteria', group: 'Defaults', criteriaItems: EMPTY_VALUE_CRITERIA }
     ]
   },
   {
@@ -380,7 +402,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     category: 'Flow',
     defaultParams: '',
     formFields: [
-      { name: '', label: 'Condition', type: 'text', placeholder: 'Empty or ${{ expression }}', hint: 'Stop execution when the expression is truthy' }
+      { name: '', group: 'Condition', type: 'text', placeholder: 'Empty or ${{ expression }}', hint: 'Stop execution when the expression is truthy' }
     ]
   }
 ]
