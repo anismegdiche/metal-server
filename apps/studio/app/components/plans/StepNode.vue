@@ -32,21 +32,6 @@ const accentText: Record<StepColor, string> = {
 const accentClass = computed(() => accentText[props.data?.color ?? 'neutral'])
 
 const meta = computed(() => getStepMeta(props.data?.stepKey ?? ''))
-const schema = computed(() => {
-  const p = props.data?.params
-  if (!p || typeof p !== 'object') return undefined
-  return typeof p['schema'] === 'string' ? (p['schema'] as string) : undefined
-})
-const entity = computed(() => {
-  const p = props.data?.params
-  if (!p || typeof p !== 'object') return undefined
-  return typeof p['entity'] === 'string' ? (p['entity'] as string) : undefined
-})
-const subtitle = computed(() => {
-  if (schema.value && entity.value) return `${schema.value}/${entity.value}`
-  if (schema.value) return schema.value
-  return undefined
-})
 
 function onDelete() {
   doc.removeStep(props.id)
@@ -61,7 +46,7 @@ function onDown() {
 
 <template>
   <div
-    class="relative flex w-[260px] cursor-grab flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition-all dark:bg-gray-900"
+    class="relative flex h-25 w-65 cursor-grab flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition-all dark:bg-gray-900"
     :class="[
       isSelected ? 'border-primary-500 ring-2 ring-primary-500/30' : 'border-gray-200 dark:border-gray-700'
     ]"
@@ -73,12 +58,24 @@ function onDown() {
     <Handle
       type="target"
       :position="Position.Top"
-      class="!-top-[5px] !h-2.5 !w-2.5 !border-2 !border-white dark:!border-gray-900"
+      class="-top-1.25! h-2.5! w-2.5! border-2! border-white! dark:border-gray-900!"
     />
     <Handle
       type="source"
       :position="Position.Bottom"
-      class="!-bottom-[5px] !h-2.5 !w-2.5 !border-2 !border-white dark:!border-gray-900"
+      class="-bottom-1.25! h-2.5! w-2.5! border-2! !border-white dark:!border-gray-900"
+    />
+    <Handle
+      id="left"
+      type="source"
+      :position="Position.Left"
+      class="left-0! h-2.5! !w-2.5 !border-2 !border-white dark:!border-gray-900"
+    />
+    <Handle
+      id="right"
+      type="source"
+      :position="Position.Right"
+      class="!-right-0 h-2.5! !w-2.5 !border-2 !border-white dark:!border-gray-900"
     />
 
     <div class="flex items-start gap-2 p-3 pl-4">
@@ -95,16 +92,7 @@ function onDown() {
         <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
           {{ props.data?.stepName ?? meta.label }}
         </p>
-        <p
-          v-if="subtitle"
-          class="truncate font-mono text-[11px] text-gray-500 dark:text-gray-400"
-        >
-          {{ subtitle }}
-        </p>
-        <p
-          v-else
-          class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500"
-        >
+        <p class="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
           {{ meta.category }}
         </p>
       </div>

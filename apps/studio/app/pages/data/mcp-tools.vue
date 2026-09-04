@@ -390,7 +390,7 @@ onMounted(loadData)
   <div class="flex flex-col gap-6">
     <div class="flex items-center justify-between">
       <PageHeader icon="i-lucide-atom" title="MCP Tools"
-        description="Configure MCP tools based on schemas and sources." />
+        description="Configure MCP tools based on schemas." />
       <UButton icon="i-lucide-plus" label="New Tool" size="sm" variant="outline" @click="openNewTool" />
     </div>
 

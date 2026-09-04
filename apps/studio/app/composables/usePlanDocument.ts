@@ -1,16 +1,30 @@
 import type { Edge, Node } from "@vue-flow/core"
 import { MarkerType } from "@vue-flow/core"
 import type { UnwrapRef } from "vue"
-import type { TPlanItem, TPlanNodeData, TPlanSummary, TSchemaInfo, TStep, TStepEntry, TStepParams } from "~/types/plans"
+import type { TAuxNodeData, TPlanItem, TPlanNodeData, TPlanSummary, TSchemaInfo, TStep, TStepEntry, TStepParams } from "~/types/plans"
 import { getStepMeta } from "~/utils/plans/stepRegistry"
 
 export const PLAN_DOCUMENT_KEY = Symbol("plan-document")
 
-export const NODE_W = 260
-export const NODE_H = 160
+export const NODE_PRIMARY_W = 260
+export const NODE_PRIMARY_H = 160
+export const NODE_AUXILIARY_H = 160
+export const NODE_AUXILIARY_W = 100
+
 export const GAP = 24
-export const START_X = 40
+export const START_X = 340
 export const START_Y = 40
+
+/** Steps that get an auxiliary schema/entity context node, and on which side */
+export const AUX_SIDE: Record<string, "left" | "right"> = {
+	select: "left",
+	insert: "right",
+	update: "right",
+	delete: "right",
+}
+
+/** Horizontal offset (px) separating an auxiliary node from its primary node */
+export const AUX_OFFSET = 40
 
 const API_PREFIX = "/server-api/api/config"
 
@@ -35,7 +49,7 @@ export function usePlanDocument() {
 	const currentPlanName = ref("")
 	const planMeta = ref<{ "on-error"?: Record<string, unknown>; "failure-strategy"?: string }>({})
 	const entries = ref<TStepEntry[]>([])
-	const flowNodes = shallowRef<Node<TPlanNodeData>[]>([])
+	const flowNodes = shallowRef<Node<TPlanNodeData | TAuxNodeData>[]>([])
 	const flowEdges = shallowRef<Edge[]>([])
 	const selectedNodeId = ref<string | null>(null)
 	const dirty = ref(false)
@@ -51,16 +65,16 @@ export function usePlanDocument() {
 
 	/** Build Vue Flow nodes/edges from the ordered step entries (vertical top→bottom) */
 	function buildGraph() {
-		const nodes: Node<TPlanNodeData>[] = entries.value.map((entry, index) => {
+		const nodes: Node<TPlanNodeData | TAuxNodeData>[] = entries.value.map((entry, index) => {
 			const meta = getStepMeta(entry.stepKey)
 			return {
 				id: entry.id,
 				type: "step",
-				position: { x: START_X, y: START_Y + index * (NODE_H + GAP) },
-				width: NODE_W,
+				position: { x: START_X, y: START_Y + index * (NODE_PRIMARY_H + GAP) },
+				width: NODE_PRIMARY_W,
 				data: {
 					stepKey: entry.stepKey,
-					stepName: meta.label,
+					stepName: meta.label ?? entry.stepKey,
 					category: meta.category,
 					color: meta.color,
 					icon: meta.icon,
@@ -79,6 +93,54 @@ export function usePlanDocument() {
 				markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
 			})
 		}
+
+		// Auxiliary schema/entity context nodes for read/write data steps.
+		// They are fully derived from the step params, so removing the primary
+		// node automatically removes its auxiliary node on the next rebuild.
+		entries.value.forEach((entry) => {
+			const params = entry.params
+			if (!params || typeof params !== "object") return
+			const schema = typeof params.schema === "string" ? params.schema : undefined
+			const entity = typeof params.entity === "string" ? params.entity : undefined
+			if ((!schema && !entity) || AUX_SIDE[entry.stepKey] === undefined) return
+
+			const side = AUX_SIDE[entry.stepKey]!
+			const index = entries.value.findIndex((e) => e.id === entry.id)
+			const x = side === "left" 
+				? START_X - AUX_OFFSET - 60 - NODE_AUXILIARY_W 
+				: START_X + NODE_PRIMARY_W + AUX_OFFSET
+			const auxId = `${entry.id}-ctx`
+
+			nodes.push({
+				id: auxId,
+				type: "aux",
+				position: { x, y: START_Y + index * (NODE_PRIMARY_H + GAP) },
+				width: NODE_PRIMARY_W,
+				height: NODE_PRIMARY_H,
+				draggable: false,
+				connectable: false,
+				selectable: false,
+				focusable: false,
+				data: {
+					stepKey: entry.stepKey,
+					side,
+					color: getStepMeta(entry.stepKey).color,
+					schema,
+					entity,
+				},
+			} satisfies Node<TAuxNodeData>)
+
+			// Side-to-side connector (arrow points from primary step into its data node)
+			edges.push({
+				id: `edge-${auxId}`,
+				source: entry.id,
+				target: auxId,
+				sourceHandle: side === "left" ? "left" : "right",
+				targetHandle: side === "left" ? "right" : "left",
+				type: "straight",
+				markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+			})
+		})
 
 		flowNodes.value = nodes
 		flowEdges.value = edges
@@ -121,7 +183,7 @@ export function usePlanDocument() {
 		try {
 			const response = await $fetch<{ rows?: Record<string, unknown>[] }>(`/server-api/schema/${encodeURIComponent(name)}`)
 			return (response?.rows ?? [])
-				.map((row) => row?.["name"] as string | undefined)
+				.map((row) => row?.name as string | undefined)
 				.filter((entity): entity is string => typeof entity === "string")
 		} catch {
 			return []
@@ -267,7 +329,7 @@ export function usePlanDocument() {
 	function snapNode(id: string, y: number) {
 		const index = entries.value.findIndex((entry) => entry.id === id)
 		if (index === -1) return
-		const slot = Math.min(Math.max(Math.round((y - START_Y) / (NODE_H + GAP)), 0), entries.value.length - 1)
+		const slot = Math.min(Math.max(Math.round((y - START_Y) / (NODE_PRIMARY_H + GAP)), 0), entries.value.length - 1)
 		if (slot === index) {
 			buildGraph()
 			return
@@ -283,6 +345,7 @@ export function usePlanDocument() {
 		if (!entry) return
 		entry.params = params
 		dirty.value = true
+		buildGraph()
 	}
 
 	function setSelected(id: string | null) {

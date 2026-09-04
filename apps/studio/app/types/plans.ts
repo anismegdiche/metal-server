@@ -40,6 +40,15 @@ export type TPlanNodeData = {
 export type TPlanNode = Node<TPlanNodeData>
 export type TPlanEdge = Edge
 
+/** Data attached to an auxiliary (schema/entity context) node */
+export type TAuxNodeData = {
+  stepKey: string
+  side: 'left' | 'right'
+  color: StepColor
+  schema?: string
+  entity?: string
+}
+
 /** A declared schema from config (used by schema/entity pickers) */
 export type TSchemaInfo = {
   name: string

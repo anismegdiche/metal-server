@@ -6,8 +6,9 @@ import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
-import { GAP, NODE_H, START_Y, usePlanDocumentInjected } from '~/composables/usePlanDocument'
+import { GAP, NODE_PRIMARY_H, START_Y, usePlanDocumentInjected } from '~/composables/usePlanDocument'
 import StepNode from './StepNode.vue'
+import AuxiliaryNode from './AuxiliaryNode.vue'
 
 const doc = usePlanDocumentInjected()
 const { screenToFlowCoordinate } = useVueFlow('plan-designer-flow')
@@ -41,7 +42,7 @@ function onDrop(event: DragEvent) {
   const stepKey = event.dataTransfer?.getData('application/metal-step')
   if (!stepKey) return
   const { y } = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
-  const index = Math.min(Math.max(Math.round((y - START_Y) / (NODE_H + GAP)), 0), doc.entries.length)
+  const index = Math.min(Math.max(Math.round((y - START_Y) / (NODE_PRIMARY_H + GAP)), 0), doc.entries.length)
   doc.addStep(stepKey, index)
 }
 </script>
@@ -78,6 +79,9 @@ function onDrop(event: DragEvent) {
         <template #node-step="nodeProps">
           <StepNode v-bind="nodeProps" />
         </template>
+        <template #node-aux="nodeProps">
+          <AuxiliaryNode v-bind="nodeProps" />
+        </template>
         <Background
           :gap="28"
           :size="1.5"
@@ -94,8 +98,12 @@ function onDrop(event: DragEvent) {
       </VueFlow>
       <template #fallback>
         <div class="flex h-full w-full items-center justify-center text-sm text-gray-400">
-          Loading Designer 
-          <UProgress animation="swing" size="xs"  class="ml-4 w-16" />
+          Loading Designer
+          <UProgress
+            animation="swing"
+            size="xs"
+            class="ml-4 w-16"
+          />
         </div>
       </template>
     </ClientOnly>
