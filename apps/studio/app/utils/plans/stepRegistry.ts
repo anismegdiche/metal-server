@@ -142,6 +142,7 @@ const OPT_FILTER: StepField = { name: 'filter', type: 'kv', placeholder: 'field'
 const OPT_FILTER_EXPRESSION: StepField = { name: 'filter-expression', type: 'text', expression: true, group: 'Filter' }
 const OPT_DATA: StepField = { name: 'data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs. Empty to use plan data', expression: true, kvAddLabel: 'Add data', group: 'Data' }
 const OPT_SORT: StepField = { name: 'sort', type: 'kv', placeholder: 'field or type ${{ }} expression…', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs', expression: true, kvAddLabel: 'Add sorting', group: 'Sort' }
+const OPT_SORT_FIELDS: StepField = { name: 'fields', type: 'kv', placeholder: 'field or type ${{ }} expression…', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs (direction omitted defaults to ascending)', expression: true, kvAddLabel: 'Add field', group: 'Sort' }
 
 /** Metadata for every step command, ordered as shown in the palette */
 export const STEP_REGISTRY: StepMeta[] = [
@@ -248,7 +249,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsOnError: true,
     defaultParams: {},
     formFields: [
-      OPT_SORT
+      OPT_SORT_FIELDS
     ]
   },
   {

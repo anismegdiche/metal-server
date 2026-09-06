@@ -9,6 +9,8 @@ import { HTTP_STATUS_CODE, HTTP_STATUS_MESSAGE } from "../core/@consts"
 export class HttpError extends Error {
     Status: number
     Name: string
+    /** Optional structured payload (e.g. per-step validation issues) exposed as `details` in the error response body */
+    Details?: unknown
 
     constructor(status: number, message?: string) {
         super(message ?? HTTP_STATUS_MESSAGE.INTERNAL_SERVER_ERROR)

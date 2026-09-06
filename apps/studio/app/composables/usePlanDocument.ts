@@ -1,7 +1,7 @@
 import type { Edge, Node } from "@vue-flow/core"
 import { MarkerType } from "@vue-flow/core"
 import type { UnwrapRef } from "vue"
-import type { TAuxNodeData, TPlanItem, TPlanNodeData, TPlanSummary, TSchemaInfo, TStep, TStepEntry, TStepParams } from "~/types/plans"
+import type { TAuxNodeData, TPlanItem, TPlanNodeData, TPlanStepIssue, TPlanSummary, TSchemaInfo, TStep, TStepEntry, TStepParams } from "~/types/plans"
 import { getStepMeta } from "~/utils/plans/stepRegistry"
 
 export const PLAN_DOCUMENT_KEY = Symbol("plan-document")
@@ -15,9 +15,11 @@ export const GAP = 24
 export const START_X = 340
 export const START_Y = 40
 
-/** Steps that get an auxiliary schema/entity context node, and on which side */
-export const AUX_SIDE: Record<string, "left" | "right"> = {
+/** Steps that get an auxiliary schema/entity context node, and on which side(s) */
+export const AUX_SIDE: Record<string, "left" | "right" | "both"> = {
 	select: "left",
+	join: "left",
+	sync: "both",
 	insert: "right",
 	update: "right",
 	delete: "right",
@@ -32,9 +34,25 @@ export type PlanDocument = UnwrapRef<ReturnType<typeof usePlanDocument>>
 
 /** Extract a readable message from $fetch/server errors */
 function errorMessage(err: unknown): string {
-	const candidate = err as { data?: { message?: unknown }; message?: unknown } | undefined
-	const message = candidate?.data?.message ?? candidate?.message
+	const candidate = err as { data?: { error?: unknown; message?: unknown }; message?: unknown } | undefined
+	const message = candidate?.data?.error ?? candidate?.data?.message ?? candidate?.message
 	return typeof message === "string" ? message : String(err)
+}
+
+/** Parse a failed-save payload's `details.issues` into per-step issues keyed by entry id */
+function mapStepIssues(err: unknown, entries: TStepEntry[]): Record<string, TPlanStepIssue[]> {
+	const details = (err as { data?: { details?: { issues?: unknown } } })?.data?.details
+	if (!details?.issues || !Array.isArray(details.issues)) return {}
+	const mapped: Record<string, TPlanStepIssue[]> = {}
+	for (const raw of details.issues) {
+		const issue = raw as TPlanStepIssue
+		if (typeof issue?.stepIndex !== "number" || issue.stepIndex < 0) continue
+		const entry = entries[issue.stepIndex]
+		if (!entry) continue
+		if (!mapped[entry.id]) mapped[entry.id] = []
+		mapped[entry.id]!.push(issue)
+	}
+	return mapped
 }
 
 /** Deep-plain clone. `structuredClone` throws on Vue reactive proxies, and params are JSON-only data. */
@@ -57,6 +75,8 @@ export function usePlanDocument() {
 	const saving = ref(false)
 	const saveStatus = ref<"idle" | "saving" | "saved" | "error">("idle")
 	const error = ref<string | null>(null)
+	/** Validation issues per step id (from a failed save), used to highlight steps/fields */
+	const stepIssues = ref<Record<string, TPlanStepIssue[]>>({})
 
 	let nodeSeq = 0
 
@@ -79,6 +99,7 @@ export function usePlanDocument() {
 					color: meta.color,
 					icon: meta.icon,
 					params: entry.params,
+					hasError: (stepIssues.value[entry.id]?.length ?? 0) > 0,
 				},
 			}
 		})
@@ -100,45 +121,79 @@ export function usePlanDocument() {
 		entries.value.forEach((entry) => {
 			const params = entry.params
 			if (!params || typeof params !== "object") return
-			const schema = typeof params.schema === "string" ? params.schema : undefined
-			const entity = typeof params.entity === "string" ? params.entity : undefined
-			if ((!schema && !entity) || AUX_SIDE[entry.stepKey] === undefined) return
 
-			const side = AUX_SIDE[entry.stepKey]!
+			const side = AUX_SIDE[entry.stepKey]
+			if (side === undefined) return
+			const stepConfig = getStepMeta(entry.stepKey)
 			const index = entries.value.findIndex((e) => e.id === entry.id)
-			const x = side === "left" 
-				? START_X - AUX_OFFSET - 60 - NODE_AUXILIARY_W 
-				: START_X + NODE_PRIMARY_W + AUX_OFFSET
-			const auxId = `${entry.id}-ctx`
+			const baseY = START_Y + index * (NODE_PRIMARY_H + GAP)
 
-			nodes.push({
-				id: auxId,
-				type: "aux",
-				position: { x, y: START_Y + index * (NODE_PRIMARY_H + GAP) },
-				width: NODE_PRIMARY_W,
-				height: NODE_PRIMARY_H,
-				draggable: false,
-				connectable: false,
-				selectable: false,
-				focusable: false,
-				data: {
-					stepKey: entry.stepKey,
-					side,
-					color: getStepMeta(entry.stepKey).color,
-					schema,
-					entity,
-				},
-			} satisfies Node<TAuxNodeData>)
+			// For "both" (sync), the left node shows the source (from.*) context
+			// and the right node shows the destination (to.*) context.
+			const record = params as Record<string, unknown>
+			const from = (record.from && typeof record.from === "object" ? record.from : {}) as Record<string, unknown>
+			const to = (record.to && typeof record.to === "object" ? record.to : {}) as Record<string, unknown>
+			const specs:
+				| { side: "left" | "right"; schema: string | undefined; entity: string | undefined }[]
+				| undefined =
+				side === "both"
+					? [
+							{
+								side: "left",
+								schema: typeof from.schema === "string" ? from.schema : undefined,
+								entity: typeof from.entity === "string" ? from.entity : undefined,
+							},
+							{
+								side: "right",
+								schema: typeof to.schema === "string" ? to.schema : undefined,
+								entity: typeof to.entity === "string" ? to.entity : undefined,
+							},
+						]
+					: [
+							{
+								side,
+								schema: typeof params.schema === "string" ? params.schema : undefined,
+								entity: typeof params.entity === "string" ? params.entity : undefined,
+							},
+						]
 
-			// Side-to-side connector (arrow points from primary step into its data node)
-			edges.push({
-				id: `edge-${auxId}`,
-				source: entry.id,
-				target: auxId,
-				sourceHandle: side === "left" ? "left" : "right",
-				targetHandle: side === "left" ? "right" : "left",
-				type: "straight",
-				markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+			specs.forEach((spec) => {
+				if (!spec.schema && !spec.entity) return
+
+				const x = spec.side === "left"
+					? START_X - AUX_OFFSET - 60 - NODE_AUXILIARY_W
+					: START_X + NODE_PRIMARY_W + AUX_OFFSET
+				const auxId = `${entry.id}-${spec.side}-ctx`
+
+				nodes.push({
+					id: auxId,
+					type: "aux",
+					position: { x, y: baseY },
+					width: NODE_PRIMARY_W,
+					height: NODE_PRIMARY_H,
+					draggable: false,
+					connectable: false,
+					selectable: false,
+					focusable: false,
+					data: {
+						stepKey: entry.stepKey,
+						side: spec.side,
+						color: stepConfig.color,
+						schema: spec.schema,
+						entity: spec.entity,
+					},
+				} satisfies Node<TAuxNodeData>)
+
+				// Side-to-side connector (arrow points from primary step into its data node)
+				edges.push({
+					id: `edge-${auxId}`,
+					source: entry.id,
+					target: auxId,
+					sourceHandle: spec.side === "left" ? "left" : "right",
+					targetHandle: spec.side === "left" ? "right" : "left",
+					type: "straight",
+					markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+				})
 			})
 		})
 
@@ -160,6 +215,7 @@ export function usePlanDocument() {
 		dirty.value = false
 		error.value = null
 		saveStatus.value = "idle"
+		stepIssues.value = {}
 		buildGraph()
 	}
 
@@ -226,6 +282,7 @@ export function usePlanDocument() {
 			selectedNodeId.value = null
 			dirty.value = false
 			saveStatus.value = "idle"
+			stepIssues.value = {}
 			buildGraph()
 		} catch (err) {
 			error.value = `Failed to load plan: ${errorMessage(err)}`
@@ -244,6 +301,7 @@ export function usePlanDocument() {
 		dirty.value = true
 		error.value = null
 		saveStatus.value = "idle"
+		stepIssues.value = {}
 		buildGraph()
 	}
 
@@ -267,6 +325,7 @@ export function usePlanDocument() {
 		saving.value = true
 		error.value = null
 		saveStatus.value = "saving"
+		stepIssues.value = {}
 		const body: TPlanItem = {
 			steps: entries.value.map((entry) => ({
 				[entry.stepKey]: typeof entry.params === "string" && entry.params === "" ? null : entry.params,
@@ -283,6 +342,8 @@ export function usePlanDocument() {
 		} catch (err) {
 			saveStatus.value = "error"
 			error.value = `Failed to save plan: ${errorMessage(err)}`
+			stepIssues.value = mapStepIssues(err, entries.value)
+			buildGraph()
 		} finally {
 			saving.value = false
 		}
@@ -301,6 +362,7 @@ export function usePlanDocument() {
 		else entries.value.splice(index, 0, entry)
 		selectedNodeId.value = entry.id
 		dirty.value = true
+		stepIssues.value = {}
 		buildGraph()
 		return entry.id
 	}
@@ -311,6 +373,7 @@ export function usePlanDocument() {
 		entries.value.splice(index, 1)
 		if (selectedNodeId.value === id) selectedNodeId.value = null
 		dirty.value = true
+		stepIssues.value = {}
 		buildGraph()
 	}
 
@@ -322,6 +385,7 @@ export function usePlanDocument() {
 		const [entry] = entries.value.splice(index, 1)
 		entries.value.splice(target, 0, entry!)
 		dirty.value = true
+		stepIssues.value = {}
 		buildGraph()
 	}
 
@@ -337,6 +401,7 @@ export function usePlanDocument() {
 		const [entry] = entries.value.splice(index, 1)
 		entries.value.splice(slot, 0, entry!)
 		dirty.value = true
+		stepIssues.value = {}
 		buildGraph()
 	}
 
@@ -344,6 +409,11 @@ export function usePlanDocument() {
 		const entry = entries.value.find((e) => e.id === id)
 		if (!entry) return
 		entry.params = params
+		if (stepIssues.value[id] !== undefined) {
+			const next = { ...stepIssues.value }
+			delete next[id]
+			stepIssues.value = next
+		}
 		dirty.value = true
 		buildGraph()
 	}
@@ -377,6 +447,7 @@ export function usePlanDocument() {
 		saving,
 		saveStatus,
 		error,
+		stepIssues,
 		loadPlans,
 		loadSchemas,
 		loadPlan,

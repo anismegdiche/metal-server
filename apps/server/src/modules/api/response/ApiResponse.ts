@@ -15,7 +15,9 @@ import { ResponseHandler } from "../../core/ResponseHandler"
 import { ServerRuntime } from "../../core/ServerRuntime"
 import type { U_config } from "../../core/types/U_config"
 import { z_U_config } from "../../core/types/U_config"
+import type { ZodIssue } from "zod"
 import { type HttpError, HttpErrorInternalServerError } from "../../errors/HttpErrors"
+import { ParsePlanIssues, PlanValidationMessage } from "./PlanIssueExtractor"
 import type { TSchemaRequestListEntities, TSchemaRequestSelect } from "../../schema/types/TSchemaRequest"
 import { SourceRegistry } from "../../source/SourceRegistry"
 import type { TSource } from "../../source/types/TSource"
@@ -104,8 +106,7 @@ export class ApiResponse {
 
 			const result = z_U_config.safeParse(newConfig)
 			if (!result.success) {
-				const errors = result.error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")
-				throw new HttpErrorInternalServerError(`Configuration validation failed: ${errors}`)
+				throw new HttpErrorInternalServerError(ApiResponse.#ToZodMessage(result.error.issues))
 			}
 
 			ConfigManager.configStore?.Init(result.data)
@@ -143,8 +144,7 @@ export class ApiResponse {
 
 			const result = z_U_config.safeParse(config)
 			if (!result.success) {
-				const errors = result.error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")
-				throw new HttpErrorInternalServerError(`Configuration validation failed: ${errors}`)
+				throw new HttpErrorInternalServerError(ApiResponse.#ToZodMessage(result.error.issues))
 			}
 
 			ConfigManager.configStore?.Init(result.data)
@@ -184,8 +184,12 @@ export class ApiResponse {
 
 			const result = z_U_config.safeParse(config)
 			if (!result.success) {
-				const errors = result.error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")
-				throw new HttpErrorInternalServerError(`Configuration validation failed: ${errors}`)
+				if (section === "plans") {
+					const error = new HttpErrorInternalServerError(PlanValidationMessage(result.error.issues))
+					error.Details = { issues: ParsePlanIssues(result.error.issues) }
+					throw error
+				}
+				throw new HttpErrorInternalServerError(ApiResponse.#ToZodMessage(result.error.issues))
 			}
 
 			ConfigManager.configStore?.Init(result.data)
@@ -228,8 +232,7 @@ export class ApiResponse {
 
 			const result = z_U_config.safeParse(config)
 			if (!result.success) {
-				const errors = result.error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ")
-				throw new HttpErrorInternalServerError(`Configuration validation failed: ${errors}`)
+				throw new HttpErrorInternalServerError(ApiResponse.#ToZodMessage(result.error.issues))
 			}
 
 			ConfigManager.configStore?.Init(result.data)
@@ -340,6 +343,12 @@ export class ApiResponse {
 		} catch (error) {
 			ResponseHandler.ResponseError(res, error as HttpError)
 		}
+	}
+
+	/** Format generic Zod issues into a readable "Configuration validation failed: ..." message */
+	static #ToZodMessage(issues: ZodIssue[]): string {
+		const errors = issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ")
+		return `Configuration validation failed: ${errors}`
 	}
 
 	static async SelectSourceEntityRows(req: Request, res: Response): Promise<void> {

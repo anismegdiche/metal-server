@@ -2,7 +2,7 @@
 import type { StepField } from '~/utils/plans/stepRegistry'
 import { usePlanDocumentInjected } from '~/composables/usePlanDocument'
 
-const props = defineProps<{ field: StepField, params: Record<string, unknown>, paramsPath?: string }>()
+const props = defineProps<{ field: StepField, params: Record<string, unknown>, paramsPath?: string, fieldError?: string }>()
 const model = defineModel<unknown>({ required: true })
 const doc = usePlanDocumentInjected()
 
@@ -90,7 +90,7 @@ watch(
   { immediate: true }
 )
 function addRow() {
-  mapRows.value.push({ k: '', v: '' })
+  mapRows.value.push({ k: '', v: props.field.mapOptions?.[0]?.value ?? '' })
 }
 function removeRow(index: number) {
   mapRows.value.splice(index, 1)
@@ -151,6 +151,8 @@ const hasExpression = computed(() => {
   }
   return false
 })
+/** Red outline for the input when this field is in a save-validation error */
+const fieldErrorClass = computed(() => (props.fieldError ? 'border-error-500!' : undefined))
 const expressionUi = computed(() => (hasExpression.value ? { base: 'bg-metal-primary-50' } : undefined))
 const numberUi = computed(() => {
   if (!props.field.expression) return undefined
@@ -231,25 +233,26 @@ function commitFieldCriteria() {
     </label>
 
     <UInputMenu v-if="field.type === 'select'" v-model:search-term="searchTerm" :model-value="currentValue"
-      :items="options" mode="autocomplete" size="sm" class="w-full" :ui="expressionUi"
+      :items="options" mode="autocomplete" size="sm" class="w-full" :ui="expressionUi" :class="fieldErrorClass"
       :placeholder="field.expression ? 'Select or type ${{ }} expression…' : 'Select…'"
       @update:model-value="model = $event" />
 
     <UInputTags v-else-if="field.type === 'tags'" :model-value="(Array.isArray(model) ? model : []) as string[]"
-      placeholder="Type and press Enter" size="sm" class="w-full" :ui="expressionUi"
+      placeholder="Type and press Enter" size="sm" class="w-full" :ui="expressionUi" :class="fieldErrorClass"
       @update:model-value="model = $event" />
 
     <USwitch v-else-if="field.type === 'switch'" :model-value="Boolean(model)" @update:model-value="model = $event" />
 
     <UTextarea v-else-if="field.type === 'textarea'" :model-value="currentValue" :placeholder="field.placeholder"
-      :rows="4" size="sm" class="w-full" :ui="expressionUi" @update:model-value="model = $event" />
+      :rows="4" size="sm" class="w-full" :ui="expressionUi" :class="fieldErrorClass"
+      @update:model-value="model = $event" />
 
     <UInput v-else-if="field.type === 'number'"
       :model-value="field.expression ? numberText : (model === undefined || model === null ? '' : String(model))"
       :type="field.expression ? 'text' : 'number'" :min="field.expression ? undefined : field.min"
       :max="field.expression ? undefined : field.max"
       :placeholder="field.expression ? (field.placeholder ?? 'Number or ${{ }} expression…') : field.placeholder"
-      size="sm" class="w-full" :ui="numberUi" @input="onNumberInput" />
+      size="sm" class="w-full" :ui="numberUi" :class="fieldErrorClass" @input="onNumberInput" />
 
     <div v-else-if="field.type === 'map'">
       <div class="space-y-1.5">
@@ -285,8 +288,9 @@ function commitFieldCriteria() {
     </div>
 
     <UTextarea v-else-if="field.type === 'json'" :model-value="jsonText"
-      :class="[jsonError ? 'border-error-500' : 'font-mono']" :rows="5" size="sm" class="w-full" :ui="expressionUi"
-      spellcheck="false" placeholder="{ &quot;key&quot;: &quot;value&quot; }" @update:model-value="jsonText = $event"
+      :class="[jsonError ? 'border-error-500' : 'font-mono', fieldErrorClass]" :rows="5" size="sm" class="w-full"
+      :ui="expressionUi" spellcheck="false" placeholder="{ &quot;key&quot;: &quot;value&quot; }"
+      @update:model-value="jsonText = $event"
       @blur="onJsonBlur" />
 
     <div v-else-if="field.type === 'criteria'" class="grid grid-cols-2 gap-x-4 gap-y-2">
@@ -328,9 +332,13 @@ function commitFieldCriteria() {
     </div>
 
     <UInput v-else :model-value="currentValue" :placeholder="field.placeholder" size="sm" class="w-full"
-      :ui="expressionUi" @update:model-value="model = $event" />
+      :ui="expressionUi" :class="fieldErrorClass" @update:model-value="model = $event" />
 
-    <p v-if="jsonError" class="mt-1 text-xs text-error-500">
+    <p v-if="fieldError" class="mt-1 flex items-start gap-1 text-xs text-error-500">
+      <UIcon name="i-lucide-circle-alert" class="mt-px h-3 w-3 shrink-0" />
+      <span>{{ fieldError }}</span>
+    </p>
+    <p v-else-if="jsonError" class="mt-1 text-xs text-error-500">
       Invalid JSON — changes not applied.
     </p>
     <p v-else-if="field.hint" class="mt-1 text-xs text-gray-400 dark:text-gray-500">

@@ -9,6 +9,7 @@ const props = defineProps<NodeProps<TPlanNodeData>>()
 const doc = usePlanDocumentInjected()
 
 const isSelected = computed(() => props.selected)
+const hasError = computed(() => Boolean(props.data?.hasError))
 
 const colorClasses: Record<StepColor, string> = {
   primary: 'border-primary-500 bg-primary-500',
@@ -48,7 +49,8 @@ function onDown() {
   <div
     class="relative flex h-25 w-65 cursor-grab flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition-all dark:bg-gray-900"
     :class="[
-      isSelected ? 'border-primary-500 ring-2 ring-primary-500/30' : 'border-gray-200 dark:border-gray-700'
+      isSelected ? 'border-primary-500 ring-2 ring-primary-500/30' : 'border-gray-200 dark:border-gray-700',
+      hasError && !isSelected ? 'border-error-500 ring-2 ring-error-500/30' : ''
     ]"
   >
     <div

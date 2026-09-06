@@ -178,6 +178,20 @@ const visibleFormFields = computed(() => {
 function onDelete() {
   if (entry.value) doc.removeStep(entry.value.id)
 }
+
+/** Validation issues for the currently selected step (from a failed save) */
+const stepErrors = computed(() => {
+  const id = entry.value?.id
+  return id ? (doc.stepIssues[id] ?? []) : []
+})
+
+/** Message for a specific field, or empty when the field is not in error.
+ * Form fields use their param name; on-error fields are prefixed with `on-error.`.
+ * Nested paths (e.g. `to.entity`, `sort.0.key`) map to their parent field. */
+function fieldError(fieldName: string, isOnError = false): string {
+  const name = isOnError ? `on-error.${fieldName}` : fieldName
+  return stepErrors.value.find(error => error.field === name || error.field.startsWith(`${name}.`))?.message ?? ''
+}
 </script>
 
 <template>
@@ -208,6 +222,16 @@ function onDelete() {
         <UTabs v-model="tab" :items="tabItems" size="sm" />
       </div>
 
+      <div
+        v-if="stepErrors.length > 0"
+        class="flex items-start gap-2 border-b border-error-500/30 bg-error-500/10 px-4 py-2"
+      >
+        <UIcon name="i-lucide-circle-alert" class="mt-0.5 h-4 w-4 shrink-0 text-error-500" />
+        <p class="text-xs text-error-600 dark:text-error-400">
+          Fix the following issue(s) to save the plan:
+        </p>
+      </div>
+
       <div class="flex-1 overflow-y-auto pr-4 pl-4 pt-4 pb-8">
         <template v-if="tab === 'form'">
           <p v-if="visibleFormFields.length === 0 && !meta.supportsOnError"
@@ -231,6 +255,7 @@ function onDelete() {
                   variant="link" size="xs" />
               </div>
               <PlanFieldInput v-if="field.name !== '_filter-mode'" :field="field" :params="paramsObj"
+                :field-error="!isWholeParamsField(field) ? fieldError(field.name) : ''"
                 :model-value="isWholeParamsField(field) ? params : getPath(paramsObj, field.name)"
                 @update:model-value="isWholeParamsField(field) ? doc.updateParams(entry.id, $event as TStepParams) : setParam(field.name, $event)" />
             </template>
@@ -248,6 +273,7 @@ function onDelete() {
                   {{ field.group }}
                 </div>
                 <PlanFieldInput :field="field" :params="paramsObj" params-path="on-error"
+                  :field-error="fieldError(field.name, true)"
                   :model-value="getPath(paramsObj, `on-error.${field.name}`)"
                   @update:model-value="setOnError(field.name, $event)" />
               </template>

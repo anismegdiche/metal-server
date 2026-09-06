@@ -241,6 +241,7 @@ export function _stepNameRow(row: TRow, stepParams: U__plans_plan__step_Params, 
 ```
 
 - `DATAPROVIDER` (`consts/DATAPROVIDER.ts`) is a shared `new MemoryData()` whose `GetContext(schemaRequest)` returns `{ $schema, $entity, $options }`.
+- The **`sort` step** takes a single `fields` param that is a **mapping object** `field: direction` (`asc`/`desc`), not an array — e.g. `sort: { fields: { id: "asc", name: "desc" } }`. Server schema: `z_U__plans_plan_sort_Params = z.object({ fields: z_TOrderBy })`; `Sort` calls `planData.Sort(fields)`. The studio `sort` step form-field is `fields` (type `kv` with `SORT_DIRECTIONS` map options), so it must emit `params.fields`, never `params.sort`.
 - Row-level functions: `_insertRow`, `_pickRow`, `_runRow`, `_anonymizeRow`, `_omitRow`, `_mapRow`, `_removeEmptyFieldsRow`. Steps without them (Select, Update, Delete, Join, Sync, Sort, ...) don't support `scope: row`.
 
 **Registration in `Step.ts` (`ExecuteCaseMap`):**

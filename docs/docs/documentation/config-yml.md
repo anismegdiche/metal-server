@@ -907,7 +907,7 @@ Steps that can be configured inside a plan are:
 | `update`              | Update data of a schema. If schema and entity are not provided, actual plan's data will be used   | <Badge type="default" text="v0.1+" /> |
 | `list-entities`       | List entities in a schema.                                                                        | <Badge type="default" text="v0.3+" /> |
 | `debug`               | Enable steps debug                                                                                | <Badge type="default" text="v0.1+" /> |
-| `break`               | Stop plan execution at this step                                                                  | <Badge type="default" text="v0.1+" /> |
+| `break`               | Stop plan execution at this step                                                                  | <Badge type="info" text="v0.5+" />    |
 | `join`                | Perform data joins with actual plan's data (Left,Right,Inner,Full outer and Cross)                | <Badge type="default" text="v0.1+" /> |
 | `sort`                | Sort actual data                                                                                  | <Badge type="info" text="v0.5+" />    |
 | `run`                 | Run an AI tasks                                                                                   | <Badge type="default" text="v0.1+" /> |
@@ -1123,10 +1123,13 @@ nothing, `error`
 >       - debug:
 > ```
 
-#### `break` <Badge type="default" text="v0.1+" />
+#### `break` <Badge type="info" text="v0.5+" />
 
-To stop execution of the plan at this step.
-it accepts empty value or a JavaScript Expression Engine (see: [JavaScript Expression Engine](dynamic-expression-engine#javascript-expression-engine))
+To stop execution of the plan at this step. it accepts empty value or a JavaScript Expression Engine.
+
+::: tip ℹ️ NOTE
+Supports JavaScript Expression Engine (see: [JavaScript Expression Engine](dynamic-expression-engine#javascript-expression-engine))
+:::
 
 **Available context variables**
 

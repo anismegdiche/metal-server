@@ -144,12 +144,18 @@ export class ResponseHandler {
 		const status = error instanceof HttpError ? error.Status : HTTP_STATUS_CODE.INTERNAL_SERVER_ERROR
 
 		HttpErrorLog(error)
+		const responseBody: Record<string, unknown> = {
+			error: error.message,
+		}
+		if (error instanceof HttpError && error.Details !== undefined) {
+			responseBody["details"] = error.Details
+		}
+		if (status === HTTP_STATUS_CODE.INTERNAL_SERVER_ERROR) {
+			responseBody["stack"] = error?.stack?.split("\n") ?? []
+		}
 		res
 			.status(status)
-			.json({
-				error: error.message,
-				stack: status === HTTP_STATUS_CODE.INTERNAL_SERVER_ERROR ? (error?.stack?.split("\n") ?? "") : undefined,
-			})
+			.json(responseBody)
 			.end()
 	}
 

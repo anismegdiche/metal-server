@@ -35,6 +35,15 @@ export type TPlanNodeData = {
   color: StepColor
   icon: string
   params: TStepParams
+  hasError?: boolean
+}
+
+/** Per-step plan validation failure returned by the server on a failed save */
+export type TPlanStepIssue = {
+  stepIndex: number
+  stepKey: string
+  field: string
+  message: string
 }
 
 export type TPlanNode = Node<TPlanNodeData>
