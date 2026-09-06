@@ -70,7 +70,7 @@ function onDrop(event: DragEvent) {
         :zoom-on-pinch="true"
         :min-zoom="0.2"
         :max-zoom="2"
-        fit-view-on-init
+        :default-viewport="{ zoom: 1 }"
         class="h-full w-full"
         @node-click="onNodeClick"
         @pane-click="onPaneClick"

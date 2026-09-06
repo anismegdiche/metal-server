@@ -20,27 +20,16 @@ const accentClass = computed(() => accentText[props.data?.color ?? 'neutral'])
 
 <template>
   <div
-    class="relative flex h-25 w-40 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900"
-  >
-    <Handle
-      id="left"
-      type="target"
-      :position="Position.Left"
-      class="left-0! h-2.5! w-2.5! border-2! border-white! dark:border-gray-900!"
-    />
-    <Handle
-      id="right"
-      type="target"
-      :position="Position.Right"
-      class="right-0! h-2.5! w-2.5! border-2! border-white! dark:border-gray-900!"
-    />
+    class="relative flex h-25 w-40 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
+    <Handle id="left" type="target" :position="Position.Left"
+      class="left-0! h-2.5! w-2.5! border-2! border-white! dark:border-gray-900!" />
+    <Handle id="right" type="target" :position="Position.Right"
+      class="right-0! h-2.5! w-2.5! border-2! border-white! dark:border-gray-900!" />
 
     <div class="mt-auto">
       <div class="flex items-center gap-2 border-t border-gray-100 px-3 py-2 dark:border-gray-800">
-        <UIcon
-          name="i-lucide-book-open"
-          class="h-3.5 w-3.5 shrink-0 text-gray-400"
-        />
+        <UIcon name="i-lucide-book-open"
+          :class="'h-3.5 w-3.5 shrink-0 text-gray-400 ' + (props.data.side == 'right' ? 'bg-red-500' : 'bg-green-500')" />
         <div class="min-w-0 flex-1">
           <p class="text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
             Schema
@@ -51,10 +40,8 @@ const accentClass = computed(() => accentText[props.data?.color ?? 'neutral'])
         </div>
       </div>
       <div class="flex items-center gap-2 border-t border-gray-100 px-3 py-2 dark:border-gray-800">
-        <UIcon
-          name="i-lucide-table"
-          class="h-3.5 w-3.5 shrink-0 text-gray-400"
-        />
+        <UIcon name="i-lucide-table"
+          :class="'h-3.5 w-3.5 shrink-0 text-gray-400 ' + (props.data.side == 'right' ? 'bg-red-500' : 'bg-green-500')" />
         <div class="min-w-0 flex-1">
           <p class="text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
             Entity
