@@ -45,3 +45,4 @@ core > studio {f} {cm:2026-08-03} {h}
 (A) step > if, switch 
 (A) designer > logout, sub menu
 (A) designer/steps > create a step by ai
+(A) AI Tasks via MQ {start:2026-11-29T11:45:11}

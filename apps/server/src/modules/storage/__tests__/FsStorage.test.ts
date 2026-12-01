@@ -12,31 +12,33 @@ vi.mock("node:fs", async () => {
 	return {
 		...actual,
 		existsSync: vi.fn(),
+		mkdirSync: vi.fn(),
+		renameSync: vi.fn(),
+		unlinkSync: vi.fn(),
+		openSync: vi.fn(),
+		closeSync: vi.fn(),
 		createReadStream: vi.fn(),
 		createWriteStream: vi.fn(),
 		promises: {
 			...actual.promises,
 			writeFile: vi.fn(),
 			readdir: vi.fn(),
-			mkdir: vi.fn(),
-			stat: vi.fn(),
-			unlink: vi.fn(),
-			rename: vi.fn(),
 		},
 	}
 })
 
 type FsMock = typeof Fs & {
 	existsSync: Mock
+	mkdirSync: Mock
+	renameSync: Mock
+	unlinkSync: Mock
+	openSync: Mock
+	closeSync: Mock
 	createReadStream: Mock
 	createWriteStream: Mock
 	promises: typeof Fs.promises & {
 		writeFile: Mock
 		readdir: Mock
-		mkdir: Mock
-		stat: Mock
-		unlink: Mock
-		rename: Mock
 	}
 }
 
@@ -56,16 +58,15 @@ describe("FsStorage", () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		fsMock.existsSync.mockReset()
+		fsMock.mkdirSync.mockReset()
+		fsMock.renameSync.mockReset()
+		fsMock.unlinkSync.mockReset()
+		fsMock.openSync.mockReset()
+		fsMock.closeSync.mockReset()
 		fsMock.createReadStream.mockReset()
 		fsMock.createWriteStream.mockReset()
 		fsMock.promises.writeFile.mockReset()
 		fsMock.promises.readdir.mockReset()
-		fsMock.promises.mkdir.mockReset()
-		fsMock.promises.stat.mockReset()
-		fsMock.promises.unlink.mockReset()
-		fsMock.promises.rename.mockReset()
-
-		
 
 		fsStorage = new FsStorage()
 		fsStorage.SetConfig(sourceConfig as any)
@@ -128,11 +129,14 @@ describe("FsStorage", () => {
 
 	describe("FolderListFolders", () => {
 		it("should list folders successfully", async () => {
-			fsMock.promises.readdir = vi.fn().mockResolvedValue([
-				{ name: "folder1", isDirectory: () => true },
-				{ name: "folder2", isDirectory: () => true },
-				{ name: "file1.txt", isDirectory: () => false },
-			])
+			fsMock.promises.readdir = vi
+				.fn()
+				.mockResolvedValueOnce([
+					{ name: "folder1", isDirectory: () => true },
+					{ name: "folder2", isDirectory: () => true },
+					{ name: "file1.txt", isDirectory: () => false },
+				])
+				.mockResolvedValue([])
 			const result = await fsStorage.FolderListFolders()
 			const rows = await result.Rows()
 			expect(rows).toHaveLength(2)
@@ -157,7 +161,6 @@ describe("FsStorage", () => {
 				birthtime: new Date(),
 				mtime: new Date(),
 			} as any)
-			fsStorage.GetMimeType = vi.fn().mockReturnValue("text/plain")
 			const result = await fsStorage.FolderListFiles("test-folder")
 			const rows = await result.Rows()
 			expect(rows).toHaveLength(2)
@@ -187,16 +190,13 @@ describe("FsStorage", () => {
 	describe("FileRead", () => {
 		it("should read file successfully", async () => {
 			const mockStream = Readable.from(["test data"])
-			fsMock.existsSync = vi.fn().mockReturnValue(true)
 			fsMock.createReadStream = vi.fn().mockReturnValue(mockStream)
 			fsStorage.FileIsExist = vi.fn().mockResolvedValue(true)
-			fsStorage.GetMimeType = vi.fn().mockReturnValue("text/plain")
 			const result = await fsStorage.FileRead("test-folder", "test-file.txt")
 			expect(result).toBeDefined()
 		})
 
 		it("should throw HttpErrorNotFound if file does not exist", async () => {
-			fsMock.existsSync = vi.fn().mockReturnValue(false)
 			fsStorage.FileIsExist = vi.fn().mockResolvedValue(false)
 			await expect(fsStorage.FileRead("test-folder", "non-existent.txt")).rejects.toThrow(HttpErrorNotFound)
 		})
@@ -282,11 +282,6 @@ describe("FsStorage", () => {
 	})
 
 	describe("Additional Tests", () => {
-		it("should throw not found error if file does not exist and no autocreate", async () => {
-			fsStorage.Params = { folder: "./" }
-			fsStorage.FileIsExist = vi.fn().mockResolvedValue(false)
-			await expect(fsStorage.FileRead("test-folder", "nonExistentFile.txt")).rejects.toThrow(HttpErrorNotFound)
-		})
 		it("should throw if Params is missing", async () => {
 			const badStorage = new FsStorage()
 			badStorage.Params = undefined

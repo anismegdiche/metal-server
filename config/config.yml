@@ -159,6 +159,27 @@ sources:
             title: book.title()
             author: book.author()
             publishedAt: date.anytime()
+  pg-northwind:
+    provider: fake-data
+    options:
+      seed: 1
+      autocreate: true
+      entities:
+        orders:
+          locale: en_US
+          rows: 100
+          fields:
+            customer_id: string.uuid()
+            order_id: string.uuid()
+            order_date: date.anytime()
+        customers:
+          locale: en_US
+          rows: 100
+          fields:
+            customer_id: string.uuid()
+            firstname: person.firstName()
+            lastname: person.lastName()
+            country: location.country()
 schemas:
   fs:
     source: src-fs
@@ -179,6 +200,8 @@ schemas:
     source: src-fs-failed
   fake:
     source: fake
+  northwind:
+    source: pg-northwind
 plans:
   plan-failed:
     steps:
@@ -236,6 +259,42 @@ plans:
       - insert:
           schema: json
           entity: output.json
+          on-error:
+            strategy: throw
+            scope: step
+    on-error:
+      strategy: throw
+      scope: step
+    failure-strategy: throw
+  order-countries:
+    steps:
+      - select:
+          schema: northwind
+          entity: orders
+          fields: customer_id, order_id, order_date
+          on-error:
+            strategy: throw
+            scope: step
+      - join:
+          type: left
+          schema: northwind
+          entity: customers
+          left-field: customer_id
+          right-field: customer_id
+          on-error:
+            strategy: throw
+            scope: step
+      - pick:
+          fields:
+            - order_id
+            - order_date
+            - country
+          on-error:
+            strategy: throw
+            scope: step
+      - sort:
+          fields:
+            order_id: asc
           on-error:
             strategy: throw
             scope: step

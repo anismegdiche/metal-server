@@ -12,7 +12,7 @@ const SCROLL_KEY = 'metal-designer-palette-scroll'
 const grouped = computed(() => {
   const query = search.value.trim().toLowerCase()
   const filtered = STEP_REGISTRY.filter(
-    step => step.label.toLowerCase().includes(query) || step.key.includes(query)
+    step => !step.hidden && ((step.label ?? step.key).toLowerCase().includes(query) || step.key.includes(query))
   )
   return STEP_CATEGORIES.map(category => ({
     category,
@@ -47,7 +47,7 @@ function onScroll() {
 const iconFor: Record<StepCategory, string> = {
   'Data I/O': 'i-lucide-database',
   'Transform': 'i-lucide-wand-2',
-  'AI': 'i-lucide-brain',
+  'AI': 'i-lucide-sparkles',
   'Flow': 'i-lucide-workflow',
   'Context': 'i-lucide-variable'
 }

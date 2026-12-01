@@ -2,7 +2,7 @@ import type { Edge, Node } from "@vue-flow/core"
 import { MarkerType } from "@vue-flow/core"
 import type { UnwrapRef } from "vue"
 import type { TAuxNodeData, TPlanItem, TPlanNodeData, TPlanStepIssue, TPlanSummary, TSchemaInfo, TStep, TStepEntry, TStepParams } from "~/types/plans"
-import { getStepMeta } from "~/utils/plans/stepRegistry"
+import { aiTaskToStepKey, getStepMeta } from "~/utils/plans/stepRegistry"
 
 export const PLAN_DOCUMENT_KEY = Symbol("plan-document")
 
@@ -205,7 +205,13 @@ export function usePlanDocument() {
 		const [stepKey, rawParams] = Object.entries(step)[0] ?? ["select", {}]
 		if (rawParams === null || rawParams === undefined) return { stepKey, params: "" }
 		if (typeof rawParams === "string") return { stepKey, params: rawParams }
-		return { stepKey, params: { ...rawParams } }
+		const params = { ...rawParams }
+		if (stepKey === 'run') {
+			// Resolve `run` steps to their AI-task preset (display key) when known
+			const presetKey = aiTaskToStepKey(params.ai, params.task)
+			if (presetKey) return { stepKey: presetKey, params }
+		}
+		return { stepKey, params }
 	}
 
 	function resetPlan() {
@@ -327,9 +333,16 @@ export function usePlanDocument() {
 		saveStatus.value = "saving"
 		stepIssues.value = {}
 		const body: TPlanItem = {
-			steps: entries.value.map((entry) => ({
-				[entry.stepKey]: typeof entry.params === "string" && entry.params === "" ? null : entry.params,
-			})),
+			steps: entries.value.map((entry) => {
+				const meta = getStepMeta(entry.stepKey)
+				const params = typeof entry.params === "string" && entry.params === "" ? null : entry.params
+				// AI-task presets serialize under the `run` step key (server schema)
+				if (meta.ai && meta.task) {
+					const runParams = typeof entry.params === 'object' ? entry.params : {}
+					return { run: { ai: meta.ai, task: meta.task, ...runParams } } as TStep
+				}
+				return { [entry.stepKey]: params }
+			}),
 		}
 		if (planMeta.value["on-error"] !== undefined) body["on-error"] = planMeta.value["on-error"]
 		if (planMeta.value["failure-strategy"] !== undefined) body["failure-strategy"] = planMeta.value["failure-strategy"]

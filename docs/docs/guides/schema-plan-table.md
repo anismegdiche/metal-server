@@ -121,7 +121,8 @@ plans:
             right-field: customer_id
         - fields: order_id, order_date, country
         - sort:
-            order_date: asc
+            fields:
+              order_date: asc
 ```
 
 | Block                                                                                                                                                                                                                                                                                                     | Step command                                                                                                                           |
@@ -129,7 +130,7 @@ plans:
 | <span style="color:yellow">select</span> customer_id, order_id, order_date <br> <span style="color:yellow">from</span> <span style="color:red">northwind.orders</span>                                                                                                                                    | <pre>- select:<br> schema: northwind<br> entity: orders<br> fields: customer_id, order_id, order_date<br> </pre>                       |
 | <span style="color:yellow">left join</span> <span style="color:green">northwind.customers</span><br><span style="color:yellow">on</span> <span style="color:red">northwind.orders</span>.customer_id <span style="color:yellow">=</span> <span style="color:green">northwind.customers</span>.customer_id | <pre>- join:<br> type: left<br> schema: northwind<br> entity: customers<br> left-field: customer_id<br> right-field: customer_id</pre> |
 | <span style="color:yellow">select</span> order_id, order_date, country                                                                                                                                                                                                                                    | <pre>- fields: order_id, order_date, country</pre>                                                                                     |
-| <span style="color:yellow">order by</span> order_date <span style="color:yellow">asc</span>                                                                                                                                                                                                               | <pre>- sort:<br> order_date: asc</pre>                                                                                                 |
+| <span style="color:yellow">order by</span> order_date <span style="color:yellow">asc</span>                                                                                                                                                                                                               | <pre>- sort:<br>fields: order_date: asc</pre>                                                                                                 |
 
 ::: tip ℹ️ INFO
 For more information about using plans, please refer to: [Configuration File Reference (Section Plans)](../documentation/config-yml#plans).
@@ -208,7 +209,8 @@ plans:
             right-field: customer_id
         - fields: order_id, order_date, country
         - sort:
-            order_date: asc
+            fields:
+              order_date: asc
 ```
 
 With the configuration set, restart the Metal server:

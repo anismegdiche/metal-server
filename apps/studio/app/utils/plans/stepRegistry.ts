@@ -89,6 +89,12 @@ export interface StepMeta {
   formFields: StepField[]
   supportsOnError?: boolean
   supportsScopeRow?: boolean
+  /** Hide from the palette (kept in the registry for loading/serialization fallback) */
+  hidden?: boolean
+  /** Fixed `ai` engine value for AI run presets (serialized under the `run` step key) */
+  ai?: string
+  /** Fixed `task` value for AI run presets (serialized under the `run` step key) */
+  task?: string
 }
 
 /** Fields for the `on-error` block (see `U__plans_plan_on_error.ts`).
@@ -136,13 +142,49 @@ const DEDUPE_STRATEGIES = [
   { label: 'Custom', value: 'custom' }
 ]
 
-const OPT_SCHEMA: StepField = { name: 'schema', label: 'Schema', type: 'select', hint:'Empty to use plan data', source: 'schema', expression: true, group: 'Source' }
+const OPT_SCHEMA: StepField = { name: 'schema', label: 'Schema', type: 'select', hint: 'Empty to use plan data', source: 'schema', expression: true, group: 'Source' }
 const OPT_ENTITY: StepField = { name: 'entity', label: 'Entity', type: 'select', source: 'entity', expression: true, group: 'Source' }
 const OPT_FILTER: StepField = { name: 'filter', type: 'kv', placeholder: 'field', hint: 'Add field:value conditions', expression: true, kvAddLabel: 'Add condition', group: 'Filter' }
 const OPT_FILTER_EXPRESSION: StepField = { name: 'filter-expression', type: 'text', expression: true, group: 'Filter' }
 const OPT_DATA: StepField = { name: 'data', type: 'kv', placeholder: 'field', hint: 'Add field:value pairs. Empty to use plan data', expression: true, kvAddLabel: 'Add data', group: 'Data' }
 const OPT_SORT: StepField = { name: 'sort', type: 'kv', placeholder: 'field or type ${{ }} expression…', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs', expression: true, kvAddLabel: 'Add sorting', group: 'Sort' }
 const OPT_SORT_FIELDS: StepField = { name: 'fields', type: 'kv', placeholder: 'field or type ${{ }} expression…', mapOptions: SORT_DIRECTIONS, hint: 'Add field:direction pairs (direction omitted defaults to ascending)', expression: true, kvAddLabel: 'Add field', group: 'Sort' }
+
+/** Language codes supported by the OCR engine (`OCR_LANG_ISO` on the server) */
+const OCR_LANGS: StepFieldOption[] = [
+  { label: 'Arabic', value: 'ar_AR' },
+  { label: 'Chinese (Simplified)', value: 'zh_CN' },
+  { label: 'Chinese (Traditional)', value: 'zh_TW' },
+  { label: 'German', value: 'de_DE' },
+  { label: 'English', value: 'en_EN' },
+  { label: 'French', value: 'fr_FR' },
+  { label: 'Italian', value: 'it_IT' },
+  { label: 'Japanese', value: 'ja_JP' },
+  { label: 'Korean', value: 'ko_KR' },
+  { label: 'Portuguese', value: 'pt_PT' },
+  { label: 'Russian', value: 'ru_RU' },
+  { label: 'Spanish', value: 'es_ES' }
+]
+
+/** Language codes selectable for the `translation` task source/target */
+const TRANSLATION_LANGS: StepFieldOption[] = [
+  { label: 'Arabic', value: 'ar_AR' },
+  { label: 'Bulgarian', value: 'bg_BG' },
+  { label: 'Chinese (Simplified)', value: 'zh_CN' },
+  { label: 'Chinese (Traditional)', value: 'zh_TW' },
+  { label: 'German', value: 'de_DE' },
+  { label: 'English', value: 'en_EN' },
+  { label: 'French', value: 'fr_FR' },
+  { label: 'Japanese', value: 'ja_JP' },
+  { label: 'Korean', value: 'ko_KR' },
+  { label: 'Portuguese', value: 'pt_PT' },
+  { label: 'Russian', value: 'ru_RU' },
+  { label: 'Spanish', value: 'es_ES' }
+]
+
+/** Common `run` step fields shared by every AI task preset */
+const RUN_INPUT: StepField = { name: 'input', group: 'Input', type: 'text', expression: true, hint: 'Source field' }
+const RUN_OUTPUT: StepField = { name: 'output', group: 'Output', type: 'map', mapKey: 'Field', mapValue: 'Result property', expression: true, hint: 'Field → result property mapping' }
 
 /** Metadata for every step command, ordered as shown in the palette */
 export const STEP_REGISTRY: StepMeta[] = [
@@ -303,6 +345,375 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
+    key: 'run-ocr-image-to-string',
+    label: 'OCR · Image to string',
+    icon: 'i-lucide-scan-text',
+    color: 'primary',
+    category: 'AI',
+    ai: 'ocr',
+    task: 'image-to-string',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { lang: 'en_EN' } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.lang', group: 'Language', type: 'select', options: OCR_LANGS, expression: true, hint: 'Language used for OCR extraction' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-emotion-detection',
+    label: 'Text · Emotion detection',
+    icon: 'i-lucide-smile',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'emotion-detection',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { top: 7 } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.top', label: 'Top emotions', type: 'number', min: 1, max: 7, expression: true, hint: 'Number of top emotions to return', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-fill-mask',
+    label: 'Text · Fill mask',
+    icon: 'i-lucide-ellipsis',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'fill-mask',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-keyword-extraction',
+    label: 'Text · Keyword extraction',
+    icon: 'i-lucide-tag',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'keyword-extraction',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-language-detection',
+    label: 'Text · Language detection',
+    icon: 'i-lucide-globe',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'language-detection',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-paraphrase-detection',
+    label: 'Text · Paraphrase detection',
+    icon: 'i-lucide-quote',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'paraphrase-detection',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { target: '' } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.target', label: 'Target text', type: 'text', expression: true, hint: 'Text to compare against the input', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-question-answering',
+    label: 'Text · Question answering',
+    icon: 'i-lucide-help-circle',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'question-answering',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { question: '' } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.question', label: 'Question', type: 'text', expression: true, hint: 'Question to answer from the input context', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-sentence-similarity',
+    label: 'Text · Sentence similarity',
+    icon: 'i-lucide-scale',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'sentence-similarity',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { sentences: [] } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.sentences', label: 'Sentences', type: 'tags', expression: true, hint: 'Sentences to compare against the input', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-sentiment-analysis',
+    label: 'Text · Sentiment analysis',
+    icon: 'i-lucide-smile-plus',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'sentiment-analysis',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { top: 3 } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.top', label: 'Top labels', type: 'number', min: 1, expression: true, hint: 'Number of top sentiment labels to return', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-summarization',
+    label: 'Text · Summarization',
+    icon: 'i-lucide-align-left',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'summarization',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { 'min-length': 10, 'max-length': 20 } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.min-length', label: 'Min length', type: 'number', min: 1, expression: true, group: 'Text' },
+      { name: 'params.max-length', label: 'Max length', type: 'number', min: 1, expression: true, group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-text-generation',
+    label: 'Text · Text generation',
+    icon: 'i-lucide-wand-sparkles',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'text-generation',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { 'max-length': 50, 'do-sample': true, 'temperature': 0.9 } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.max-length', label: 'Max length', type: 'number', min: 1, expression: true, hint: 'Maximum length in tokens', group: 'Text' },
+      { name: 'params.do-sample', label: 'Do sample', type: 'switch', expression: true, hint: 'Sampling (true) or greedy decoding (false)', group: 'Text' },
+      { name: 'params.temperature', label: 'Temperature', type: 'number', min: 0.01, max: 2, expression: true, hint: 'Randomness (low = focused, high = creative)', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-ner',
+    label: 'Text · Named entity recognition',
+    icon: 'i-lucide-person-standing',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'ner',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { grouped: true } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.grouped', label: 'Grouped', type: 'switch', expression: true, hint: 'Group entities of the same token', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-toxicity-detection',
+    label: 'Text · Toxicity detection',
+    icon: 'i-lucide-biohazard',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'toxicity-detection',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { top: 3 } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.top', label: 'Top labels', type: 'number', min: 1, expression: true, hint: 'Number of top toxicity predictions to return', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-translation',
+    label: 'Text · Translation',
+    icon: 'i-lucide-languages',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'translation',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { source: 'en_EN', target: 'fr_FR' } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.source', label: 'Source language', type: 'select', options: TRANSLATION_LANGS, expression: true, group: 'Text' },
+      { name: 'params.target', label: 'Target language', type: 'select', options: TRANSLATION_LANGS, expression: true, group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-zero-shot-classification',
+    label: 'Text · Zero-shot classification',
+    icon: 'i-lucide-list-filter',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'zero-shot-classification',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { labels: [] } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.labels', label: 'Labels', type: 'tags', expression: true, hint: 'Possible class labels', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-image-image-classification',
+    label: 'Image · Classification',
+    icon: 'i-lucide-image',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'image-classification',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-image-image-segmentation',
+    label: 'Image · Segmentation',
+    icon: 'i-lucide-shapes',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'image-segmentation',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-image-image-to-text',
+    label: 'Image · Image to text',
+    icon: 'i-lucide-file-text',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'image-to-text',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-image-object-detection',
+    label: 'Image · Object detection',
+    icon: 'i-lucide-scan-search',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'object-detection',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-image-visual-question-answering',
+    label: 'Image · Visual question answering',
+    icon: 'i-lucide-eye',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'visual-question-answering',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { question: '' } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.question', label: 'Question', type: 'text', expression: true, hint: 'Question about the image', group: 'Image' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-audio-audio-classification',
+    label: 'Audio · Classification',
+    icon: 'i-lucide-music',
+    color: 'warning',
+    category: 'AI',
+    ai: 'audio',
+    task: 'audio-classification',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-audio-automatic-speech-recognition',
+    label: 'Audio · Speech recognition',
+    icon: 'i-lucide-mic',
+    color: 'warning',
+    category: 'AI',
+    ai: 'audio',
+    task: 'automatic-speech-recognition',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
     key: 'run',
     label: 'Run AI task',
     icon: 'i-lucide-sparkles',
@@ -310,13 +721,14 @@ export const STEP_REGISTRY: StepMeta[] = [
     category: 'AI',
     supportsOnError: true,
     supportsScopeRow: true,
+    hidden: true,
     defaultParams: {},
     formFields: [
       { name: 'ai', label: 'AI engine', type: 'text', expression: true },
       { name: 'task', label: 'Task', type: 'text', expression: true },
       { name: 'params', label: 'Params', type: 'json' },
-      { name: 'input', label: 'Input field', type: 'text', expression: true },
-      { name: 'output', label: 'Output', type: 'map', mapKey: 'Field', mapValue: 'Result property', hint: 'Field → $result property mapping' }
+      RUN_INPUT,
+      RUN_OUTPUT
     ]
   },
   {
@@ -338,7 +750,7 @@ export const STEP_REGISTRY: StepMeta[] = [
   {
     key: 'anonymize',
     label: 'Anonymize',
-    icon: 'i-lucide-eye-off',
+    icon: 'i-lucide-venetian-mask',
     color: 'warning',
     category: 'Transform',
     supportsOnError: true,
@@ -373,7 +785,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     supportsScopeRow: true,
     defaultParams: { defaults: { 'null': false, 'empty-string': false, 'blank-string': false, 'string-null': false, 'zero': false, 'false': false, 'empty-array': false, 'empty-object': false } },
     formFields: [
-      { name: 'fields',  type: 'field-criteria', group: 'Fields', criteriaItems: EMPTY_VALUE_CRITERIA },
+      { name: 'fields', type: 'field-criteria', group: 'Fields', criteriaItems: EMPTY_VALUE_CRITERIA },
       { name: 'defaults', type: 'criteria', group: 'Defaults', criteriaItems: EMPTY_VALUE_CRITERIA }
     ]
   },
@@ -409,6 +821,14 @@ export const STEP_REGISTRY: StepMeta[] = [
 ]
 
 export const STEP_REGISTRY_MAP: Record<string, StepMeta> = Object.fromEntries(STEP_REGISTRY.map(meta => [meta.key, meta]))
+
+/** Resolve the display palette key for a `run` step's `ai`/`task` pair.
+ * Returns undefined when the pair has no preset (falls back to the generic `run` step). */
+export function aiTaskToStepKey(ai: unknown, task: unknown): string | undefined {
+  if (typeof ai !== 'string' || typeof task !== 'string') return undefined
+  const preset = STEP_REGISTRY.find(meta => meta.ai === ai && meta.task === task)
+  return preset?.key
+}
 
 export const STEP_CATEGORIES: StepCategory[] = ['Data I/O', 'Transform', 'AI', 'Flow', 'Context']
 

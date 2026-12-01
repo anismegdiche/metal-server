@@ -338,7 +338,7 @@ onMounted(loadConfig)
         <UCard class="bg-metal-gradient lg:col-span-2">
           <template #header>
             <div class="flex items-center gap-2">
-              <UIcon name="i-lucide-brain" class="size-5 text-error" />
+              <UIcon name="i-lucide-sparkles" class="size-5 text-error" />
               <h2 class="font-semibold text-sm">AI Engines</h2>
             </div>
           </template>

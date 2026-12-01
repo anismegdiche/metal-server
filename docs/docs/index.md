@@ -7,7 +7,7 @@ hero:
   name: Metal
   text: One API for every database,<br/>file, and AI agent
   image:
-    src: /metal-logo-icon.png
+    src: /metal-swiss-knife.jfif
     alt: Metal logo
   tagline: Free, open-source middleware that connects your app to any data source — and exposes it to AI agents — without writing another connector.
   actions:
@@ -86,6 +86,10 @@ import LogoSection from '.vitepress/theme/components/LogoSection.vue'
   width:2em;
   height:2em;
   text-align:center;
+}
+
+.vp-doc h2 {
+    border: 0;
 }
 </style>
 

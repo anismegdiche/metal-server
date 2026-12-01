@@ -6,11 +6,7 @@ import { DataTable } from "../../../types/DataTable"
 import { Cache } from "../../cache/Cache"
 import { HTTP_STATUS_CODE } from "../../core/@consts"
 import type { U__sources_source } from "../../core/types/U__sources"
-import {
-	HttpErrorInternalServerError,
-	HttpErrorNotFound,
-	HttpErrorNotImplemented
-} from "../../errors/HttpErrors"
+import { HttpErrorInternalServerError, HttpErrorNotFound } from "../../errors/HttpErrors"
 import type {
 	TSchemaRequestSelect
 } from "../../schema/types/TSchemaRequest"
@@ -38,6 +34,10 @@ describe("FakeData", () => {
 			},
 		},
 	}
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
 
 	it("should initialize with valid source and config", async () => {
 		const fakeData = new FakeData()
@@ -227,7 +227,6 @@ describe("FakeData", () => {
 		const dt = new DataTable("customers", [
 			{ id: "new-1", firstName: "Test", lastName: "User", email: "test@test.com", age: 25, active: true },
 		])
-		Cache.Remove = vi.fn(async () => {})
 		const insertResp = await fakeData.Insert({
 			schema: "test-schema",
 			entity: "customers",
@@ -291,17 +290,37 @@ describe("FakeData", () => {
 		).rejects.toThrow(HttpErrorNotFound)
 	})
 
-	it("should throw HttpErrorNotImplemented for AddEntity", async () => {
+	it("should add entity through MemoryData", async () => {
 		const fakeData = new FakeData()
 		await fakeData.Init("test-source", baseConfig)
 		await fakeData.Connect()
 
-		await expect(
-			fakeData.AddEntity({
-				schema: "test-schema",
-				entity: "test",
-			}),
-		).rejects.toThrow(HttpErrorNotImplemented)
+		const resp = await fakeData.AddEntity({
+			schema: "test-schema",
+			entity: "test",
+		})
+
+		expect(resp.StatusCode).toBe(HTTP_STATUS_CODE.CREATED)
+	})
+
+	it("should autocreate entity on AddEntity when autocreate is true", async () => {
+		const config: U__sources_source = {
+			provider: DATA_PROVIDER.FAKE_DATA,
+			options: {
+				autocreate: true,
+				entities: {
+					existing: { rows: 1, fields: { id: "string.uuid" } },
+				},
+			},
+		}
+		const fakeData = new FakeData()
+		await fakeData.Init("test", config)
+		await fakeData.Connect()
+
+		const resp = await fakeData.AddEntity({ schema: "test-schema", entity: "newEntity" })
+
+		expect(resp.StatusCode).toBe(HTTP_STATUS_CODE.CREATED)
+		expect(fakeData.Connection?.Tables.newEntity).toBeDefined()
 	})
 
 	it("should throw HttpErrorInternalServerError when not connected", async () => {
