@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "created": "2026-12-12",
+  "purpose": "Phase 0 bake-off set for text question-answering: extractive field extraction on emails, tickets and OCR-like text. 35 answerable rows (70%) and 15 unanswerable rows (30%), 25 English and 25 French.",
+  "rules": {
+    "answerable": "expected is the minimal literal span that answers the question, as it appears in the context",
+    "unanswerable": "expected is null; the question is plausible but the answer is genuinely absent from the context",
+    "scoring": "gold_normalized must be contained in prediction_normalized (either the exact span or a span that includes it)"
+  },
+  "rows": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "kind": "email",
+      "question": "What is the invoice number?",
+      "expected": "INV-2024-0918",
+      "context": "From: Michael Chen <m.chen@brightwave.io>\nDate: Tue, 14 Jan 2025 09:12:03 +0000\nSubject: Re: Invoice INV-2024-0918\n\nHi Sarah,\n\nPlease find attached the corrected invoice INV-2024-0918 for the Q4 audit. The total is now 12,480.00 EUR, down from the original 13,900.00 EUR after the duplicate line item was removed.\n\nBest regards,\nMichael"
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "kind": "email",
+      "question": "Who sent the message?",
+      "expected": "Priya Nair",
+      "context": "From: Priya Nair <priya.nair@clearpath.co.uk>\nTo: support@metal.dev\nSubject: Unable to export report\n\nHello,\n\nI have been trying to export the monthly report since yesterday but the download always stops at 80%. My account ID is ACC-77213 and we are on the Business plan.\n\nThanks,\nPriya"
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "When did the SFTP delivery start failing?",
+      "expected": "2025-02-28",
+      "context": "TICKET #4482 - Priority: High\nOpened: 2025-03-02 14:37 by jordan.lee@acme.example\n\nCustomer reports that the SFTP delivery to sftp.acme.example has been failing since 2025-02-28. Error: 'connection reset by peer'. Credentials were rotated on 2025-02-27 by the ops team."
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "On which port is the analytics database listening?",
+      "expected": "5433",
+      "context": "TICKET #4510 - Database connectivity\nCreated: 2025-03-11\n\nThe staging application cannot reach the analytics database at db-analytics.internal on port 5433. The connection works from the bastion host but not from the app pods. Firewall rule DB-114 appears to be missing."
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "kind": "ocr",
+      "question": "What is the total amount due?",
+      "expected": "200.00",
+      "context": "INVOICE\nACME SUPPLIES LTD\nInvoice No: AC-88123\nDate: 12/04/2025\n\nItem            Qty    Price\nCartridge pack  3      45.00\nPaper ream      10     6.50\n\nTOTAL DUE: 200.00 GBP\nPayment terms: 30 days"
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "kind": "ocr",
+      "question": "What is the invoice number?",
+      "expected": "AC-88123",
+      "context": "INVOICE\nACME SUPPLIES LTD\nInvoice No: AC-88123\nDate: 12/04/2025\n\nItem            Qty    Price\nCartridge pack  3      45.00\nPaper ream      10     6.50\n\nTOTAL DUE: 200.00 GBP\nPayment terms: 30 days"
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "kind": "email",
+      "question": "In which city is the hotel located?",
+      "expected": "Lyon",
+      "context": "From: reception@hotel-lumiere.example\nSubject: Booking confirmation - reference HL-9920\n\nDear Ms. Okafor,\n\nYour reservation (ref. HL-9920) at Hotel Lumiere, 14 rue des Fleurs, 69002 Lyon, France is confirmed for 3 nights starting 18 May.\n\nCheck-in from 15:00."
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "What error code caused the ETL job to fail?",
+      "expected": "ORA-12541",
+      "context": "Incident INC-2041 (resolved)\nSummary: Nightly ETL job 'load_orders' failed with ORA-12541: TNS:no listener at 02:15 UTC. The listener was restarted and the job completed at 02:41 UTC. No data loss."
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "kind": "email",
+      "question": "By when must the agreement be returned?",
+      "expected": "28 March 2025",
+      "context": "From: contracts@vertex.example\nSubject: Signature required by Friday\n\nHi Tom,\n\nThe supplier agreement must be countersigned and returned by 28 March 2025. If we miss that deadline, the pricing in Annex B reverts to list price."
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "kind": "ocr",
+      "question": "What is the callback number?",
+      "expected": "+1 415 555 0132",
+      "context": "SERVICE SHEET\nTechnician: R. Alvarez\nSite: Northgate Plaza, Unit 7\nCallback number: +1 415 555 0132\nWork completed: 2025-06-02\nParts used: valve assembly VA-33"
+    },
+    {
+      "id": "en-11",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "What is the requester's email address?",
+      "expected": "dana.whitfield@example.org",
+      "context": "Ticket 7781\nRequester: dana.whitfield@example.org\nTeam: Finance\nRequest: Please grant read access to the 'fy25_budget' schema for the reporting service account.\nApproved by: m.santos"
+    },
+    {
+      "id": "en-12",
+      "lang": "en",
+      "kind": "email",
+      "question": "What is the order number?",
+      "expected": "ORD-559013",
+      "context": "Subject: Your order has shipped\n\nHello,\n\nGood news - order #ORD-559013 left our warehouse on 7 February. Tracking number 1Z999AA10123456784. Estimated delivery: 10 February."
+    },
+    {
+      "id": "en-13",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "Which product version is affected?",
+      "expected": "Metal Studio 4.2",
+      "context": "Support request 3312\nCustomer: Nina Petrova\nProduct: Metal Studio 4.2\nIssue: After the update, the plan editor loses unsaved steps when switching tabs.\nEnvironment: Windows 11, Chrome 131"
+    },
+    {
+      "id": "en-14",
+      "lang": "en",
+      "kind": "ocr",
+      "question": "What is the patient's date of birth?",
+      "expected": "03/17/1961",
+      "context": "PATIENT INTAKE FORM\nName: Harold Simmons\nDOB: 03/17/1961\nInsurance: BlueCare PPO\nPrimary care: Dr. Adeyemi\nAllergies: penicillin"
+    },
+    {
+      "id": "en-15",
+      "lang": "en",
+      "kind": "email",
+      "question": "What is the value of purchase order 87012?",
+      "expected": "84,500",
+      "context": "From: finance@northpeak.example\nSubject: PO 87012 approved\n\nTeam,\n\nPurchase order 87012 for the warehouse retrofit has been approved at 84,500 USD. Invoices must reference the PO number or they will be rejected by AP."
+    },
+    {
+      "id": "en-16",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "Who is assigned to JIRA-5521?",
+      "expected": "kai.tanaka",
+      "context": "JIRA-5521\nAssignee: kai.tanaka\nReporter: lucia.mendes\nSummary: Webhook retries duplicate events when the endpoint returns 502\nStatus: In progress"
+    },
+    {
+      "id": "en-17",
+      "lang": "en",
+      "kind": "ocr",
+      "question": "What is the account number?",
+      "expected": "0042 7719 3308",
+      "context": "STATEMENT OF ACCOUNT\nAccount holder: M. Fournier\nAccount number: 0042 7719 3308\nStatement period: 01/05/2025 - 31/05/2025\nClosing balance: 3,204.77 EUR"
+    },
+    {
+      "id": "en-18",
+      "lang": "en",
+      "kind": "email",
+      "question": "What is the tracking code?",
+      "expected": "PH-4471-8829",
+      "context": "From: notifications@parcelhub.example\nSubject: Delivery update\n\nYour parcel with tracking code PH-4471-8829 is delayed. The courier attempted delivery on 21 April at 11:20 but nobody was available. A new attempt is scheduled for 23 April."
+    },
+    {
+      "id": "en-19",
+      "lang": "en",
+      "kind": "email",
+      "question": "What is the invoice total?",
+      "expected": null,
+      "context": "From: Priya Nair <priya.nair@clearpath.co.uk>\nTo: support@metal.dev\nSubject: Unable to export report\n\nHello,\n\nI have been trying to export the monthly report since yesterday but the download always stops at 80%. My account ID is ACC-77213 and we are on the Business plan.\n\nThanks,\nPriya"
+    },
+    {
+      "id": "en-20",
+      "lang": "en",
+      "kind": "email",
+      "question": "What is the customer's phone number?",
+      "expected": null,
+      "context": "From: Michael Chen <m.chen@brightwave.io>\nDate: Tue, 14 Jan 2025 09:12:03 +0000\nSubject: Re: Invoice INV-2024-0918\n\nHi Sarah,\n\nPlease find attached the corrected invoice INV-2024-0918 for the Q4 audit. The total is now 12,480.00 EUR, down from the original 13,900.00 EUR after the duplicate line item was removed.\n\nBest regards,\nMichael"
+    },
+    {
+      "id": "en-21",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "Which database version is running?",
+      "expected": null,
+      "context": "TICKET #4510 - Database connectivity\nCreated: 2025-03-11\n\nThe staging application cannot reach the analytics database at db-analytics.internal on port 5433. The connection works from the bastion host but not from the app pods. Firewall rule DB-114 appears to be missing."
+    },
+    {
+      "id": "en-22",
+      "lang": "en",
+      "kind": "ocr",
+      "question": "What is the VAT number of the supplier?",
+      "expected": null,
+      "context": "INVOICE\nACME SUPPLIES LTD\nInvoice No: AC-88123\nDate: 12/04/2025\n\nItem            Qty    Price\nCartridge pack  3      45.00\nPaper ream      10     6.50\n\nTOTAL DUE: 200.00 GBP\nPayment terms: 30 days"
+    },
+    {
+      "id": "en-23",
+      "lang": "en",
+      "kind": "ticket",
+      "question": "How many rows failed to load?",
+      "expected": null,
+      "context": "Incident INC-2041 (resolved)\nSummary: Nightly ETL job 'load_orders' failed with ORA-12541: TNS:no listener at 02:15 UTC. The listener was restarted and the job completed at 02:41 UTC. No data loss."
+    },
+    {
+      "id": "en-24",
+      "lang": "en",
+      "kind": "email",
+      "question": "When does the contract expire?",
+      "expected": null,
+      "context": "From: finance@northpeak.example\nSubject: PO 87012 approved\n\nTeam,\n\nPurchase order 87012 for the warehouse retrofit has been approved at 84,500 USD. Invoices must reference the PO number or they will be rejected by AP."
+    },
+    {
+      "id": "en-25",
+      "lang": "en",
+      "kind": "ocr",
+      "question": "How much did the repair cost?",
+      "expected": null,
+      "context": "SERVICE SHEET\nTechnician: R. Alvarez\nSite: Northgate Plaza, Unit 7\nCallback number: +1 415 555 0132\nWork completed: 2025-06-02\nParts used: valve assembly VA-33"
+    },
+    {
+      "id": "fr-01",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quel est le numero de la facture ?",
+      "expected": "FA-2025-0731",
+      "context": "De : Camille Berger <camille.berger@atelier-verne.fr>\nObjet : Facture FA-2025-0731\n\nBonjour,\n\nVeuillez trouver ci-joint la facture FA-2025-0731 pour la prestation de maintenance du 12 fevrier. Le montant total s'eleve a 1 460,00 EUR TTC.\n\nCordialement,\nCamille"
+    },
+    {
+      "id": "fr-02",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Qui a ecrit le message ?",
+      "expected": "Sophie Martin",
+      "context": "De : service.client@maison-duval.fr\nA : contact@metal.dev\nObjet : Probleme d'acces au portail\n\nBonjour,\n\nDepuis la mise a jour de lundi, je ne peux plus me connecter au portail client. Mon identifiant est MD-33871.\n\nMerci d'avance,\nSophie Martin"
+    },
+    {
+      "id": "fr-03",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Depuis quand la synchronisation echoue-t-elle ?",
+      "expected": "2025-04-05",
+      "context": "TICKET #1194 - Priorite : haute\nOuvert le 2025-04-08 par yves.lefevre@exemple.fr\n\nLe client signale que la synchronisation des stocks echoue depuis le 2025-04-05. Message d'erreur : delai de connexion depasse."
+    },
+    {
+      "id": "fr-04",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Dans quelle ville se trouve le depot ?",
+      "expected": "Marseille",
+      "context": "TICKET #1203 - Livraison\nCree le 2025-04-10\n\nLa livraison doit etre faite au depot de Marseille, 45 avenue du Port. Le transporteur refuse l'acces au quai 3 apres 16 h."
+    },
+    {
+      "id": "fr-05",
+      "lang": "fr",
+      "kind": "ocr",
+      "question": "Quel est le montant total ?",
+      "expected": "885,00",
+      "context": "FACTURE\nETS LAVIGNE\nN de facture : LV-4471\nDate : 03/05/2025\n\nDesignation         Qte   Prix\nFiltres industriels 4     125,00\nMain d'oeuvre       1     380,00\n\nMONTANT TOTAL : 885,00 EUR\nReglement a 30 jours"
+    },
+    {
+      "id": "fr-06",
+      "lang": "fr",
+      "kind": "ocr",
+      "question": "Quel est le numero de commande ?",
+      "expected": "BC-2025-3391",
+      "context": "BON DE LIVRAISON\nClient : Societe Ratier\nCommande n BC-2025-3391\nDate d'expedition : 19/06/2025\nNombre de colis : 6\nPoids total : 84 kg"
+    },
+    {
+      "id": "fr-07",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quel est le code postal de l'auberge ?",
+      "expected": "33500",
+      "context": "De : reservation@auberge-des-pins.fr\nObjet : Confirmation de sejour\n\nBonjour Madame Roux,\n\nVotre reservation est confirmee pour 2 nuits. Adresse : 8 chemin des Pins, 33500 Libourne.\n\nA bientot."
+    },
+    {
+      "id": "fr-08",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Quel code d'erreur a fait echouer le job ?",
+      "expected": "23505",
+      "context": "Incident INC-887 (clos)\nResume : Le job ETL nocturne chargement_clients a echoue avec l'erreur SQLSTATE 23505 (violation de contrainte d'unicite) a 01:50. Le doublon a ete supprime et le job relance avec succes."
+    },
+    {
+      "id": "fr-09",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quelle est la date limite de signature ?",
+      "expected": "30 avril 2025",
+      "context": "De : juridique@cabinet-leroy.fr\nObjet : Signature avant le 30 avril\n\nMaitre,\n\nLe contrat de prestation doit etre signe et renvoye au plus tard le 30 avril 2025. Passe ce delai, l'offre tarifaire de l'annexe C ne sera plus valable."
+    },
+    {
+      "id": "fr-10",
+      "lang": "fr",
+      "kind": "ocr",
+      "question": "Quel est le numero de telephone de rappel ?",
+      "expected": "06 12 44 87 31",
+      "context": "FICHE D'INTERVENTION\nTechnicien : P. Morin\nSite : Residence Les Tilleuls, batiment B\nTelephone de rappel : 06 12 44 87 31\nIntervention terminee le 2025-06-04\nPiece remplacee : thermostat TH-220"
+    },
+    {
+      "id": "fr-11",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Quelle est l'adresse e-mail du demandeur ?",
+      "expected": "claire.fontaine@exemple.fr",
+      "context": "Ticket 2044\nDemandeur : claire.fontaine@exemple.fr\nEquipe : Comptabilite\nDemande : Accorder un acces en lecture au schema budget_2025 pour le compte de service reporting.\nValide par : j.mercier"
+    },
+    {
+      "id": "fr-12",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quel est le numero de suivi du colis ?",
+      "expected": "FR-88213-0471",
+      "context": "Objet : Votre colis est en retard\n\nBonjour,\n\nLe colis portant le numero de suivi FR-88213-0471 est retarde. Une nouvelle tentative de livraison est prevue le 24 avril."
+    },
+    {
+      "id": "fr-13",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Quelle version du produit est concernee ?",
+      "expected": "Metal Studio 4.2",
+      "context": "Demande 5520\nClient : Atelier Morel\nProduit : Metal Studio 4.2\nProbleme : l'editeur de plans perd les etapes non enregistrees lors du changement d'onglet.\nEnvironnement : Windows 11, Chrome 131"
+    },
+    {
+      "id": "fr-14",
+      "lang": "fr",
+      "kind": "ocr",
+      "question": "Quelle est la date de naissance du patient ?",
+      "expected": "17/03/1961",
+      "context": "FORMULAIRE D'ADMISSION\nNom : Henri Lambert\nDate de naissance : 17/03/1961\nMutuelle : Harmonie Sante\nMedecin traitant : Dr Azoulay"
+    },
+    {
+      "id": "fr-15",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quel est le montant du bon de commande 87012 ?",
+      "expected": "84 500",
+      "context": "De : finance@novalis.fr\nObjet : Bon de commande 87012 valide\n\nBonjour,\n\nLe bon de commande 87012 pour la renovation de l'entrepot est valide pour un montant de 84 500 USD. Les factures doivent mentionner ce numero."
+    },
+    {
+      "id": "fr-16",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "A qui le ticket JIRA-5521 est-il assigne ?",
+      "expected": "kai.tanaka",
+      "context": "JIRA-5521\nAssigne a : kai.tanaka\nRapporteur : lucia.mendes\nResume : Les webhooks renvoient des evenements en double lorsque le point de terminaison repond 502\nStatut : En cours"
+    },
+    {
+      "id": "fr-17",
+      "lang": "fr",
+      "kind": "ocr",
+      "question": "Quel est le numero de compte ?",
+      "expected": "0042 7719 3308",
+      "context": "RELEVE DE COMPTE\nTitulaire : M. Fournier\nNumero de compte : 0042 7719 3308\nPeriode : du 01/05/2025 au 31/05/2025\nSolde de cloture : 3 204,77 EUR"
+    },
+    {
+      "id": "fr-18",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quel est le montant total de la facture ?",
+      "expected": null,
+      "context": "De : service.client@maison-duval.fr\nA : contact@metal.dev\nObjet : Probleme d'acces au portail\n\nBonjour,\n\nDepuis la mise a jour de lundi, je ne peux plus me connecter au portail client. Mon identifiant est MD-33871.\n\nMerci d'avance,\nSophie Martin"
+    },
+    {
+      "id": "fr-19",
+      "lang": "fr",
+      "kind": "ocr",
+      "question": "Quel est le numero de TVA de l'entreprise ?",
+      "expected": null,
+      "context": "FACTURE\nETS LAVIGNE\nN de facture : LV-4471\nDate : 03/05/2025\n\nDesignation         Qte   Prix\nFiltres industriels 4     125,00\nMain d'oeuvre       1     380,00\n\nMONTANT TOTAL : 885,00 EUR\nReglement a 30 jours"
+    },
+    {
+      "id": "fr-20",
+      "lang": "fr",
+      "kind": "ocr",
+      "question": "Quelle est la date de livraison prevue ?",
+      "expected": null,
+      "context": "BON DE LIVRAISON\nClient : Societe Ratier\nCommande n BC-2025-3391\nDate d'expedition : 19/06/2025\nNombre de colis : 6\nPoids total : 84 kg"
+    },
+    {
+      "id": "fr-21",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Quel est le nom du technicien ?",
+      "expected": null,
+      "context": "TICKET #1194 - Priorite : haute\nOuvert le 2025-04-08 par yves.lefevre@exemple.fr\n\nLe client signale que la synchronisation des stocks echoue depuis le 2025-04-05. Message d'erreur : delai de connexion depasse."
+    },
+    {
+      "id": "fr-22",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Combien de lignes ont echoue ?",
+      "expected": null,
+      "context": "Incident INC-887 (clos)\nResume : Le job ETL nocturne chargement_clients a echoue avec l'erreur SQLSTATE 23505 (violation de contrainte d'unicite) a 01:50. Le doublon a ete supprime et le job relance avec succes."
+    },
+    {
+      "id": "fr-23",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quand le contrat expire-t-il ?",
+      "expected": null,
+      "context": "De : juridique@cabinet-leroy.fr\nObjet : Signature avant le 30 avril\n\nMaitre,\n\nLe contrat de prestation doit etre signe et renvoye au plus tard le 30 avril 2025. Passe ce delai, l'offre tarifaire de l'annexe C ne sera plus valable."
+    },
+    {
+      "id": "fr-24",
+      "lang": "fr",
+      "kind": "ticket",
+      "question": "Quel est le numero de telephone du client ?",
+      "expected": null,
+      "context": "Ticket 2044\nDemandeur : claire.fontaine@exemple.fr\nEquipe : Comptabilite\nDemande : Accorder un acces en lecture au schema budget_2025 pour le compte de service reporting.\nValide par : j.mercier"
+    },
+    {
+      "id": "fr-25",
+      "lang": "fr",
+      "kind": "email",
+      "question": "Quelle est la surface de l'entrepot ?",
+      "expected": null,
+      "context": "De : finance@novalis.fr\nObjet : Bon de commande 87012 valide\n\nBonjour,\n\nLe bon de commande 87012 pour la renovation de l'entrepot est valide pour un montant de 84 500 USD. Les factures doivent mentionner ce numero."
+    }
+  ]
+}
