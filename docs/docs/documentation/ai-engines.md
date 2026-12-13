@@ -344,13 +344,18 @@ Detect the language of the text.
 
 #### `question-answering`
 
-Answer questions based on a given context as an input.
+Extract the passage of the input that answers a question. The engine is **extractive**: it returns a literal span of the input, so the answer has to be written there already — it never rewrites, summarizes or infers one. When the input does not hold the answer, it reports `found: false` instead of guessing, which is what makes the task safe for a field that must be empty rather than wrong (a sender name, an order number).
+
+The context is the step's `input`; `question` is a parameter. Add `scope: row` to answer the same question against every row's text.
+
+**Supported Languages:** the model (`deepset/xlm-roberta-base-squad2`) is multilingual (`xlm-roberta-base`), fine-tuned on English SQuAD 2.0 and evaluated by its authors on English (74.0% exact match, 77.2% F1) and German (MLQA / XQuAD). English and French measured ~78% and ~76% answer accuracy on bilingual email/ticket text; other languages are untested, so translate first when in doubt.
 
 **Parameters**
 
-| Parameter  | Type   | Description            |
-| ---------- | ------ | ---------------------- |
-| `question` | string | The question to answer |
+| Parameter   | Type   | Required | Description                                                                        |
+| ----------- | ------ | -------- | ---------------------------------------------------------------------------------- |
+| `question`  | string | Y        | The question to answer from the input (non-empty)                                  |
+| `min-score` | number | N        | Between `0` and `1`. Below it the best span is reported as not found (e.g. `0.3`)  |
 
 **Example:**
 
@@ -367,6 +372,7 @@ Answer questions based on a given context as an input.
 >             question: What is the capital of this country?
 >           output:
 >             answer: ${{ $result.answer.text }}
+>             found: ${{ $result.answer.found }}
 >             score: ${{ $result.answer.score }}
 > ```
 
@@ -378,19 +384,54 @@ Answer questions based on a given context as an input.
     "text": "Paris",
     "score": 0.9995,
     "start": 0,
-    "end": 5
+    "end": 5,
+    "found": true
   }
 }
 ```
 
 `answer` object contains the following properties:
 
-| Property | Type   | Description                                 |
-| -------- | ------ | ------------------------------------------- |
-| `text`   | string | The extracted answer from the context       |
-| `score`  | number | Confidence score of the answer (0.0 to 1.0) |
-| `start`  | number | Start position of the answer in the context |
-| `end`    | number | End position of the answer in the context   |
+| Property | Type    | Description                                                                                        |
+| -------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `text`   | string  | The extracted answer, a verbatim passage of the context (`""` when not found)                      |
+| `score`  | number  | Confidence score of the answer (0.0 to 1.0), also kept when `found` is `false`                     |
+| `start`  | number  | Start position of the answer in the context (`0` when not found)                                   |
+| `end`    | number  | End position of the answer in the context (`0` when not found)                                     |
+| `found`  | boolean | `true` when the context answers the question; `false` when it does not                             |
+
+**Empty instead of wrong:** write a field only when the answer was found, so a missing answer becomes `null` and never a made-up value:
+
+> ```yaml
+>           output:
+>             sender: ${{ $result.answer.found ? $result.answer.text : null }}
+> ```
+
+A context longer than 50,000 characters is refused per row with an `error` while the other rows of the step still succeed; the step's `on-error` handling applies.
+
+**OCR → question answering:** read a scanned email or a photo, then extract one field from its text:
+
+> ```yaml
+> plans:
+>   scan-to-order:
+>     steps:
+>       - run:
+>           ai: ocr
+>           task: image-to-string
+>           input: content # /data/scans/order-1234.png
+>           params:
+>             lang: en_EN
+>           output:
+>             text: ${{ $result.ocr.text }}
+>       - run:
+>           ai: text
+>           task: question-answering
+>           input: text
+>           params:
+>             question: What is the order number?
+>           output:
+>             order_number: ${{ $result.answer.found ? $result.answer.text : null }}
+> ```
 
 #### `similarity`
 
