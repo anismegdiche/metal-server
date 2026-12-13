@@ -1,0 +1,82 @@
+# Base URL
+@apiUrl = http://127.0.0.1
+
+# Data engine. anomaly-detection and column-type-detection are table-level (every row of the step
+# goes in one RunBatch); forecasting stays row-level: one series per row.
+# input_data is always a list (one entry per row); the plan step sends the whole column/batch.
+
+### Health Check
+GET {{apiUrl}}:5601/data-anomaly-detection/health
+
+### @name anomaly-detection
+POST {{apiUrl}}:5601/data-anomaly-detection/run
+Content-Type: application/json
+
+{
+  "input_data": [10, 11, 9, 10, 12, 11, 10, 250, 9, 11, null],
+  "params": { "contamination": 0.1 }
+}
+
+# params: contamination = "auto" (default) or a float in (0, 0.5]
+# A row may be a number, a feature vector (list of numbers, all the same length) or null.
+# Response
+# {
+#   "result": [
+#     { "score": 0.312, "outlier": false },
+#     { "score": 0.998, "outlier": true },
+#     null
+#   ]
+# }
+
+### @name anomaly-detection-multivariate
+POST {{apiUrl}}:5601/data-anomaly-detection/run
+Content-Type: application/json
+
+{
+  "input_data": [[1.0, 2.0], [1.1, 2.1], [0.9, 1.8], [9.0, 1.0]],
+  "params": { "contamination": "auto" }
+}
+
+### Health Check
+GET {{apiUrl}}:5602/data-forecasting/health
+
+### @name forecasting
+POST {{apiUrl}}:5602/data-forecasting/run
+Content-Type: application/json
+
+{
+  "input_data": [[10, 12, 11, 13, 12, 14, 15, 14, 16, 17, 16, 18]],
+  "params": { "horizon": 6 }
+}
+
+# params: horizon = 1..366 (required), quantiles = up to 21 values in [0.01, 0.99] (default 0.1/0.5/0.9)
+# Every series needs >= 3 non-null points; nulls are interpolated before forecasting.
+# Response
+# {
+#   "result": [
+#     { "values": [19.1, 20.0, 21.2, 22.0, 23.1, 24.0], "quantiles": { "0.1": [...], "0.5": [...], "0.9": [...] } }
+#   ]
+# }
+
+### Health Check
+GET {{apiUrl}}:5603/data-column-type-detection/health
+
+### @name column-type-detection
+POST {{apiUrl}}:5603/data-column-type-detection/run
+Content-Type: application/json
+
+{
+  "input_data": ["Jean Dupont", "Marie Curie", "Linus Torvalds", "Ada Lovelace", "Grace Hopper"],
+  "params": { "sample": 100, "labels": ["person", "city"] }
+}
+
+# input_data is ALL the values of one column.
+# params: sample = max values inspected (default 100), labels = extra semantic types for GLiNER
+# Response
+# {
+#   "result": {
+#     "column": { "type": "person", "score": 0.93, "coverage": 1.0 },
+#     "values": [ { "type": "person", "score": 0.97 }, { "type": "text", "score": 0.5 } ]
+#   }
+# }
+# values is aligned with input_data; the empty string / null gives {"type": "empty", "score": 1.0}.

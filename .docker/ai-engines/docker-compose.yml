@@ -1,4 +1,14 @@
 services:
+  caddy:
+    image: lucaslorentz/caddy-docker-proxy:ci-alpine
+    ports:
+      - "5000:5000"
+      - "2019:2019"
+    environment:
+      - CADDY_INGRESS_NETWORKS=ai-engines_default
+      - CADDY_DOCKER_SCAN_INTERVAL=5s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
   #
   # Base Image (Build this first: docker-compose build base)
@@ -16,319 +26,1154 @@ services:
     build: ./services/base/audio
 
   #
+  # Models
+  #
+  model-gliclass:
+    image: metal-ai-engine-model-gliclass:1.0.0
+    build:
+      context: ./services
+      dockerfile: model/gliclass/Dockerfile
+
+  # sentence-transformers + paraphrase-multilingual-MiniLM-L12-v2 weights,
+  # used by text-similarity
+  model-sentence-transformers:
+    image: metal-ai-engine-model-sentence-transformers:1.0.0
+    build:
+      context: ./services
+      dockerfile: model/sentence-transformers/Dockerfile
+
+
+  # GLiNER + gliner_multi_pii-v1 weights, used by text-pii-detection, text-entity-extraction, data-column-type-detection
+  model-gliner:
+    image: metal-ai-engine-model-gliner:1.0.0
+    build:
+      context: ./services
+      dockerfile: model/gliner/Dockerfile
+
+  # Docling + layout/table/OCR weights, used by document-parsing, document-table-extraction
+  model-docling:
+    image: metal-ai-engine-model-docling:1.0.0
+    build:
+      context: ./services
+      dockerfile: model/docling/Dockerfile
+
+  # faster-whisper + small int8 weights, used by audio-automatic-speech-recognition, audio-speaker-diarization
+  model-whisper:
+    image: metal-ai-engine-model-whisper:1.0.0
+    build:
+      context: ./services
+      dockerfile: model/whisper/Dockerfile
+
+  #
   # Text
   #
 
   text-emotion-detection:
-    build: ./services/text/emotion-detection
+    build:
+      context: ./services
+      dockerfile: text/emotion-detection/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5101:5000"
-    volumes:
-      - ./services/text/emotion-detection:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/emotion-detection:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
-
-  text-feature-extraction:
-    build: ./services/text/feature-extraction
-    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5102:5000"
-    volumes:
-      - ./services/text/feature-extraction:/app
-      - metal-model-cache:/data/models
-    environment:
-      - ALLOWED_ORIGINS=*
-      - ALLOWED_METHODS=GET,POST,OPTIONS
-      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
-
-  text-fill-mask:
-    build: ./services/text/fill-mask
-    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5103:5000"
-    volumes:
-      - ./services/text/fill-mask:/app
-      - metal-model-cache:/data/models
-    environment:
-      - ALLOWED_ORIGINS=*
-      - ALLOWED_METHODS=GET,POST,OPTIONS
-      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-emotion-detection
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.0_route: "/text-emotion-detection*"
+      caddy.0_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.0_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.0_route.1_reverse_proxy.max_fails: "3"
+      caddy.0_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.0_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.0_route.1_reverse_proxy.lb_retries: "3"
+      caddy.0_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.0_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-keyword-extraction:
-    build: ./services/text/keyword-extraction
+    build:
+      context: ./services
+      dockerfile: text/keyword-extraction/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5104:5000"
-    volumes:
-      - ./services/text/keyword-extraction:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/keyword-extraction:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-keyword-extraction
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.1_route: "/text-keyword-extraction*"
+      caddy.1_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.1_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.1_route.1_reverse_proxy.max_fails: "3"
+      caddy.1_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.1_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.1_route.1_reverse_proxy.lb_retries: "3"
+      caddy.1_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.1_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-language-detection:
-    build: ./services/text/language-detection
+    build:
+      context: ./services
+      dockerfile: text/language-detection/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5105:5000"
-    volumes:
-      - ./services/text/language-detection:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/language-detection:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-language-detection
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.2_route: "/text-language-detection*"
+      caddy.2_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.2_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.2_route.1_reverse_proxy.max_fails: "3"
+      caddy.2_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.2_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.2_route.1_reverse_proxy.lb_retries: "3"
+      caddy.2_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.2_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-paraphrase-detection:
-    build: ./services/text/paraphrase-detection
-    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5106:5000"
-    volumes:
-      - ./services/text/paraphrase-detection:/app
-      - metal-model-cache:/data/models
-    environment:
-      - ALLOWED_ORIGINS=*
-      - ALLOWED_METHODS=GET,POST,OPTIONS
-      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
 
   text-question-answering:
-    build: ./services/text/question-answering
+    build:
+      context: ./services
+      dockerfile: text/question-answering/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5107:5000"
-    volumes:
-      - ./services/text/question-answering:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/question-answering:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-question-answering
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.3_route: "/text-question-answering*"
+      caddy.3_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.3_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.3_route.1_reverse_proxy.max_fails: "3"
+      caddy.3_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.3_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.3_route.1_reverse_proxy.lb_retries: "3"
+      caddy.3_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.3_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-sentence-similarity:
-    build: ./services/text/sentence-similarity
+  text-similarity:
+    build:
+      context: ./services
+      dockerfile: text/similarity/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5108:5000"
-    volumes:
-      - ./services/text/sentence-similarity:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/similarity:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-similarity
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.4_route: "/text-similarity*"
+      caddy.4_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.4_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.4_route.1_reverse_proxy.max_fails: "3"
+      caddy.4_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.4_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.4_route.1_reverse_proxy.lb_retries: "3"
+      caddy.4_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.4_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-sentiment-analysis:
-    build: ./services/text/sentiment-analysis
+    build:
+      context: ./services
+      dockerfile: text/sentiment-analysis/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5109:5000"
-    volumes:
-      - ./services/text/sentiment-analysis:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/sentiment-analysis:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-sentiment-analysis
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.5_route: "/text-sentiment-analysis*"
+      caddy.5_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.5_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.5_route.1_reverse_proxy.max_fails: "3"
+      caddy.5_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.5_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.5_route.1_reverse_proxy.lb_retries: "3"
+      caddy.5_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.5_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-summarization:
-    build: ./services/text/summarization
+    build:
+      context: ./services
+      dockerfile: text/summarization/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5110:5000"
-    volumes:
-      - ./services/text/summarization:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/summarization:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
-
-  text-text-generation:
-    build: ./services/text/text-generation
-    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5112:5000"
-    volumes:
-      - ./services/text/text-generation:/app
-      - metal-model-cache:/data/models
-    environment:
-      - ALLOWED_ORIGINS=*
-      - ALLOWED_METHODS=GET,POST,OPTIONS
-      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-summarization
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.6_route: "/text-summarization*"
+      caddy.6_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.6_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.6_route.1_reverse_proxy.max_fails: "3"
+      caddy.6_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.6_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.6_route.1_reverse_proxy.lb_retries: "3"
+      caddy.6_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.6_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-ner:
-    build: ./services/text/ner
+    build:
+      context: ./services
+      dockerfile: text/ner/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5113:5000"
-    volumes:
-      - ./services/text/ner:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/ner:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-ner
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.7_route: "/text-ner*"
+      caddy.7_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.7_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.7_route.1_reverse_proxy.max_fails: "3"
+      caddy.7_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.7_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.7_route.1_reverse_proxy.lb_retries: "3"
+      caddy.7_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.7_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-toxicity-detection:
-    build: ./services/text/toxicity-detection
+    build:
+      context: ./services
+      dockerfile: text/toxicity-detection/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5114:5000"
-    volumes:
-      - ./services/text/toxicity-detection:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/toxicity-detection:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-toxicity-detection
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.8_route: "/text-toxicity-detection*"
+      caddy.8_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.8_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.8_route.1_reverse_proxy.max_fails: "3"
+      caddy.8_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.8_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.8_route.1_reverse_proxy.lb_retries: "3"
+      caddy.8_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.8_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-translation:
-    build: ./services/text/translation
+    build:
+      context: ./services
+      dockerfile: text/translation/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5115:5000"
-    volumes:
-      - ./services/text/translation:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/translation:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-translation
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.9_route: "/text-translation*"
+      caddy.9_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.9_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.9_route.1_reverse_proxy.max_fails: "3"
+      caddy.9_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.9_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.9_route.1_reverse_proxy.lb_retries: "3"
+      caddy.9_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.9_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-zero-shot-classification:
-    build: ./services/text/zero-shot-classification
+  text-zero-shot-classification-xx:
+    build:
+      context: ./services
+      dockerfile: text/zero-shot-classification-xx/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5116:5000"
-    volumes:
-      - ./services/text/zero-shot-classification:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/zero-shot-classification-xx:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+#      - HF_HUB_DISABLE_XET=1
+    labels:
+      service: text-zero-shot-classification-xx
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.10_route: "/text-zero-shot-classification-xx*"
+      caddy.10_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.10_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.10_route.1_reverse_proxy.max_fails: "3"
+      caddy.10_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.10_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.10_route.1_reverse_proxy.lb_retries: "3"
+      caddy.10_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.10_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-zero-shot-classification-en:
+    build:
+      context: ./services
+      dockerfile: text/zero-shot-classification-en/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/text/zero-shot-classification-en:/app
+      # - metal-model-cache:/data/models
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+#      - HF_HUB_DISABLE_XET=1
+    labels:
+      service: text-zero-shot-classification-en
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.11_route: "/text-zero-shot-classification-en*"
+      caddy.11_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.11_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.11_route.1_reverse_proxy.max_fails: "3"
+      caddy.11_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.11_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.11_route.1_reverse_proxy.lb_retries: "3"
+      caddy.11_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.11_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-pii-detection:
+    build:
+      context: ./services
+      dockerfile: text/pii-detection/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-pii-detection
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.12_route: "/text-pii-detection*"
+      caddy.12_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.12_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.12_route.1_reverse_proxy.max_fails: "3"
+      caddy.12_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.12_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.12_route.1_reverse_proxy.lb_retries: "3"
+      caddy.12_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.12_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-entity-extraction:
+    build:
+      context: ./services
+      dockerfile: text/entity-extraction/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-entity-extraction
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.13_route: "/text-entity-extraction*"
+      caddy.13_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.13_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.13_route.1_reverse_proxy.max_fails: "3"
+      caddy.13_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.13_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.13_route.1_reverse_proxy.lb_retries: "3"
+      caddy.13_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.13_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-structured-extraction:
+    build:
+      context: ./services
+      dockerfile: text/structured-extraction/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-structured-extraction
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.14_route: "/text-structured-extraction*"
+      caddy.14_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.14_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.14_route.1_reverse_proxy.max_fails: "3"
+      caddy.14_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.14_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.14_route.1_reverse_proxy.lb_retries: "3"
+      caddy.14_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.14_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-embedding:
+    build:
+      context: ./services
+      dockerfile: text/embedding/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-embedding
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.15_route: "/text-embedding*"
+      caddy.15_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.15_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.15_route.1_reverse_proxy.max_fails: "3"
+      caddy.15_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.15_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.15_route.1_reverse_proxy.lb_retries: "3"
+      caddy.15_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.15_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-few-shot-classification:
+    build:
+      context: ./services
+      dockerfile: text/few-shot-classification/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-few-shot-classification
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.16_route: "/text-few-shot-classification*"
+      caddy.16_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.16_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.16_route.1_reverse_proxy.max_fails: "3"
+      caddy.16_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.16_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.16_route.1_reverse_proxy.lb_retries: "3"
+      caddy.16_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.16_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-address-parsing:
+    build:
+      context: ./services
+      dockerfile: text/address-parsing/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-address-parsing
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.17_route: "/text-address-parsing*"
+      caddy.17_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.17_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.17_route.1_reverse_proxy.max_fails: "3"
+      caddy.17_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.17_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.17_route.1_reverse_proxy.lb_retries: "3"
+      caddy.17_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.17_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  text-value-normalization:
+    build:
+      context: ./services
+      dockerfile: text/value-normalization/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: text-value-normalization
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.18_route: "/text-value-normalization*"
+      caddy.18_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.18_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.18_route.1_reverse_proxy.max_fails: "3"
+      caddy.18_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.18_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.18_route.1_reverse_proxy.lb_retries: "3"
+      caddy.18_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.18_route.1_reverse_proxy.lb_try_interval: 250ms
 
   #
   # Ocr
   #
     
   ocr:
-    build: ./services/ocr
+    build:
+      context: ./services
+      dockerfile: ocr/dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5201:5000"
-    volumes:
-      - ./services/ocr:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/ocr:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: ocr
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.20_route: "/ocr*"
+      caddy.20_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.20_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.20_route.1_reverse_proxy.max_fails: "3"
+      caddy.20_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.20_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.20_route.1_reverse_proxy.lb_retries: "3"
+      caddy.20_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.20_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  ocr-handwriting:
+    build:
+      context: ./services
+      dockerfile: ocr/handwriting/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: ocr-handwriting
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.19_route: "/ocr-handwriting*"
+      caddy.19_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.19_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.19_route.1_reverse_proxy.max_fails: "3"
+      caddy.19_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.19_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.19_route.1_reverse_proxy.lb_retries: "3"
+      caddy.19_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.19_route.1_reverse_proxy.lb_try_interval: 250ms
 
   #
   # Image
   #
 
   image-image-classification:
-    build: ./services/image/image-classification
+    build:
+      context: ./services
+      dockerfile: image/image-classification/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5302:5000"
-    volumes:
-      - ./services/image/image-classification:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/image/image-classification:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-image-classification
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.21_route: "/image-image-classification*"
+      caddy.21_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.21_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.21_route.1_reverse_proxy.max_fails: "3"
+      caddy.21_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.21_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.21_route.1_reverse_proxy.lb_retries: "3"
+      caddy.21_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.21_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-image-segmentation:
-    build: ./services/image/image-segmentation
+    build:
+      context: ./services
+      dockerfile: image/image-segmentation/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5303:5000"
-    volumes:
-      - ./services/image/image-segmentation:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/image/image-segmentation:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-image-segmentation
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.22_route: "/image-image-segmentation*"
+      caddy.22_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.22_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.22_route.1_reverse_proxy.max_fails: "3"
+      caddy.22_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.22_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.22_route.1_reverse_proxy.lb_retries: "3"
+      caddy.22_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.22_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-image-to-text:
-    build: ./services/image/image-to-text
+    build:
+      context: ./services
+      dockerfile: image/image-to-text/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5304:5000"
-    volumes:
-      - ./services/image/image-to-text:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/image/image-to-text:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-image-to-text
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.23_route: "/image-image-to-text*"
+      caddy.23_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.23_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.23_route.1_reverse_proxy.max_fails: "3"
+      caddy.23_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.23_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.23_route.1_reverse_proxy.lb_retries: "3"
+      caddy.23_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.23_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-object-detection:
-    build: ./services/image/object-detection
+    build:
+      context: ./services
+      dockerfile: image/object-detection/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5305:5000"
-    volumes:
-      - ./services/image/object-detection:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/image/object-detection:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-object-detection
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.24_route: "/image-object-detection*"
+      caddy.24_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.24_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.24_route.1_reverse_proxy.max_fails: "3"
+      caddy.24_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.24_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.24_route.1_reverse_proxy.lb_retries: "3"
+      caddy.24_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.24_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-visual-question-answering:
-    build: ./services/image/visual-question-answering
+    build:
+      context: ./services
+      dockerfile: image/visual-question-answering/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5306:5000"
-    volumes:
-      - ./services/image/visual-question-answering:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/image/visual-question-answering:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-visual-question-answering
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.25_route: "/image-visual-question-answering*"
+      caddy.25_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.25_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.25_route.1_reverse_proxy.max_fails: "3"
+      caddy.25_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.25_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.25_route.1_reverse_proxy.lb_retries: "3"
+      caddy.25_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.25_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  image-zero-shot-classification:
+    build:
+      context: ./services
+      dockerfile: image/zero-shot-classification/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-zero-shot-classification
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.26_route: "/image-zero-shot-classification*"
+      caddy.26_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.26_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.26_route.1_reverse_proxy.max_fails: "3"
+      caddy.26_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.26_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.26_route.1_reverse_proxy.lb_retries: "3"
+      caddy.26_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.26_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  image-barcode-reading:
+    build:
+      context: ./services
+      dockerfile: image/barcode-reading/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-barcode-reading
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.27_route: "/image-barcode-reading*"
+      caddy.27_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.27_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.27_route.1_reverse_proxy.max_fails: "3"
+      caddy.27_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.27_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.27_route.1_reverse_proxy.lb_retries: "3"
+      caddy.27_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.27_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  image-anonymization:
+    build:
+      context: ./services
+      dockerfile: image/anonymization/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: image-anonymization
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.28_route: "/image-anonymization*"
+      caddy.28_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.28_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.28_route.1_reverse_proxy.max_fails: "3"
+      caddy.28_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.28_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.28_route.1_reverse_proxy.lb_retries: "3"
+      caddy.28_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.28_route.1_reverse_proxy.lb_try_interval: 250ms
 
 #
 # Audio
 #
 
   audio-audio-classification:
-    build: ./services/audio/audio-classification
+    build:
+      context: ./services
+      dockerfile: audio/audio-classification/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5401:5000"
-    volumes:
-      - ./services/audio/audio-classification:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/audio/audio-classification:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: audio-audio-classification
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.29_route: "/audio-audio-classification*"
+      caddy.29_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.29_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.29_route.1_reverse_proxy.max_fails: "3"
+      caddy.29_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.29_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.29_route.1_reverse_proxy.lb_retries: "3"
+      caddy.29_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.29_route.1_reverse_proxy.lb_try_interval: 250ms
 
   audio-automatic-speech-recognition:
-    build: ./services/audio/automatic-speech-recognition
+    build:
+      context: ./services
+      dockerfile: audio/automatic-speech-recognition/Dockerfile
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    ports:
-      - "5402:5000"
-    volumes:
-      - ./services/audio/automatic-speech-recognition:/app
-      - metal-model-cache:/data/models
+    # volumes:
+      # - ./services/worker_common.py:/app/worker_common.py
+      # - ./services/audio/automatic-speech-recognition:/app
+      # - metal-model-cache:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: audio-automatic-speech-recognition
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.30_route: "/audio-automatic-speech-recognition*"
+      caddy.30_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.30_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.30_route.1_reverse_proxy.max_fails: "3"
+      caddy.30_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.30_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.30_route.1_reverse_proxy.lb_retries: "3"
+      caddy.30_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.30_route.1_reverse_proxy.lb_try_interval: 250ms
 
-volumes:
-  metal-model-cache:
+  audio-speaker-diarization:
+    build:
+      context: ./services
+      dockerfile: audio/speaker-diarization/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: audio-speaker-diarization
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.31_route: "/audio-speaker-diarization*"
+      caddy.31_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.31_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.31_route.1_reverse_proxy.max_fails: "3"
+      caddy.31_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.31_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.31_route.1_reverse_proxy.lb_retries: "3"
+      caddy.31_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.31_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  #
+  # Document
+  #
+
+  document-parsing:
+    build:
+      context: ./services
+      dockerfile: document/parsing/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: document-parsing
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.32_route: "/document-parsing*"
+      caddy.32_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.32_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.32_route.1_reverse_proxy.max_fails: "3"
+      caddy.32_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.32_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.32_route.1_reverse_proxy.lb_retries: "3"
+      caddy.32_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.32_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  document-table-extraction:
+    build:
+      context: ./services
+      dockerfile: document/table-extraction/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: document-table-extraction
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.33_route: "/document-table-extraction*"
+      caddy.33_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.33_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.33_route.1_reverse_proxy.max_fails: "3"
+      caddy.33_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.33_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.33_route.1_reverse_proxy.lb_retries: "3"
+      caddy.33_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.33_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  #
+  # Data
+  #
+
+  data-anomaly-detection:
+    build:
+      context: ./services
+      dockerfile: data/anomaly-detection/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: data-anomaly-detection
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.34_route: "/data-anomaly-detection*"
+      caddy.34_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.34_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.34_route.1_reverse_proxy.max_fails: "3"
+      caddy.34_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.34_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.34_route.1_reverse_proxy.lb_retries: "3"
+      caddy.34_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.34_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  data-forecasting:
+    build:
+      context: ./services
+      dockerfile: data/forecasting/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: data-forecasting
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.35_route: "/data-forecasting*"
+      caddy.35_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.35_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.35_route.1_reverse_proxy.max_fails: "3"
+      caddy.35_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.35_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.35_route.1_reverse_proxy.lb_retries: "3"
+      caddy.35_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.35_route.1_reverse_proxy.lb_try_interval: 250ms
+
+  data-column-type-detection:
+    build:
+      context: ./services
+      dockerfile: data/column-type-detection/Dockerfile
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
+    environment:
+      - ALLOWED_ORIGINS=*
+      - ALLOWED_METHODS=GET,POST,OPTIONS
+      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+    labels:
+      service: data-column-type-detection
+      scaled: "true"
+      caddy_ingress_network: ai-engines_default
+      # Caddy site
+      caddy: ":5000"
+      caddy.36_route: "/data-column-type-detection*"
+      caddy.36_route.1_reverse_proxy: '{{upstreams 5000}}'
+      # Passive health checks
+      caddy.36_route.1_reverse_proxy.unhealthy_status: "429"
+      caddy.36_route.1_reverse_proxy.max_fails: "3"
+      caddy.36_route.1_reverse_proxy.fail_duration: 2s
+      # Load balancing
+      caddy.36_route.1_reverse_proxy.lb_policy: least_conn
+      caddy.36_route.1_reverse_proxy.lb_retries: "3"
+      caddy.36_route.1_reverse_proxy.lb_try_duration: 5s
+      caddy.36_route.1_reverse_proxy.lb_try_interval: 250ms
+
+# volumes:
+  # metal-model-cache:
+  #   driver: local
+  #   driver_opts:
+  #     type: none
+  #     o: bind
+  #     device: C:\docker_volumes\metal-model-cache

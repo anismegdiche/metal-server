@@ -36,7 +36,7 @@ npm run prod:build-ai-images
 
 ## Engines
 
-Metal supports multiple AI engines (text, image, audio, ocr) that can be run as separate services.
+Metal supports multiple AI engines (text, image, audio, ocr, document, data) that can be run as separate services.
 When using `run` command in plans, you can specify the AI engine using `ai` parameter.
 
 Available AI engines:
@@ -47,6 +47,8 @@ Available AI engines:
 | `image` | Image Processing |
 | `audio` | Audio Processing |
 | `ocr`   | OCR Processing   |
+| `document` | Document (PDF / scanned pages) Processing |
+| `data`  | Numeric / tabular data Processing |
 
 **Example Service Configuration**
 
@@ -70,9 +72,10 @@ Each AI Engine comes with a set of tasks that can be configured in `task` within
 OCR (Optical Character Recognition) is an AI Engine that can be used to extract text from images.
 
 **Tasks**:
-| Task Name         | Description              |
-| ----------------- | ------------------------ |
-| `image-to-string` | Extract text from images |
+| Task Name               | Description                                 |
+| ----------------------- | ------------------------------------------- |
+| `image-to-string`       | Extract text from images                    |
+| `handwriting-to-string` | Read handwritten text from images (English) |
 
 #### `image-to-string`
 
@@ -121,6 +124,52 @@ Extract text from images with support for multiple languages.
 | `text`   | string | The extracted text from the image             |
 | `lang`   | string | The language ISO code used for OCR processing |
 
+#### `handwriting-to-string`
+
+Read handwritten text from an image (English). The page is split into lines, every line is recognized with TrOCR and the lines are joined top-to-bottom with a newline.
+
+**Parameters**
+
+None.
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: ocr
+>           task: handwriting-to-string
+>           input: image_data # Base64-encoded image
+>           output:
+>             text: ${{ $result.ocr.text }}
+> ```
+
+**Output:**
+
+```json
+{
+  "ocr": {
+    "text": "Dear Sir,\nthank you for your order.",
+    "lines": [
+      { "text": "Dear Sir,", "box": { "xmin": 42, "ymin": 30, "xmax": 310, "ymax": 61 } },
+      { "text": "thank you for your order.", "box": { "xmin": 40, "ymin": 72, "xmax": 460, "ymax": 104 } }
+    ]
+  }
+}
+```
+
+`ocr` object contains the following properties:
+
+| Property | Type   | Description                                 |
+| -------- | ------ | ------------------------------------------- |
+| `text`   | string | The recognized text, lines joined with `\n` |
+| `lines`  | array  | One entry per detected line, top-to-bottom  |
+
+Each item of `lines` contains `text` (string) and `box` (`xmin`, `ymin`, `xmax`, `ymax` in pixels).
+
 ### `text` (Text Processing)
 
 Text Processing is an AI Engine that provides various natural language processing capabilities.
@@ -131,23 +180,27 @@ In the plan, `run.input` is expected to be a string.
 
 **Tasks**:
 
-| Task Name                  | Description                       |
-| -------------------------- | --------------------------------- |
-| `emotion-detection`        | Detect emotions in text           |
-| `feature-extraction`       | Extract features from text        |
-| `fill-mask`                | Predict masked words in text      |
-| `keyword-extraction`       | Extract important keywords        |
-| `language-detection`       | Detect the language of the text   |
-| `paraphrase-detection`     | Detect paraphrased text           |
-| `question-answering`       | Answer questions based on context |
-| `sentence-similarity`      | Compare sentence similarity       |
-| `sentiment-analysis`       | Analyze sentiment in text         |
-| `summarization`            | Generate text summaries           |
-| `text-generation`          | Generate new text                 |
-| `token-classification`     | Classify tokens (e.g., NER)       |
-| `toxicity-detection`       | Detect toxic content              |
-| `translation`              | Text translation                  |
-| `zero-shot-classification` | Zero-shot classification          |
+| Task Name                     | Description                          |
+| ----------------------------- | ------------------------------------ |
+| `emotion-detection`           | Detect emotions in text              |
+| `keyword-extraction`          | Extract important keywords           |
+| `language-detection`          | Detect the language of the text      |
+| `question-answering`          | Answer questions based on context    |
+| `similarity`                  | Semantic similarity, paraphrases     |
+| `sentiment-analysis`          | Analyze sentiment in text            |
+| `summarization`               | Generate text summaries (English)    |
+| `ner`                         | Named entity recognition             |
+| `toxicity-detection`          | Detect toxic content                 |
+| `translation`                 | Text translation                     |
+| `zero-shot-classification-xx` | Zero-shot classification (Multilang) |
+| `zero-shot-classification-en` | Zero-shot classification (English)   |
+| `pii-detection`               | Find and mask personal data          |
+| `entity-extraction`           | Extract entities with your own types |
+| `structured-extraction`       | Fill a JSON template from free text  |
+| `embedding`                   | Sentence embedding vector            |
+| `few-shot-classification`     | Classify by labelled examples        |
+| `address-parsing`             | Split a postal address into parts    |
+| `value-normalization`         | Messy dates, amounts, numbers → typed |
 
 #### `emotion-detection`
 
@@ -182,13 +235,13 @@ Detect emotions in text.
 ```json
 {
   "emotion": {
-    "joy": 0.9658,
-    "surprise": 0.0231,
-    "neutral": 0.0065,
-    "anger": 0.0017,
-    "sadness": 0.0013,
-    "fear": 0.0011,
-    "disgust": 0.0005
+    "joy": 0,
+    "surprise": 0,
+    "neutral": 0,
+    "anger": 0,
+    "sadness": 0,
+    "fear": 0.9481773972511292,
+    "disgust": 0
   }
 }
 ```
@@ -205,56 +258,20 @@ Detect emotions in text.
 | `fear`     | number | Probability score for fear     |
 | `disgust`  | number | Probability score for disgust  |
 
-#### `fill-mask`
-
-Predict words in text using a placeholder `[MASK]`.
-
-**Example:**
-
-> ```yaml
-> plans:
->   my-plan:
->     steps:
->       ...
->       - run:
->           ai: text
->           task: fill-mask
->           input: "${{ $row.content }} [MASK]." # "The capital of France is [MASK]."
->           output:
->             word: ${{ $result.fillmask[0].word }}
->             text: ${{ $result.fillmask[0].text }}
-> ```
-
-**Output**
-
-```json
-{
-  "fillmask": [
-    {
-      "score": 0.9,
-      "word": "paris",
-      "text": "the capital of france is paris."
-    },
-    {
-      "score": 0.3,
-      "word": "nice",
-      "text": "the capital of france is nice."
-    }
-  ]
-}
-```
-
-`fillmask` is an array of JSON with the following properties:
-
-| Property | Type   | Description                        |
-| -------- | ------ | ---------------------------------- |
-| `score`  | number | Confidence score of the prediction |
-| `word`   | string | The predicted word                 |
-| `text`   | string | The complete text with prediction  |
-
 #### `keyword-extraction`
 
-Extract important keywords from text.
+Extract important keywords (one- or two-word phrases) from text. By default the language of each text is detected automatically, so rows in different languages can be processed in the same step. Set `lang` to force one language for every row.
+
+**Supported Languages:** Arabic (`ar_AR`), Armenian (`hy_AM`), Breton (`br_FR`), Bulgarian (`bg_BG`), Chinese (Simplified) (`zh_CN`), Croatian (`hr_HR`), Czech (`cs_CZ`), Danish (`da_DK`), Dutch (`nl_NL`), English (`en_EN`), Estonian (`et_EE`), Finnish (`fi_FI`), French (`fr_FR`), German (`de_DE`), Greek (`el_GR`), Hindi (`hi_IN`), Hungarian (`hu_HU`), Indonesian (`id_ID`), Italian (`it_IT`), Japanese (`ja_JP`), Latvian (`lv_LV`), Lithuanian (`lt_LT`), Norwegian (`no_NO`), Persian (`fa_IR`), Polish (`pl_PL`), Portuguese (`pt_PT`), Romanian (`ro_RO`), Russian (`ru_RU`), Slovak (`sk_SK`), Slovenian (`sl_SI`), Spanish (`es_ES`), Swedish (`sv_SE`), Turkish (`tr_TR`), Ukrainian (`uk_UA`)
+
+Any other code returned by [`language-detection`](#language-detection) is also accepted; the language of each text is then detected instead.
+
+**Parameters**
+
+| Parameter | Type   | Default value | Required | Description                                                         |
+| --------- | ------ | ------------- | -------- | ------------------------------------------------------------------- |
+| `top`     | number | `5`           | N        | Number of keywords to return                                        |
+| `lang`    | string | _detected_    | N        | Language code of the texts. Omit it to detect each text's language |
 
 **Example:**
 
@@ -266,6 +283,9 @@ Extract important keywords from text.
 >       - run:
 >           ai: text
 >           task: keyword-extraction
+>           params:
+>             top: 10
+>             lang: en_EN # optional, omit to detect each text's language
 >           input: content # The Importance of Testing in the Medical Field and Product Development
 >           output:
 >             keywords: ${{ $result.keywords.join(',') }}
@@ -279,15 +299,15 @@ Extract important keywords from text.
 }
 ```
 
-| Property   | Type  | Description                                             |
-| ---------- | ----- | ------------------------------------------------------- |
-| `keywords` | array | an array of strings representing the extracted keywords |
+| Property   | Type  | Description                                                                               |
+| ---------- | ----- | ----------------------------------------------------------------------------------------- |
+| `keywords` | array | an array of strings representing the extracted keywords, best first (at most `top` items) |
 
 #### `language-detection`
 
 Detect the language of the text.
 
-**Supported Languages**: Arabic (`ar_AR`), Bulgarian (`bg_BG`), Chinese (Simplified) (`zh_CN`), German (`de_DE`), English (`en_EN`), French (`fr_FR`), Italian (`it_IT`), Japanese (`ja_JP`), Portuguese (`pt_PT`), Russian (`ru_RU`), Spanish (`es_ES`), Greek (`el_GR`), Hindi (`hi_IN`), Dutch (`nl_NL`), Polish (`pl_PL`), Swahili (`sw_KE`), Thai (`th_TH`), Turkish (`tr_TR`), Urdu (`ur_PK`), Vietnamese (`vi_VN`)
+**Supported Languages:** Afrikaans (`af_ZA`), Alemannic (`als_XX`), Amharic (`am_ET`), Aragonese (`an_ES`), Arabic (`ar_AR`), Egyptian Arabic (`arz_EG`), Assamese (`as_IN`), Asturian (`ast_ES`), Avaric (`av_RU`), Azerbaijani (`az_AZ`), South Azerbaijani (`azb_IR`), Bashkir (`ba_RU`), Bavarian (`bar_DE`), Central Bikol (`bcl_PH`), Belarusian (`be_BY`), Bulgarian (`bg_BG`), Bhojpuri (`bh_IN`), Bangla (`bn_IN`), Tibetan (`bo_CN`), Bishnupriya (`bpy_IN`), Breton (`br_FR`), Bosnian (`bs_BA`), Buriat (`bxr_RU`), Catalan (`ca_ES`), Chavacano (`cbk_PH`), Chechen (`ce_RU`), Cebuano (`ceb_PH`), Central Kurdish (`ckb_IQ`), Corsican (`co_FR`), Czech (`cs_CZ`), Chuvash (`cv_RU`), Welsh (`cy_GB`), Danish (`da_DK`), German (`de_DE`), Zazaki (`diq_TR`), Lower Sorbian (`dsb_DE`), Doteli (`dty_NP`), Divehi (`dv_MV`), Greek (`el_GR`), Emilian-Romagnol (`eml_IT`), English (`en_EN`), Esperanto (`eo_XX`), Spanish (`es_ES`), Estonian (`et_EE`), Basque (`eu_ES`), Persian (`fa_IR`), Finnish (`fi_FI`), French (`fr_FR`), Northern Frisian (`frr_DE`), Western Frisian (`fy_NL`), Irish (`ga_IE`), Scottish Gaelic (`gd_GB`), Galician (`gl_ES`), Guarani (`gn_PY`), Goan Konkani (`gom_IN`), Gujarati (`gu_IN`), Manx (`gv_IM`), Hebrew (`he_IL`), Hindi (`hi_IN`), Fiji Hindi (`hif_FJ`), Croatian (`hr_HR`), Upper Sorbian (`hsb_DE`), Haitian Creole (`ht_HT`), Hungarian (`hu_HU`), Armenian (`hy_AM`), Interlingua (`ia_XX`), Indonesian (`id_ID`), Interlingue (`ie_XX`), Iloko (`ilo_PH`), Ido (`io_XX`), Icelandic (`is_IS`), Italian (`it_IT`), Japanese (`ja_JP`), Lojban (`jbo_XX`), Javanese (`jv_ID`), Georgian (`ka_GE`), Kazakh (`kk_KZ`), Khmer (`km_KH`), Kannada (`kn_IN`), Korean (`ko_KR`), Karachay-Balkar (`krc_RU`), Kurdish (`ku_TR`), Komi (`kv_RU`), Cornish (`kw_GB`), Kyrgyz (`ky_KG`), Latin (`la_VA`), Luxembourgish (`lb_LU`), Lezghian (`lez_RU`), Limburgish (`li_NL`), Lombard (`lmo_IT`), Lao (`lo_LA`), Northern Luri (`lrc_IR`), Lithuanian (`lt_LT`), Latvian (`lv_LV`), Maithili (`mai_IN`), Malagasy (`mg_MG`), Eastern Mari (`mhr_RU`), Minangkabau (`min_ID`), Macedonian (`mk_MK`), Malayalam (`ml_IN`), Mongolian (`mn_MN`), Marathi (`mr_IN`), Western Mari (`mrj_RU`), Malay (`ms_MY`), Maltese (`mt_MT`), Mirandese (`mwl_PT`), Burmese (`my_MM`), Erzya (`myv_RU`), Mazanderani (`mzn_IR`), Nahuatl (`nah_MX`), Neapolitan (`nap_IT`), Low German (`nds_DE`), Nepali (`ne_NP`), Newari (`new_NP`), Dutch (`nl_NL`), Norwegian Nynorsk (`nn_NO`), Norwegian (`no_NO`), Occitan (`oc_FR`), Odia (`or_IN`), Ossetic (`os_RU`), Punjabi (`pa_IN`), Pampanga (`pam_PH`), Palatine German (`pfl_DE`), Polish (`pl_PL`), Piedmontese (`pms_IT`), Western Punjabi (`pnb_PK`), Pashto (`ps_AF`), Portuguese (`pt_PT`), Quechua (`qu_PE`), Romansh (`rm_CH`), Romanian (`ro_RO`), Russian (`ru_RU`), Rusyn (`rue_UA`), Sanskrit (`sa_IN`), Yakut (`sah_RU`), Sardinian (`sc_IT`), Sicilian (`scn_IT`), Scots (`sco_GB`), Sindhi (`sd_PK`), Serbo-Croatian (`sh_HR`), Sinhala (`si_LK`), Slovak (`sk_SK`), Slovenian (`sl_SI`), Somali (`so_SO`), Albanian (`sq_AL`), Serbian (`sr_RS`), Sundanese (`su_ID`), Swedish (`sv_SE`), Swahili (`sw_KE`), Tamil (`ta_IN`), Telugu (`te_IN`), Tajik (`tg_TJ`), Thai (`th_TH`), Turkmen (`tk_TM`), Tagalog (`tl_XX`), Turkish (`tr_TR`), Tatar (`tt_RU`), Tuvan (`tyv_RU`), Uyghur (`ug_CN`), Ukrainian (`uk_UA`), Urdu (`ur_PK`), Uzbek (`uz_UZ`), Venetian (`vec_IT`), Veps (`vep_RU`), Vietnamese (`vi_VN`), West Flemish (`vls_BE`), Volapük (`vo_XX`), Walloon (`wa_BE`), Waray (`war_PH`), Wu Chinese (`wuu_CN`), Kalmyk (`xal_RU`), Mingrelian (`xmf_GE`), Yiddish (`yi_IL`), Yoruba (`yo_NG`), Cantonese (`yue_HK`), Chinese (`zh_CN`)
 
 **Example:**
 
@@ -322,56 +342,9 @@ Detect the language of the text.
 | `code`   | string | ISO language code (e.g., 'de_DE') |
 | `score`  | number | Confidence score of the detection |
 
-#### `paraphrase-detection`
-
-Detect if two texts are paraphrases.
-
-**Parameters**
-
-| Parameter | Type   | Description                 |
-| --------- | ------ | --------------------------- |
-| `target`  | string | The text to compare against |
-
-**Example:**
-
-> ```yaml
-> plans:
->   my-plan:
->     steps:
->       ...
->       - run:
->           ai: text
->           task: paraphrase-detection
->           input: content # "The quick brown fox jumps over the lazy dog"
->           params:
->             target: "A fast brown fox leaps over a sleepy dog"
->           output:
->             score: ${{ result.paraphrase.score }}
-> ```
-
-**Output**
-
-```json
-{
-  "paraphrase": {
-    "source": "The quick brown fox jumps over the lazy dog",
-    "target": "A fast brown fox leaps over a sleepy dog",
-    "score": 0.8477
-  }
-}
-```
-
-`paraphrase` object contains the following properties:
-
-| Property | Type   | Description                                 |
-| -------- | ------ | ------------------------------------------- |
-| `source` | string | The original input text                     |
-| `target` | string | The text being compared against             |
-| `score`  | number | Numerical score of similarity between texts |
-
 #### `question-answering`
 
-Answer questions based on a given context.
+Answer questions based on a given context as an input.
 
 **Parameters**
 
@@ -389,9 +362,9 @@ Answer questions based on a given context.
 >       - run:
 >           ai: text
 >           task: question-answering
->           input: question # Paris is the capital of France. It is known for its beautiful architecture and rich history.
+>           input: context # Paris is the capital of France. It is known for its beautiful architecture and rich history.
 >           params:
->             question: What is the capital of France?
+>             question: What is the capital of this country?
 >           output:
 >             answer: ${{ $result.answer.text }}
 >             score: ${{ $result.answer.score }}
@@ -419,16 +392,16 @@ Answer questions based on a given context.
 | `start`  | number | Start position of the answer in the context |
 | `end`    | number | End position of the answer in the context   |
 
-#### `sentence-similarity`
+#### `similarity`
 
-Compare the similarity between a source sentence and a list of target sentences.
+Score how close the input text is in meaning to each candidate sentence (cosine similarity, multilingual: texts in different languages can be compared). Use a single sentence and a `threshold` for **paraphrase detection**.
 
 **Parameters**
 
-| Parameter   | Type     | Description                                |
-| ----------- | -------- | ------------------------------------------ |
-| `sentences` | string[] | Array of sentences to compare against      |
-| `top`       | number   | (Optional) Number of top results to return |
+| Parameter   | Type     | Required | Description                                                                                 |
+| ----------- | -------- | -------- | ------------------------------------------------------------------------------------------- |
+| `sentences` | string[] | Y        | Sentences to compare against the input (at least one)                                      |
+| `threshold` | number   | N        | Between `0` and `1`. When set, each result gets `match: score >= threshold` (e.g. `0.8`) |
 
 **Example:**
 
@@ -439,7 +412,7 @@ Compare the similarity between a source sentence and a list of target sentences.
 >       ...
 >       - run:
 >           ai: text
->           task: sentence-similarity
+>           task: similarity
 >           input: source_sentence # "That is a happy person"
 >           params:
 >             sentences:
@@ -447,8 +420,24 @@ Compare the similarity between a source sentence and a list of target sentences.
 >               - That is a very happy person
 >               - Today is a sunny day
 >           output:
->             score1: ${{ $result.similarity[0].score }}
->             score2: ${{ $result.similarity[1].score }}
+>             best: ${{ $result.similarity[0].sentence }}
+>             best_score: ${{ $result.similarity[0].score }}
+> ```
+
+**Paraphrase detection example:**
+
+> ```yaml
+>       - run:
+>           ai: text
+>           task: similarity
+>           input: content # "Le chat dort sur le canapé"
+>           params:
+>             sentences:
+>               - The cat is sleeping on the sofa
+>             threshold: 0.8
+>           output:
+>             is_paraphrase: ${{ $result.similarity[0].match }}
+>             score: ${{ $result.similarity[0].score }}
 > ```
 
 **Output**
@@ -458,25 +447,31 @@ Compare the similarity between a source sentence and a list of target sentences.
   "similarity": [
     {
       "sentence": "That is a very happy person",
-      "score": 0.9429,
+      "score": 0.9553,
       "rank": 1
     },
     {
       "sentence": "That is a happy dog",
-      "score": 0.6946,
+      "score": 0.6384,
       "rank": 2
+    },
+    {
+      "sentence": "Today is a sunny day",
+      "score": 0.3922,
+      "rank": 3
     }
   ]
 }
 ```
 
-The `similarity` output is an array of JSON with the following properties:
+The `similarity` output is an array, best match first, with the following properties:
 
-| Property   | Type   | Description                                      |
-| ---------- | ------ | ------------------------------------------------ |
-| `sentence` | string | The target sentence being compared against       |
-| `score`    | number | Similarity score between sentences (0.0 to 1.0)  |
-| `rank`     | number | Rank of the similarity compared to other matches |
+| Property   | Type    | Description                                                   |
+| ---------- | ------- | ------------------------------------------------------------- |
+| `sentence` | string  | The candidate sentence                                        |
+| `score`    | number  | Similarity with the input, from `0.0` to `1.0`                |
+| `rank`     | number  | Rank among the candidates (`1` = most similar)                |
+| `match`    | boolean | Only when `threshold` is set: `score >= threshold`            |
 
 #### `sentiment-analysis`
 
@@ -564,59 +559,6 @@ Generate text summaries.
 | Key    | Type   | Description                |
 | ------ | ------ | -------------------------- |
 | `text` | string | The generated summary text |
-
-#### `text-generation`
-
-Generate new text.
-
-**Parameters**
-
-| Parameter     | Type    | Description                                               |
-| ------------- | ------- | --------------------------------------------------------- |
-| `max-length`  | number  | Maximum length of generated text (in tokens)              |
-| `do-sample`   | boolean | Whether to use sampling (true) or greedy decoding (false) |
-| `temperature` | float   | Controls randomness in generation (> 0.0 to 2.0)          |
-
-**Typical guidelines for `temperature`:**
-
-- **Low temperature (e.g., 0.2–0.5):** very focused, predictable, and fact‑like outputs; good for code, summaries, or technical content.
-- **Medium temperature (e.g., 0.5–0.9):** good balance between coherence and creativity; usually “best” for general writing and chat.
-- **High temperature (≥1.0-2.0):** much more random and creative, but also more likely to be incoherent, off‑topic, or nonsensical.
-
-**Example:**
-
-> ```yaml
-> plans:
->   my-plan:
->     steps:
->       ...
->       - run:
->           ai: text
->           task: text-generation
->           params:
->             max-length: 50
->             do-sample: true
->             temperature: 0.9
->           input: content # "The capital of France is"
->           output:
->             generated: text
-> ```
-
-**Output**
-
-```json
-{
-  "generated": {
-    "text": "The capital of France is Paris, a beautiful city known for its iconic Eiffel Tower and rich cultural heritage."
-  }
-}
-```
-
-**Output Data**
-
-| Key    | Type   | Description        |
-| ------ | ------ | ------------------ |
-| `text` | string | The generated text |
 
 #### `ner`
 
@@ -819,15 +761,24 @@ Translate text between languages.
 | `source` | string | The source language code |
 | `target` | string | The target language code |
 
-#### `zero-shot-classification`
+#### `zero-shot-classification-xx`/`zero-shot-classification-en`
 
-Zero-shot text classification.
+Zero-shot text classification: classifies text into arbitrary labels at inference time, without task-specific training on those labels.
+Use:
+
+* `zero-shot-classification-xx`: for multi-lang zero-shot text classification. Text and labels can be in different languages (e.g., French text with English labels, or English text with Spanish labels).
+* `zero-shot-classification-en`: for english only zero-shot text classification.
+
+**Supported Languages for multi-lang**: Arabic, Chinese, Czech, Dutch, Estonian, Finnish, French, German, Hebrew, Hindi, Italian, Latvian, Lithuanian, Norwegian, Polish, Portuguese, Romanian, Spanish, Swedish, Ukrainian
 
 **Parameters**
 
-| Parameter | Type     | Description                                         |
-| --------- | -------- | --------------------------------------------------- |
-| `labels`  | string[] | Array of possible class labels to classify the text |
+| Parameter             | Type                            | Required | Description                                                  |
+| --------------------- | ------------------------------- | -------- | ------------------------------------------------------------ |
+| `labels`              | string[]                        | Y        | Candidate labels to classify the text against                |
+| `classification-type` | `single-label` \| `multi-label` | N        | `single-label` (default, softmax) or `multi-label` (sigmoid) |
+| `prompt`              | string                          | N        | Optional task description prepended to the text              |
+| `threshold`           | number (0-1)                    | N        | Score threshold used in `multi-label` mode (default `0.5`)   |
 
 **Example:**
 
@@ -838,9 +789,10 @@ Zero-shot text classification.
 >       ...
 >       - run:
 >           ai: text
->           task: zero-shot-classification
+>           task: zero-shot-classification-xx
 >           params:
 >             labels: ["refund", "technical support", "billing"]
+>             classification-type: single-label
 >           input: content # "I have a problem with my order"
 >           output:
 >             category: text_category
@@ -866,6 +818,326 @@ Zero-shot text classification.
 | --------- | ------ | --------------------- |
 | `<label>` | number | The probability score |
 
+#### `pii-detection`
+
+Find personally identifiable information in text and return the detected spans plus a masked copy of the text.
+
+Detection combines a zero-shot model (GLiNER, multilingual) with deterministic validators (email, IBAN checksum, credit card Luhn, IP addresses, phone formats), and overlapping spans are merged. Long texts are chunked and offsets are mapped back to the original text.
+
+**Parameters**
+
+| Parameter   | Type     | Required | Description                                                                                          |
+| ----------- | -------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `labels`    | string[] | N        | PII types to look for. Defaults to person, email, phone number, address, date of birth, iban, credit card number, social security number, passport number, identity card number, tax identification number, ip address, username |
+| `threshold` | number   | N        | Model score threshold between `0` and `1` (default `0.5`)                                            |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: text
+>           task: pii-detection
+>           input: content # "Jean Dupont — jean.dupont@example.com"
+>           output:
+>             masked: ${{ $result.pii.masked }}
+> ```
+
+**Output**
+
+```json
+{
+  "pii": {
+    "entities": [
+      { "label": "person", "text": "Jean Dupont", "start": 0, "end": 11, "score": 0.97 },
+      { "label": "email", "text": "jean.dupont@example.com", "start": 14, "end": 37, "score": 0.99 }
+    ],
+    "masked": "[PERSON] — [EMAIL]"
+  }
+}
+```
+
+The `pii` object contains the following properties:
+
+| Property   | Type   | Description                                                          |
+| ---------- | ------ | -------------------------------------------------------------------- |
+| `entities` | array  | The detected spans, sorted by position                               |
+| `masked`   | string | The input text with every detected span replaced by `[TYPE_NAME]`     |
+
+Each item of `entities` contains `label`, `text`, `start`, `end` and `score`.
+
+#### `entity-extraction`
+
+Extract entities with your own types: the labels are free text (`product`, `company`, `medication`, ...) matched by a zero-shot model (GLiNER, multilingual).
+
+**Parameters**
+
+| Parameter   | Type     | Required | Description                                         |
+| ----------- | -------- | -------- | --------------------------------------------------- |
+| `labels`    | string[] | Y        | Entity types to look for                            |
+| `threshold` | number   | N        | Model score threshold between `0` and `1` (default `0.5`) |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: text
+>           task: entity-extraction
+>           input: content # "J'achète un iPhone 15 chez Apple"
+>           params:
+>             labels: ["product", "company"]
+>           output:
+>             first: ${{ $result.entities[0].text }}
+> ```
+
+**Output**
+
+```json
+{
+  "entities": [
+    { "label": "product", "text": "iPhone 15", "start": 9, "end": 18, "score": 0.88 },
+    { "label": "company", "text": "Apple", "start": 24, "end": 29, "score": 0.91 }
+  ]
+}
+```
+
+`entities` is an array, sorted by position, of `label`, `text`, `start`, `end` and `score`.
+
+#### `structured-extraction`
+
+Fill a JSON template from free text with NuExtract (multilingual). Every leaf of the template is either extracted or left `null` when it is absent from the text.
+
+**Parameters**
+
+| Parameter    | Type              | Required | Description                                                              |
+| ------------ | ----------------- | -------- | ------------------------------------------------------------------------ |
+| `template`   | object \| string  | Y        | The JSON template to fill, e.g. `{ "invoice_number": "", "total": "" }`  |
+| `examples`   | array             | N        | Few-shot examples, each `{ input: string, output: object }`              |
+| `max-tokens` | number            | N        | Maximum number of generated tokens                                       |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: text
+>           task: structured-extraction
+>           input: content # "Invoice 2024-118, total 1 240,50 EUR"
+>           params:
+>             template:
+>               invoice_number: ""
+>               total: ""
+>           output:
+>             invoice: ${{ $result.extraction.invoice_number }}
+> ```
+
+**Output**
+
+```json
+{
+  "extraction": {
+    "invoice_number": "2024-118",
+    "total": "1240.50"
+  }
+}
+```
+
+`extraction` is the filled template, or `null` when nothing could be extracted.
+
+#### `embedding`
+
+Compute the multilingual sentence embedding of the input text (384 dimensions). Two texts can be compared with a cosine similarity for clustering, deduplication or a vector search.
+
+**Parameters**
+
+| Parameter   | Type    | Required | Description                                        |
+| ----------- | ------- | -------- | -------------------------------------------------- |
+| `normalize` | boolean | N        | Normalize the vector to unit length (default `true`) |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: text
+>           task: embedding
+>           input: content
+>           output:
+>             vector: ${{ $result.embedding }}
+> ```
+
+**Output**
+
+```json
+{
+  "embedding": [0.0123, -0.0456, 0.0789]
+}
+```
+
+`embedding` is the vector of the input text (384 numbers).
+
+#### `few-shot-classification`
+
+Classify text by its nearest labelled examples (multilingual embeddings + cosine similarity, no training). Every label is given a few example texts.
+
+**Parameters**
+
+| Parameter   | Type   | Required | Description                                                            |
+| ----------- | ------ | -------- | ---------------------------------------------------------------------- |
+| `examples`  | object | Y        | Label → example texts, e.g. `{ "refund": ["I want my money back"] }`   |
+| `threshold` | number | N        | Below it the label is `null` (between `0` and `1`)                      |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: text
+>           task: few-shot-classification
+>           input: content # "My order never arrived"
+>           params:
+>             examples:
+>               shipping: ["Where is my parcel?", "The delivery is late"]
+>               refund: ["I want my money back", "Please refund me"]
+>           output:
+>             category: ${{ $result.classification.label }}
+> ```
+
+**Output**
+
+```json
+{
+  "classification": {
+    "label": "shipping",
+    "score": 0.71,
+    "scores": { "shipping": 0.71, "refund": 0.34 }
+  }
+}
+```
+
+| Property | Type   | Description                                        |
+| -------- | ------ | -------------------------------------------------- |
+| `label`  | string | The best label, or `null` below `threshold`        |
+| `score`  | number | Similarity with the closest example of that label  |
+| `scores` | object | Every label with its best similarity score         |
+
+#### `address-parsing`
+
+Split a postal address into its components with libpostal (OpenStreetMap / OpenAddresses data, most countries and languages) and return its normalized form.
+
+**Parameters**
+
+| Parameter  | Type   | Required | Description                                       |
+| ---------- | ------ | -------- | ------------------------------------------------- |
+| `language` | string | N        | ISO 639-1 hint, e.g. `fr`                         |
+| `country`  | string | N        | ISO 3166-1 alpha-2 hint, e.g. `FR`                |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: text
+>           task: address-parsing
+>           input: content # "12 rue de la Paix, 75002 Paris"
+>           params:
+>             language: fr
+>             country: FR
+>           output:
+>             city: ${{ $result.address.city }}
+>             postcode: ${{ $result.address.postcode }}
+> ```
+
+**Output**
+
+```json
+{
+  "address": {
+    "house_number": "12",
+    "road": "rue de la paix",
+    "postcode": "75002",
+    "city": "paris",
+    "country": "france",
+    "normalized": "12 rue de la paix 75002 paris france"
+  }
+}
+```
+
+`address` contains the libpostal components that were found (`house_number`, `road`, `unit`, `level`, `postcode`, `city`, `district`, `state`, `country`, ...) plus `normalized`, the normalized address. Components absent from the input are omitted; `null` is returned when nothing could be parsed.
+
+#### `value-normalization`
+
+Turn a messy text value into a typed value: a date, an amount, a number or a quantity. Deterministic parsing (no model), so the same input always gives the same result.
+
+**Parameters**
+
+| Parameter    | Type   | Required | Description                                                              |
+| ------------ | ------ | -------- | ------------------------------------------------------------------------ |
+| `type`       | string | Y        | `date`, `amount`, `number` or `quantity`                                 |
+| `lang`       | string | N        | ISO 639-1 hint for the input language, e.g. `fr`                         |
+| `date-order` | string | N        | `DMY`, `MDY` or `YMD` — how to read an ambiguous date such as `03/04/2025` |
+| `currency`   | string | N        | ISO 4217 default currency (3 letters), used when the text has no symbol  |
+| `timezone`   | string | N        | IANA timezone used to resolve relative dates, e.g. `Europe/Paris`        |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: text
+>           task: value-normalization
+>           input: content # "1 240,50 €"
+>           params:
+>             type: amount
+>           output:
+>             amount: ${{ $result.value.value }}
+>             currency: ${{ $result.value.currency }}
+> ```
+
+**Output**
+
+```json
+{
+  "value": {
+    "type": "amount",
+    "value": 1240.5,
+    "currency": "EUR",
+    "text": "1 240,50 €"
+  }
+}
+```
+
+`value` is the typed value, or `null` when the input could not be parsed:
+
+| Type       | Properties                                  |
+| ---------- | ------------------------------------------- |
+| `date`     | `value` (ISO 8601), `text`                  |
+| `amount`   | `value` (number), `currency` (ISO 4217), `text` |
+| `number`   | `value` (number), `text`                    |
+| `quantity` | `value` (number), `unit`, `text`            |
+
 ### `image` (Image Processing)
 
 Analyze and process images using computer vision models.
@@ -883,6 +1155,9 @@ In the plan, `run.input` is expected to be a Base 64 string.
 | `image-to-text`             | Generate text descriptions of images |
 | `object-detection`          | Detect objects in images             |
 | `visual-question-answering` | Answer questions about images        |
+| `zero-shot-classification`  | Classify images with your own labels |
+| `barcode-reading`           | Read QR codes and barcodes           |
+| `anonymization`             | Blur faces                           |
 
 #### `image-classification`
 
@@ -1114,7 +1389,146 @@ Answer questions about image content.
 | `answer` | string | The predicted answer           |
 | `score`  | number | Confidence score of the answer |
 
-## Audio Processing
+#### `zero-shot-classification`
+
+Classify an image with your own labels (multilingual SigLIP): the labels are free text in any language and no training is needed.
+
+**Parameters**
+
+| Parameter  | Type     | Required | Description                                                                  |
+| ---------- | -------- | -------- | ---------------------------------------------------------------------------- |
+| `labels`   | string[] | Y        | Candidate labels, e.g. `["a cat", "a dog", "a car"]`                         |
+| `template` | string   | N        | Hypothesis template containing `{}` (default `a photo of {}.`)               |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: image
+>           task: zero-shot-classification
+>           input: image_data # Base64-encoded image
+>           params:
+>             labels: ["un chat", "un chien", "une voiture"]
+>           output:
+>             best: ${{ $result.zeroshot }}
+> ```
+
+**Output**
+
+```json
+{
+  "zeroshot": {
+    "un chien": 0.72,
+    "un chat": 0.19,
+    "une voiture": 0.09
+  }
+}
+```
+
+`zeroshot` contains every label with its score (best first), like the text zero-shot output.
+
+#### `barcode-reading`
+
+Read QR codes and 1D/2D barcodes (EAN/UPC, Code 128, Data Matrix, PDF417, Aztec, ...) from an image.
+
+**Parameters**
+
+| Parameter | Type     | Required | Description                                                                                  |
+| --------- | -------- | -------- | -------------------------------------------------------------------------------------------- |
+| `formats` | string[] | N        | Limit the zxing-cpp formats to read, e.g. `["QRCode", "EAN13"]` (default: all supported)     |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: image
+>           task: barcode-reading
+>           input: image_data # Base64-encoded image
+>           output:
+>             first: ${{ $result.barcodes[0].text }}
+> ```
+
+**Output**
+
+```json
+{
+  "barcodes": [
+    {
+      "format": "QRCode",
+      "text": "https://metal.dev",
+      "position": { "x": 120, "y": 84, "width": 210, "height": 210 }
+    }
+  ]
+}
+```
+
+`barcodes` is an array, in reading order (top-to-bottom, then left-to-right), of the following properties:
+
+| Property   | Type   | Description                                     |
+| ---------- | ------ | ----------------------------------------------- |
+| `format`   | string | The barcode format, e.g. `QRCode` or `EAN13`    |
+| `text`     | string | The decoded content                             |
+| `position` | object | `x`, `y`, `width`, `height` of the barcode in pixels |
+
+#### `anonymization`
+
+Detect the faces of an image and blur them, so the image can be shared without exposing people. Returns the anonymized image (Base64) and the faces that were found.
+
+**Parameters**
+
+| Parameter   | Type   | Required | Description                                                             |
+| ----------- | ------ | -------- | ----------------------------------------------------------------------- |
+| `method`    | string | N        | `blur` (default), `pixelate` or `fill`                                  |
+| `threshold` | number | N        | Minimum face detection score between `0` and `1` (default `0.6`)        |
+| `format`    | string | N        | `jpeg` or `png` (default: the input format when it is one, else `jpeg`)  |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: image
+>           task: anonymization
+>           input: image_data # Base64-encoded image
+>           params:
+>             method: blur
+>           output:
+>             faces: ${{ $result.anonymization.faces }}
+>             image: ${{ $result.anonymization.image }}
+> ```
+
+**Output**
+
+```json
+{
+  "anonymization": {
+    "image": "iVBORw0KGgoAAAANSUhEUg...",
+    "faces": [
+      { "score": 0.94, "box": { "xmin": 82, "ymin": 41, "xmax": 190, "ymax": 165 } }
+    ]
+  }
+}
+```
+
+| Property | Type   | Description                                         |
+| -------- | ------ | --------------------------------------------------- |
+| `image`  | string | The anonymized image, Base64-encoded               |
+| `faces`  | array  | The detected faces, best score first               |
+
+Each item of `faces` contains `score` and `box` (`xmin`, `ymin`, `xmax`, `ymax` in pixels).
+
+### `audio` (Audio Processing)
 
 Process and analyze audio data using machine learning models.
 
@@ -1128,6 +1542,7 @@ In the plan, `run.input` is expected to be a Base 64 string.
 | ------------------------------ | ------------------------------- |
 | `audio-classification`         | Classify audio clips by emotion |
 | `automatic-speech-recognition` | Transcribe speech to text       |
+| `speaker-diarization`          | Who spoke when, with transcript |
 
 #### `audio-classification`
 
@@ -1201,3 +1616,324 @@ Transcribe speech to text.
 ```
 
 The output contains the transcribed text from the audio in a `text` property.
+
+#### `speaker-diarization`
+
+Answer "who spoke when, and what was said": the audio is transcribed with segment timestamps, a speaker embedding is computed for every segment and the segments are clustered, so consecutive segments of the same speaker are merged and speakers are named `SPEAKER_1`, `SPEAKER_2`, ...
+
+**Parameters**
+
+| Parameter     | Type   | Required | Description                                                          |
+| ------------- | ------ | -------- | -------------------------------------------------------------------- |
+| `speakers`    | number | N        | The exact number of speakers, when it is known (1-20)                |
+| `max-speakers`| number | N        | Upper bound when `speakers` is not given (1-20, default `8`)         |
+| `language`    | string | N        | ISO 639-1 language of the audio (default: detected)                  |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: audio
+>           task: speaker-diarization
+>           input: audio_data # Base64-encoded audio
+>           params:
+>             speakers: 2
+>           output:
+>             segments: ${{ $result.diarization.segments }}
+>             speakers: ${{ $result.diarization.speakers }}
+> ```
+
+**Output**
+
+```json
+{
+  "diarization": {
+    "segments": [
+      { "speaker": "SPEAKER_1", "start": 0.0, "end": 3.42, "text": "Hello, can you hear me?" },
+      { "speaker": "SPEAKER_2", "start": 3.78, "end": 6.15, "text": "Yes, perfectly." }
+    ],
+    "speakers": 2,
+    "language": "en"
+  }
+}
+```
+
+| Property   | Type   | Description                                        |
+| ---------- | ------ | -------------------------------------------------- |
+| `segments` | array  | The merged segments, in chronological order        |
+| `speakers` | number | The number of speakers found                       |
+| `language` | string | ISO 639-1 language of the transcription            |
+
+Each item of `segments` contains `speaker`, `start` and `end` (seconds) and `text`.
+
+### `document` (Document Processing)
+
+Parse PDFs and scanned pages into text, tables and structured content with Docling (layout analysis, reading order, tables, OCR for scanned pages), fully offline.
+
+::: tip ℹ️ NOTE
+In the plan, `run.input` is the **Base64 of a PDF, PNG, JPEG or TIFF file**. One document is processed per request.
+:::
+
+**Tasks**:
+
+| Task Name           | Description                                    |
+| ------------------- | ---------------------------------------------- |
+| `parsing`           | PDF / image → Markdown, text, HTML or JSON      |
+| `table-extraction`  | PDF / image → tables as rows                   |
+
+#### `parsing`
+
+Convert a document into Markdown, plain text, HTML or Docling JSON, keeping the reading order.
+
+**Parameters**
+
+| Parameter   | Type    | Required | Description                                                                   |
+| ----------- | ------- | -------- | ----------------------------------------------------------------------------- |
+| `format`    | string  | N        | `markdown` (default), `text`, `html` or `json`                                |
+| `ocr`       | boolean | N        | OCR the scanned pages and pictures (default `true`)                           |
+| `max-pages` | number  | N        | Only process the first `max-pages` pages                                      |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: document
+>           task: parsing
+>           input: file_data # Base64-encoded PDF
+>           params:
+>             format: markdown
+>           output:
+>             text: ${{ $result.document.content }}
+>             pages: ${{ $result.document.pages }}
+> ```
+
+**Output**
+
+```json
+{
+  "document": {
+    "content": "# Invoice\n\n| Item | Total |\n| --- | --- |\n| Licence | 120.00 |",
+    "pages": 2,
+    "tables": [
+      {
+        "page": 1,
+        "columns": ["Item", "Total"],
+        "rows": [{ "Item": "Licence", "Total": "120.00" }]
+      }
+    ]
+  }
+}
+```
+
+| Property | Type   | Description                                                      |
+| -------- | ------ | ---------------------------------------------------------------- |
+| `content`| string | The document in the requested `format`                           |
+| `pages`  | number | The number of pages processed                                    |
+| `tables` | array  | The tables found, each with `page`, `columns` and `rows`         |
+
+#### `table-extraction`
+
+Extract the tables of a document as rows, without converting the rest of the document.
+
+**Parameters**
+
+| Parameter   | Type    | Required | Description                                 |
+| ----------- | ------- | -------- | ------------------------------------------- |
+| `ocr`       | boolean | N        | OCR the scanned pages (default `true`)      |
+| `max-pages` | number  | N        | Only process the first `max-pages` pages    |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: document
+>           task: table-extraction
+>           input: file_data # Base64-encoded PDF
+>           output:
+>             tables: ${{ $result.tables }}
+> ```
+
+**Output**
+
+```json
+{
+  "tables": [
+    {
+      "page": 1,
+      "columns": ["Product", "Quantity", "Price"],
+      "rows": [{ "Product": "Licence", "Quantity": "1", "Price": "120.00" }]
+    }
+  ]
+}
+```
+
+`tables` is an array of `page` (number), `columns` (string[]) and `rows` (one object per row, keyed by column).
+
+### `data` (Data Processing)
+
+Numeric and tabular tasks. The `run` step sends one `input` per row: a value, a feature vector or a series.
+
+::: tip ℹ️ NOTE
+`anomaly-detection` and `column-type-detection` are **table-level**: the result of a row depends on the others, so they receive every row of the step in one request and do not support `scope: row`.
+:::
+
+**Tasks**:
+
+| Task Name               | Description                                        |
+| ----------------------- | -------------------------------------------------- |
+| `anomaly-detection`     | Flag the outlier rows of a column (table-level)     |
+| `forecasting`           | Forecast each row's time series                     |
+| `column-type-detection` | Semantic type of a column and of each value (table-level) |
+
+#### `anomaly-detection`
+
+Flag the anomalous values of a column with an Isolation Forest (a robust z-score is used when there are too few rows).
+
+**Parameters**
+
+| Parameter      | Type           | Required | Description                                                                       |
+| -------------- | -------------- | -------- | --------------------------------------------------------------------------------- |
+| `contamination`| number \| `auto` | N      | Expected share of outliers, above `0` and up to `0.5` (default `auto`, i.e. `0.5` score threshold) |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: data
+>           task: anomaly-detection
+>           input: amount
+>           params:
+>             contamination: auto
+>           output:
+>             outlier: ${{ $result.anomaly.outlier }}
+>             score: ${{ $result.anomaly.score }}
+> ```
+
+**Output**
+
+```json
+{
+  "anomaly": {
+    "score": 0.68,
+    "outlier": true
+  }
+}
+```
+
+`anomaly` is `null` for an empty value, otherwise `score` (higher = more anomalous) and `outlier` (boolean).
+
+#### `forecasting`
+
+Forecast the future points of a time series with Amazon Chronos-2 (zero-shot).
+
+**Parameters**
+
+| Parameter   | Type     | Required | Description                                                            |
+| ----------- | -------- | -------- | ---------------------------------------------------------------------- |
+| `horizon`   | number   | Y        | Number of future points to forecast (1-366)                            |
+| `quantiles` | number[] | N        | Quantiles to return, each between `0` and `1` (default `[0.1, 0.5, 0.9]`) |
+
+`input` is one series per row: an array of numbers, a JSON array string (`"[1, 2, 3]"`) or a delimited string (`"1;2;3"`). Missing points are `null`. A series needs at least 3 non-null points.
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: data
+>           task: forecasting
+>           input: monthly_sales
+>           params:
+>             horizon: 3
+>           output:
+>             next: ${{ $result.forecast.values }}
+> ```
+
+**Output**
+
+```json
+{
+  "forecast": {
+    "values": [1240.5, 1298.1, 1310.4],
+    "quantiles": {
+      "0.1": [1180.2, 1201.9, 1198.4],
+      "0.5": [1240.5, 1298.1, 1310.4],
+      "0.9": [1301.8, 1390.4, 1421.7]
+    }
+  }
+}
+```
+
+| Property    | Type     | Description                                        |
+| ----------- | -------- | -------------------------------------------------- |
+| `values`    | number[] | The median forecast, `horizon` points               |
+| `quantiles` | object   | Every requested quantile → `horizon` points         |
+
+#### `column-type-detection`
+
+Detect the semantic type of a column and of each of its values: deterministic checks (boolean, uuid, email, url, ip, iban, credit card, date, time, phone, integer, float), then a zero-shot model for short text values (person, organization, city, country, address, plus your own labels).
+
+**Parameters**
+
+| Parameter | Type     | Required | Description                                                            |
+| --------- | -------- | -------- | ---------------------------------------------------------------------- |
+| `labels`  | string[] | N        | Extra semantic types to look for, e.g. `["product", "company"]`        |
+| `sample`  | number   | N        | Number of distinct values sent to the model (1-5000, default `200`)   |
+
+**Example:**
+
+> ```yaml
+> plans:
+>   my-plan:
+>     steps:
+>       ...
+>       - run:
+>           ai: data
+>           task: column-type-detection
+>           input: city_name
+>           output:
+>             column_type: ${{ $result.column.type }}
+>             value_type: ${{ $result.value.type }}
+> ```
+
+**Output**
+
+```json
+{
+  "column": {
+    "type": "city",
+    "score": 0.91,
+    "coverage": 0.97
+  },
+  "value": {
+    "type": "city",
+    "score": 0.93
+  }
+}
+```
+
+| Property | Type   | Description                                                     |
+| -------- | ------ | --------------------------------------------------------------- |
+| `column` | object | The type of the whole column: `type`, `score` and `coverage`    |
+| `value`  | object | The type of this row's value: `type` and `score`                |
+
+`column` is the same for every row of the step; `coverage` is the share of non-empty values of that type.

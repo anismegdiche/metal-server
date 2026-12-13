@@ -1,114 +1,131 @@
 # @name huggingface
 # Base URL
-@apiUrl = http://127.0.0.1
+@caddyUrl = http://127.0.0.1
 
 ###
 
+# DONE:tested
 ### @name emotion-detection
-POST {{apiUrl}}:5101/text-emotion-detection/run
+POST {{caddyUrl}}:5000/text-emotion-detection/run
 Content-Type: application/json
 
 {
-    "input_data": "I'm not confident with this project!",
+    "input_data": [
+        "I'm not confident with this project!",
+        "I feel so happy today!",
+        "This is a very sad day.",
+        "I'm so angry about this situation!",
+        "I'm scared of the dark.",
+        "This is disgusting!",
+        "I'm surprised by the news.",
+        "I'm feeling neutral about this.",
+        "I love this!",
+        "I hate this!"
+        ],
     "params": {
-        "top_k": 10
+        "top_k": 1
     }
 }
-
-# Response
-# {
-#   "result": [
-#     [
-#       {
-#         "label": "joy",
-#         "score": "0.9658117294311523"
-#       },
-#       {
-#         "label": "surprise",
-#         "score": "0.02311941795051098"
-#       },
-#       {
-#         "label": "neutral",
-#         "score": "0.006501524709165096"
-#       },
-#       {
-#         "label": "anger",
-#         "score": "0.0017172531224787235"
-#       },
-#       {
-#         "label": "sadness",
-#         "score": "0.0012625681702047586"
-#       },
-#       {
-#         "label": "fear",
-#         "score": "0.001110117882490158"
-#       },
-#       {
-#         "label": "disgust",
-#         "score": "0.0004773985710926354"
-#       }
-#     ]
-#   ]
-# }
-
-### @name feature-extraction
-POST {{apiUrl}}:5102/text-feature-extraction/run
-Content-Type: application/json
-
-{
-    "input_data": "This is a test sentence for feature extraction.",
-    "params": {
-        "return_tensors": false
-    }
-}
-
-### @name fill-mask
-POST {{apiUrl}}:5103/text-fill-mask/run
-Content-Type: application/json
-
-{
-    "input_data": "The capital of France is [MASK]."
-}
+###
 
 # Response
 # {
 #   "result": [
 #     {
-#       "score": 0.41678863763809204,
-#       "token": 3000,
-#       "token_str": "paris",
-#       "sequence": "the capital of france is paris."
+#       "label": "fear",
+#       "score": 0.9481773972511292
+#     },
+#     {
+#       "label": "joy",
+#       "score": 0.9896580576896667
+#     },
+#     {
+#       "label": "sadness",
+#       "score": 0.9808014035224915
+#     },
+#     {
+#       "label": "anger",
+#       "score": 0.9847220778465271
+#     },
+#     {
+#       "label": "fear",
+#       "score": 0.9930893778800964
+#     },
+#     {
+#       "label": "disgust",
+#       "score": 0.9879586696624756
+#     },
+#     {
+#       "label": "surprise",
+#       "score": 0.985418438911438
+#     },
+#     {
+#       "label": "joy",
+#       "score": 0.4236890375614166
+#     },
+#     {
+#       "label": "joy",
+#       "score": 0.9771687984466553
+#     },
+#     {
+#       "label": "anger",
+#       "score": 0.6189565062522888
 #     }
 #   ]
 # }
 
+# DONE:tested
 ### @name keyword-extraction
-POST {{apiUrl}}:5104/text-keyword-extraction/run
+POST {{caddyUrl}}:5000/text-keyword-extraction/run
 Content-Type: application/json
 
 {
-    "input_data": "Title: The Importance of Testing\r\rTesting plays a critical role in many aspects of life, from education and technology to medicine and product development. At its core, testing is a method of evaluating performance, reliability, or understanding. It helps ensure that systems, individuals, or products meet specific standards and function as intended.\r\rIn education, testing allows teachers to assess students’ knowledge and identify areas that need improvement. It provides feedback for both learners and educators, helping to guide instruction and learning strategies.\r\rIn technology, testing is essential for building reliable software and hardware. Before a product is released, it undergoes various stages of testing—such as unit testing, integration testing, and user acceptance testing—to catch bugs and improve performance.\r\rIn the medical field, testing is crucial for diagnosing diseases, monitoring patient health, and determining the effectiveness of treatments. Accurate testing can save lives and prevent the spread of illnesses.\r\rOverall, testing is not just about finding faults—it's about improvement, validation, and progress. Whether in classrooms, laboratories, or development teams, testing helps us move forward with confidence.",
+  "input_data": [
+    "Title: The Importance of Testing\r\rTesting plays a critical role in many aspects of life, from education and technology to medicine and product development. At its core, testing is a method of evaluating performance, reliability, or understanding. It helps ensure that systems, individuals, or products meet specific standards and function as intended.\r\rIn education, testing allows teachers to assess students’ knowledge and identify areas that need improvement. It provides feedback for both learners and educators, helping to guide instruction and learning strategies.\r\rIn technology, testing is essential for building reliable software and hardware. Before a product is released, it undergoes various stages of testing—such as unit testing, integration testing, and user acceptance testing—to catch bugs and improve performance.\r\rIn the medical field, testing is crucial for diagnosing diseases, monitoring patient health, and determining the effectiveness of treatments. Accurate testing can save lives and prevent the spread of illnesses.\r\rOverall, testing is not just about finding faults—it's about improvement, validation, and progress. Whether in classrooms, laboratories, or development teams, testing helps us move forward with confidence.",
+    "Title: The Benefits of Regular Exercise\r\rRegular exercise is essential for maintaining physical and mental health. Engaging in physical activity helps strengthen muscles, improve cardiovascular health, and enhance flexibility. It also plays a significant role in weight management and reducing the risk of chronic diseases such as diabetes, heart disease, and obesity.\r\rBeyond the physical benefits, exercise has a profound impact on mental well-being. It can reduce symptoms of depression and anxiety, boost mood, and improve cognitive function. Exercise stimulates the release of endorphins, which are natural mood lifters.\r\rIncorporating regular exercise into daily routines can lead to better sleep quality, increased energy levels, and improved overall quality of life. Whether it's walking, running, swimming, or participating in sports, finding an enjoyable form of exercise is key to long-term adherence.\r\rIn conclusion, regular exercise is a cornerstone of a healthy lifestyle. It not only enhances physical fitness but also contributes to emotional resilience and overall well-being.",
+    "Title: The Impact of Climate Change\r\rClimate change is one of the most pressing issues facing our planet today. It refers to long-term shifts in temperatures and weather patterns, primarily caused by human activities such as burning fossil fuels, deforestation, and industrial processes. The consequences of climate change are far-reaching and affect ecosystems, economies, and communities worldwide.\r\rRising global temperatures lead to more frequent and severe weather events, including hurricanes, droughts, and heatwaves. These events can devastate communities, disrupt food production, and strain water resources. Additionally, melting ice caps and glaciers contribute to rising sea levels, threatening coastal areas and low-lying regions.\r\rAddressing climate change requires a multifaceted approach that includes reducing greenhouse gas emissions, transitioning to renewable energy sources, and implementing sustainable practices across various sectors. International cooperation and policy initiatives are crucial for mitigating the impacts of climate change and ensuring a sustainable future for generations to come.",
+    "La façon dont nous communiquons a évolué de manière significative au fil des ans. Avec l'avènement des technologies numériques, les méthodes de communication traditionnelles ont été complétées par des plateformes en ligne, des médias sociaux et des applications de messagerie instantanée. Cette transformation a permis une connectivité mondiale sans précédent, facilitant la diffusion rapide d'informations et la collaboration à distance.\r\rCependant, cette évolution a également soulevé des préoccupations concernant la confidentialité, la sécurité des données et l'impact sur les interactions sociales. Il est essentiel de trouver un équilibre entre l'utilisation efficace de ces outils numériques et la préservation des relations humaines authentiques.\r\rEn fin de compte, la communication continue d'être un élément fondamental de la société, et il est crucial d'adapter nos compétences et nos pratiques pour naviguer dans ce paysage en constante évolution.",
+    "La biodiversité est la variété des formes de vie sur Terre, englobant les écosystèmes, les espèces et la diversité génétique. Elle joue un rôle crucial dans le maintien de l'équilibre écologique, la fourniture de services écosystémiques et le soutien à la vie humaine. La perte de biodiversité, souvent causée par des activités humaines telles que la déforestation, la pollution et le changement climatique, représente une menace sérieuse pour la santé de la planète et le bien-être des générations futures.\r\rLa conservation de la biodiversité nécessite    des efforts concertés à l'échelle mondiale, y compris la protection des habitats naturels, la promotion de pratiques agricoles durables et la sensibilisation du public à l'importance de la diversité biologique. En préservant la biodiversité, nous contribuons à assurer un avenir durable pour toutes les formes de vie sur Terre."
+  ],
+  "params": {
+    "top_k": 10,
+    "lang": "auto"
+  }
 }
 
-# Response
+# params (all optional; also accepted at the top level, params wins):
+#   top_k: number of keywords per text, >= 1 (default 5; null = default)
+#   lang:  "auto" (default) detects the language of each text with fastText to pick
+#          YAKE stopwords, so mixed-language batches work; or an ISO 639-1 code
+#          (e.g. "fr", "fr_FR") to force one language for all texts. A code without
+#          a YAKE stopword list (e.g. "ko", "xx") falls back to "auto".
+# Invalid top_k (0, negative) -> 422.
+
+# Response (one list per input text, best keyword first)
 # {
 #   "result": [
-#     [
-#       "cedric",
-#       "englishman",
-#       "mamma",
-#       "blue eyes",
-#       "long mustache"
-#     ]
+#     ["Testing", "critical role", "Importance", "Testing plays", "Title"],
+#     ["Regular Exercise", "Exercise", "Regular", "maintaining physical", "physical"],
+#     ["Climate Change", "planet today", "pressing issues", "issues facing", "Climate"],
+#     ["manière significative", "ans", "messagerie instantanée", "communiquons", "évolué"],
+#     ["diversité génétique", "vie humaine", "vie", "biodiversité", "Terre"]
 #   ]
 # }
 
+# DONE:tested
 ### @name language-detection
-POST {{apiUrl}}:5105/text-language-detection/run
+POST {{caddyUrl}}:5000/text-language-detection/run
 Content-Type: application/json
 
 {
-    "input_data": "Amor, ch'a nullo amato amar perdona."
+    "input_data": [
+        "Amor, ch'a nullo amato amar perdona.",
+        "Le gouvernement français a annoncé de nouvelles mesures économiques.",
+        "El gobierno español ha implementado nuevas políticas de salud.",
+        "Die deutsche Regierung hat neue Umweltgesetze verabschiedet.",
+        "Il governo italiano ha introdotto nuove norme fiscali.",
+        "O governo português lançou um novo programa de educação."
+        ]
 }
 
 # Response
@@ -121,34 +138,18 @@ Content-Type: application/json
 #   ]
 # }
 
-### @name paraphrase-detection
-POST {{apiUrl}}:5106/text-paraphrase-detection/run
-Content-Type: application/json
-
-{
-    "input_data": {
-        "source_sentence": "The quick brown fox jumps over the lazy dog",
-        "target_sentence": "A fast brown fox leaps over a sleepy dog"
-    }
-}
-
-# Response
-# {
-#   "result": {
-#     "source_sentence": "The quick brown fox jumps over the lazy dog",
-#     "target_sentence": "A fast brown fox leaps over a sleepy dog",
-#     "similarity_score": 0.8476852774620056
-#   }
-# }
-
+# BUG: do not take an array of contexts, server error 500
 ### @name question-answering
-POST {{apiUrl}}:5107/text-question-answering/run
+POST {{caddyUrl}}:5000/text-question-answering/run
 Content-Type: application/json
 
 {
     "input_data": {
-        "question": "What is the capital of France?",
-        "context": "Paris is the capital of France. It is known for its beautiful architecture and rich history."
+        "question": "What is the capital of this country?",
+        "context": [
+            "Paris is the capital of France. It is known for its beautiful architecture and rich history.",
+            "Monaco is a small country located on the French Riviera, known for its luxurious casinos and beautiful coastline.","Berlin is the capital of Germany. It is known for its vibrant culture and historical landmarks. Munich is a city in Germany famous for its beer gardens and Oktoberfest celebrations."
+        ]
     }
 }
 
@@ -162,13 +163,18 @@ Content-Type: application/json
 #   }
 # }
 
-### @name sentence-similarity
-POST {{apiUrl}}:5108/text-sentence-similarity/run
+# BUG: do not take an array of questions, server error 500
+### @name similarity
+POST {{caddyUrl}}:5000/text-similarity/run
 Content-Type: application/json
 
 {
     "input_data": {
-        "source_sentence": "That is a happy person",
+        "source_sentence": [
+            "That is a happy person",
+            "That is a happy dog",
+            "Today is a sunny day"
+            ],
         "sentences": [
             "That is a happy dog",
             "That is a very happy person",
@@ -177,36 +183,46 @@ Content-Type: application/json
     }
 }
 
+# Cosine similarity (multilingual), best first. Paraphrase detection = one sentence
+# + a threshold; the plan `threshold` param is applied by the server (adds `match`).
+
 # Response
 # {
 #   "result": [
 #     {
 #       "sentence1": "That is a happy person",
 #       "sentence2": "That is a very happy person",
-#       "similarity": "0.942915141582489",
-#       "rank": "1"
+#       "similarity": 0.9552634358406067,
+#       "rank": 1
 #     },
 #     {
 #       "sentence1": "That is a happy person",
 #       "sentence2": "That is a happy dog",
-#       "similarity": "0.6945775151252747",
-#       "rank": "2"
+#       "similarity": 0.6384319067001343,
+#       "rank": 2
 #     },
 #     {
 #       "sentence1": "That is a happy person",
 #       "sentence2": "Today is a sunny day",
-#       "similarity": "0.2568761706352234",
-#       "rank": "3"
+#       "similarity": 0.3921627998352051,
+#       "rank": 3
 #     }
 #   ]
 # }
 
+# DONE:tested
 ### @name sentiment-analysis
-POST {{apiUrl}}:5109/text-sentiment-analysis/run
+POST {{caddyUrl}}:5000/text-sentiment-analysis/run
 Content-Type: application/json
 
 {
-    "input_data": "I love using this service!"
+    "input_data": [
+        "I love using this service!",
+        "This is the worst experience I've ever had.",
+        "The product is okay, but it could be better.",
+        "I'm not sure how I feel about this.",
+        "Absolutely fantastic! Highly recommend it."
+    ]
 }
 
 # Response
@@ -219,77 +235,56 @@ Content-Type: application/json
 #   ]
 # }
 
+# DONE:tested
 ### @name summarization
-POST {{apiUrl}}:5110/text-summarization/run
+POST {{caddyUrl}}:5000/text-summarization/run
 Content-Type: application/json
 
 {
-    "input_data": "Artificial intelligence is intelligence demonstrated by machines, as opposed to natural intelligence displayed by animals including humans. AI research has been defined as the field of study of intelligent agents, which refers to any system that perceives its environment and takes actions that maximize its chance of achieving its goals.",
+    "input_data": [
+        "Artificial intelligence is intelligence demonstrated by machines, as opposed to natural intelligence displayed by animals including humans. AI research has been defined as the field of study of intelligent agents, which refers to any system that perceives its environment and takes actions that maximize its chance of achieving its goals.",
+        "Machine learning is a subset of artificial intelligence that focuses on the development of algorithms and statistical models that enable computers to perform tasks without explicit instructions. It involves training models on large datasets to recognize patterns and make predictions or decisions based on new data. Machine learning has applications in various fields, including image and speech recognition, natural language processing, and recommendation systems.",
+        "Natural language processing (NLP) is a branch of artificial intelligence that focuses on the interaction between computers and humans through natural language. It involves the development of algorithms and models that enable machines to understand, interpret, and generate human language. NLP has applications in various areas, including machine translation, sentiment analysis, chatbots, and information retrieval."
+        ],
     "params": {
-        "max_length": 20,
+        "max_length": 50,
         "min_length": 10
     }
 }
 
-# Response
-# {
-#   "result": [
-#     {
-#       "summary_text": "Artificial intelligence is intelligence demonstrated by machines, as opposed to natural intelligence displayed by animals including humans. AI research has been defined as the field of study of intelligent agents, which refers to any system that perceives its environment and takes actions that maximize its chance of achieving its goals."
-#     }
-#   ]
-# }
-
-# ### @name text2text-generation
-# POST {{apiUrl}}:5111/text-text2text-generation/run
-# Content-Type: application/json
-
-# {
-#     "input_data": "from the context how many answers are ? context: 42 is the answer to life, the universe and everything",
-#     "params":{
-#         "role": "You are a helpful assistant."        
-#     }
-# }
+# params (optional, lengths in tokens; "max-length"/"min-length" also accepted):
+#   max_length: >= 1, capped to each text's own length (default: half the text, at most 142)
+#   min_length: >= 0, <= max_length (default: half of max_length, at most 56)
+# min_length > max_length -> 422. Generation stops at max_length, so a small value can cut mid-sentence.
 
 # Response
 # {
 #   "result": [
 #     {
-#       "generated_text": "the answer to life, the universe and everything"
+#       "summary_text": "Artificial intelligence is intelligence demonstrated by machines, as opposed to natural intelligence displayed by animals including"
+#     },
+#     {
+#       "summary_text": "Machine learning is a subset of artificial intelligence that focuses on the development of algorithms and statistical"
+#     },
+#     {
+#       "summary_text": "Natural language processing (NLP) is a branch of artificial intelligence that focuses on the"
 #     }
 #   ]
 # }
 
-### @name text-generation
-POST {{apiUrl}}:5000/text-text-generation/run
-Content-Type: application/json
-
-{
-    "input_data": "Once upon a time in a land far away,",
-    "params": {
-        "max_length": 50,
-        "do_sample": true,
-        "temperature": 0.9
-    }
-}
-
-# Response
-# {
-#   "result": [
-#     [
-#       {
-#         "generated_text": "Once upon a time in a land far away, there were many people who lived as a living legend.\n\nThe story of a small village in the north of England, named \"Humberland,\" began more than a century ago. The story was told by a poor peasant, who could no longer afford a house, and who had only a few possessions. He was so poor that he was unable to afford his own food, the only source of food for his family. He was forced to work as a labourer, and could not earn enough to feed his family.\n\nIn 1735, the king of England, Thomas I, granted the local lord, the Earl of York, permission to build a castle on the edge of the English Channel, at what was then known as St. John's. It was called St. John's, and it was built by the very same people who had built St. John's. The castle built by the local lord was called St. John's Castle, and the castle was called St. John's Castle.\n\nThe king granted the castle to two local lords, the Earl of Warwick, who were both local lords of the town of St. John's. Warwick was the lord of the castle, and the Earl of St. John's was the lord of"
-#       }
-#     ]
-#   ]
-# }
-
+# TODO: test with a long text, check if it is truncated to max_length (142) and if min_length is respected (56)
 ### @name ner
-POST {{apiUrl}}:5113/text-ner/run
+POST {{caddyUrl}}:5000/text-ner/run
 Content-Type: application/json
 
 {
-    "input_data": "My name is John and I work at Google in New York.",
+    "input_data": [
+        "My name is John and I work at Google in New York.",
+        "Alice is a software engineer at Microsoft, based in Seattle.",
+        "Bob is a data scientist at Amazon, located in San Francisco.",
+        "Charlie is a product manager at Facebook, working in Menlo Park.",
+        "David is a UX designer at Apple, based in Cupertino."
+    ],
     "params": {
         "grouped": true
     }
@@ -324,12 +319,19 @@ Content-Type: application/json
 #   ]
 # }
 
+# DONE:tested
 ### @name toxicity-detection
-POST {{apiUrl}}:5114/text-toxicity-detection/run
+POST {{caddyUrl}}:5000/text-toxicity-detection/run
 Content-Type: application/json
 
 {
-    "input_data": "you bastard, i hate you so much!are you fucked up! i will kill you",
+    "input_data": [
+        "you bastard, i hate you so much!are you fucked up! i will kill you",
+        "you are a very nice person, i love you so much! you are the best",
+        "fuck you, you are a piece of shit! i will destroy you",
+        "you think you are so smart, but you are actually very stupid and dumb",
+        "muslim people are so lazy and stupid."
+    ],
     "params": {
         "top_k": null
     }
@@ -368,14 +370,17 @@ Content-Type: application/json
 # }
 
 ### @name translation
-POST {{apiUrl}}:5115/text-translation/run
+POST {{caddyUrl}}:5000/text-translation/run
 Content-Type: application/json
 
 {
-    "input_data": "Hello, how are you?",
+    "input_data": [
+        "Hello, how are you?",
+        "I am fine, thank you!"
+    ],
     "params": {
-        "src_lang": "en_XX",
-        "tgt_lang": "ar_AR"
+        "src_lang": "eng_Latn",
+        "tgt_lang": "arb_Arab"
     }
 }
 
@@ -383,35 +388,139 @@ Content-Type: application/json
 # {
 #   "result": [
 #     {
-#       "translation_text": "مرحباً، كيف حالك؟"
+#       "translation_text": "مرحباً، كيف حالك؟",
+#       "src_lang": "eng_Latn",
+#       "tgt_lang": "arb_Arab"
+#     },
+#     {
+#       "translation_text": "أنا بخير، شكراً!",
+#       "src_lang": "eng_Latn",
+#       "tgt_lang": "arb_Arab"
 #     }
 #   ]
 # }
 
-### @name zero-shot-classification
-POST {{apiUrl}}:5116/text-zero-shot-classification/run
+### @name zero-shot-classification-xx
+POST {{caddyUrl}}:5000/text-zero-shot-classification-xx/run
 Content-Type: application/json
 
 {
-    "input_data": "I have a problem with my order",
+    "input_data": [
+        "Le gouvernement français a annoncé de nouvelles mesures économiques.",
+        "El gobierno español ha implementado nuevas políticas de salud.",
+        "Die deutsche Regierung hat neue Umweltgesetze verabschiedet.",
+        "Il governo italiano ha introdotto nuove norme fiscali.",
+        "O governo português lançou um novo programa de educação."
+        ],
     "params": {
-        "candidate_labels": ["refund", "technical support", "billing"]
+        "candidate_labels": ["economy", "politics", "sports", "technology"],
+        "classification-type": "single-label"
     }
 }
 
-# Response
+# Response (example values; GLiClass classifies cross-lingually: French text, English labels)
 # {
-#   "result": {
-#     "sequence": "I have a problem with my order",
-#     "labels": [
-#       "billing",
-#       "refund",
-#       "technical support"
-#     ],
-#     "scores": [
-#       0.4180431663990021,
-#       0.3394615352153778,
-#       0.24249528348445892
-#     ]
-#   }
+#   "result": [
+#     {
+#       "sequence": "Le gouvernement français a annoncé de nouvelles mesures économiques.",
+#       "labels": [
+#         "politics",
+#         "economy",
+#         "sports",
+#         "technology"
+#       ],
+#       "scores": [
+#         0.7124826908111572,
+#         0.24118992686271667,
+#         0.028310650050640106,
+#         0.01801673322916031
+#       ]
+#     }
+#   ]
 # }
+
+# Optional multi-label mode: pass "classification-type": "multi-label" (scores are
+# independent sigmoid probabilities, filtered by "threshold", default 0.5) and/or a
+# "prompt" task description, e.g. "Classify the topic of this text:".
+
+### @name zero-shot-classification-en
+POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run
+Content-Type: application/json
+
+{
+    "input_data": [
+        "The government has announced new economic measures to support small businesses.",
+        "The new technology will revolutionize the way we communicate.",
+        "The football team won the championship after a thrilling match.",
+        "The political debate focused on healthcare and education policies.",
+        "The economy is showing signs of recovery after the recent downturn."
+        ],
+    "params": {
+        "candidate_labels": ["economy", "politics", "sports", "technology", "education", "healthcare"],
+        "classification-type": "single-label"
+    }
+}
+
+# Response (example values; GLiClass classifies cross-lingually: French text, English labels)
+# {
+#   "result": [
+#     {
+#       "sequence": "Le gouvernement français a annoncé de nouvelles mesures économiques.",
+#       "labels": [
+#         "politics",
+#         "economy",
+#         "sports",
+#         "technology"
+#       ],
+#       "scores": [
+#         0.7124826908111572,
+#         0.24118992686271667,
+#         0.028310650050640106,
+#         0.01801673322916031
+#       ]
+#     }
+#   ]
+# }
+
+# Optional multi-label mode: pass "classification-type": "multi-label" (scores are
+# independent sigmoid probabilities, filtered by "threshold", default 0.5) and/or a
+# "prompt" task description, e.g. "Classify the topic of this text:".
+
+
+
+### @name emotion-detection-test
+POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run
+Content-Type: application/json
+
+{
+  "input_data": [
+    "I feel wonderful, everything is going perfectly!",
+    "I miss my family so much.",
+    "I hate you, you are the worst!",
+    "I am terrified something bad will happen.",
+    "This food tastes absolutely disgusting!",
+    "Wow, I never expected this to happen!",
+    "I am not confident with this project!",
+    "I don't understand what you are trying to explain.",
+    "I have been trying for hours and nothing works!",
+    "I completely trust your judgment.",
+    "I cannot wait for my vacation next month!",
+    "The meeting starts at 10 AM."
+  ],
+  "params": {
+    "candidate_labels": [
+      "joy",
+      "sadness",
+      "anger",
+      "fear",
+      "disgust",
+      "surprise",
+      "anxiety",
+      "confusion",
+      "frustration",
+      "trust",
+      "anticipation",
+      "neutral"
+    ]
+  }
+}

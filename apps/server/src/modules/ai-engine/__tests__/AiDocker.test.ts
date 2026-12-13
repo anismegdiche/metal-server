@@ -1,8 +1,10 @@
+import { Readable } from "node:stream"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mockDockerInstance = vi.hoisted(() => ({
 	ping: vi.fn().mockResolvedValue(true),
 	listContainers: vi.fn().mockResolvedValue([]),
+	listImages: vi.fn().mockResolvedValue([]),
 	createContainer: vi.fn(),
 	getContainer: vi.fn(),
 	createNetwork: vi.fn().mockResolvedValue({}),
@@ -54,6 +56,64 @@ describe("AiDocker", () => {
 			expect(createNetworkSpy).toHaveBeenCalled()
 			expect(startCaddySpy).toHaveBeenCalled()
 			expect(startScalerSpy).toHaveBeenCalled()
+		})
+	})
+
+	describe("_convertStreamToLog", () => {
+		it("treats colored apt warnings as normal log lines", () => {
+			const line = JSON.stringify({
+				stream: "\u001b[91mdebconf: delaying package configuration, since apt-utils is not installed\n\u001b[0m",
+			})
+
+			const entries = AiDocker._convertStreamToLog(line)
+
+			expect(entries).toHaveLength(1)
+			expect(entries[0]?.isError).toBe(false)
+			expect(entries[0]?.message).toContain("debconf")
+			expect(entries[0]?.message).not.toContain("\u001b")
+		})
+
+		it("flags docker error objects", () => {
+			const line = JSON.stringify({ errorDetail: { message: "build failed" }, error: "build failed" })
+
+			expect(AiDocker._convertStreamToLog(line)).toEqual([{ message: "build failed", isError: true }])
+		})
+
+		it("parses multiple newline-delimited messages", () => {
+			const payload = [JSON.stringify({ stream: "one" }), JSON.stringify({ stream: "two" })].join("\n")
+
+			expect(AiDocker._convertStreamToLog(payload)).toEqual([
+				{ message: "one", isError: false },
+				{ message: "two", isError: false },
+			])
+		})
+	})
+
+	describe("BuildServiceImage", () => {
+		const service = {
+			Name: "test",
+			ImageName: "test-image:1.0.0",
+			ImageContext: {},
+		} as any
+
+		it("resolves when the build stream only contains warnings", async () => {
+			mockDockerInstance.buildImage.mockResolvedValue(
+				Readable.from([
+					`${JSON.stringify({ stream: "Step 1/1\n" })}\n`,
+					`${JSON.stringify({ stream: "\u001b[91mdebconf: a warning\n\u001b[0m" })}\n`,
+					`${JSON.stringify({ stream: "Successfully built abc\n" })}\n`,
+				]),
+			)
+
+			await expect(AiDocker.BuildServiceImage(service)).resolves.toBeUndefined()
+		})
+
+		it("rejects when the build stream reports an error", async () => {
+			mockDockerInstance.buildImage.mockResolvedValue(
+				Readable.from([`${JSON.stringify({ error: "failed to solve", errorDetail: { message: "failed to solve" } })}\n`]),
+			)
+
+			await expect(AiDocker.BuildServiceImage(service)).rejects.toThrow("failed to solve")
 		})
 	})
 })

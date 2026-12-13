@@ -25,7 +25,7 @@ export class ConfigManager {
 	static _configFilePath: string | undefined = undefined
 	static get ConfigFilePath(): string {
 		if (!ConfigManager._configFilePath) {
-			ConfigManager._configFilePath = StringUtils.FsPath(ServerCore.WorkspacePath, CONFIG_PATH)
+			ConfigManager._configFilePath = StringUtils.FsPath(ServerCore.GetWorkspacePath(), CONFIG_PATH)
 		}
 		return ConfigManager._configFilePath
 	}

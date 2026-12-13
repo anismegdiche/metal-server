@@ -3,10 +3,9 @@
 //
 
 import { Logger } from "@metal/logger"
-import { merge } from "lodash-es"
+import { isUndefined, merge, omitBy } from "lodash-es"
 //
 import { Assert } from "../../../utils/Assert"
-import { Utils } from "../../../utils/Utils"
 import { HttpErrorInternalServerError } from "../../errors/HttpErrors"
 import { AI_ENGINE } from "../@consts"
 import type { TAiArguments, TAiOutput } from "../@types"
@@ -17,10 +16,14 @@ import { AUDIO_TASK } from "../consts/AUDIO"
 import {
 	AudioAudioClassificationDockerService,
 	AudioAutomaticSpeechRecognitionDockerService,
+	AudioSpeakerDiarizationDockerService,
 } from "../docker-services/AudioDockerService"
 import type { T__ai_engines_ai_engine } from "../types/T__ai_engines_ai_engine"
 import type { TAiDockerService } from "../types/TAiDockerService"
-import type { U__plans_plan_run_ai_audio_Params } from "../types/U__plans_plan_run_ai_audio_Params"
+import type {
+	U__plans_plan_run_ai_audio_Params,
+	U__plans_plan_run_ai_audio_speaker_diarization_Params,
+} from "../types/U__plans_plan_run_ai_audio_Params"
 
 //
 export class Audio extends absAiEngine implements IAiEngine {
@@ -39,11 +42,13 @@ export class Audio extends absAiEngine implements IAiEngine {
 		this.AiDockerService = {
 			[`${AI_ENGINE.AUDIO}-${AUDIO_TASK.AUDIO_CLASSIFICATION}`]: AudioAudioClassificationDockerService,
 			[`${AI_ENGINE.AUDIO}-${AUDIO_TASK.AUTOMATIC_SPEECH_RECOGNITION}`]: AudioAutomaticSpeechRecognitionDockerService,
+			[`${AI_ENGINE.AUDIO}-${AUDIO_TASK.SPEAKER_DIARIZATION}`]: AudioSpeakerDiarizationDockerService,
 		}
 
 		this.RunTask = {
 			[AUDIO_TASK.AUDIO_CLASSIFICATION]: async (args: TAiArguments) => await this.AudioClassification(args),
 			[AUDIO_TASK.AUTOMATIC_SPEECH_RECOGNITION]: async (args: TAiArguments) => await this.AutomaticSpeechRecognition(args),
+			[AUDIO_TASK.SPEAKER_DIARIZATION]: async (args: TAiArguments) => await this.SpeakerDiarization(args),
 		}
 	}
 
@@ -61,19 +66,19 @@ export class Audio extends absAiEngine implements IAiEngine {
 
 	@Logger.LogFunction(true)
 	async Run(args: TAiArguments): Promise<TAiOutput> {
-		const _sleep = AiDocker.Config.sleep
-		const _timeout = AiDocker.Config.timeout
-
-		Assert.Var<number>(_sleep, "server.ai-engines.sleep is not defined")
-		Assert.Var<number>(_timeout, "server.ai-engines.timeout is not defined")
-
 		const _args: U__plans_plan_run_ai_audio_Params = merge(this.DEFAULT, args)
 		const { task } = _args
 
 		Assert.Condition(Object.values(AUDIO_TASK).includes(task as AUDIO_TASK), `Invalid audio task: ${task}`)
 
-		await Utils.Wait(async () => await this.IsHealthy(), _sleep, _timeout)
+		await this.WaitHealthy()
 		return this.RunTask[task]!(args)
+	}
+
+	override async RunBatch(argsList: TAiArguments[]): Promise<TAiOutput[]> {
+		const out: TAiOutput[] = []
+		for (const a of argsList) out.push(await this.Run(a))
+		return out
 	}
 
 	@Logger.LogFunction(true)
@@ -125,6 +130,33 @@ export class Audio extends absAiEngine implements IAiEngine {
 		return this._postData(data, params).then((response) => {
 			return {
 				text: response.data.result.text.trim(),
+			}
+		})
+	}
+
+	@Logger.LogFunction(true)
+	async SpeakerDiarization(args: TAiArguments): Promise<TAiOutput> {
+		const { data } = args
+		const { params } = args as U__plans_plan_run_ai_audio_speaker_diarization_Params
+
+		Assert.Var(data, "data is required")
+
+		const _params = omitBy(
+			{ speakers: params?.speakers, max_speakers: params?.["max-speakers"], language: params?.language },
+			isUndefined,
+		)
+
+		return this._postData(data, _params).then((response) => {
+			const { segments, speakers, language } = response.data.result
+			return {
+				diarization: {
+					segments: (segments ?? []).map((segment: { text?: string }) => ({
+						...segment,
+						text: (segment.text ?? "").trim(),
+					})),
+					speakers,
+					language,
+				},
 			}
 		})
 	}

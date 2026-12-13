@@ -66,6 +66,16 @@ plans:
             input: content
             output: text
 
+        - run:
+            ai: audio
+            task: speaker-diarization
+            params:
+              max-speakers: 4
+            input: content
+            output:
+              speakers: ${{ $result.diarization.speakers }}
+              transcript: ${{ $result.diarization.segments.map(s => '[' + s.speaker + '] ' + s.text).join(' | ') }}
+
         - omit: 
             fields:
               - content

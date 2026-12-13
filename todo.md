@@ -35,9 +35,9 @@ core > studio {f} {cm:2026-08-03} {h}
 (A) source > connections pools checking if a unique pool is open and not many {f} {cm:2026-08-04} {h}
 (A) user > warmup : default admin, env , studio api key to connect {start:2026-08-10T18:24:54}
 (A) users > crypt passwords
-(A) ai engines > multiple rows by request feature
+(A) ai engines > multiple rows by request feature {start:2026-12-03T09:52:02}
 (A) dashboard > AI engines
-(A) finish studio: plans {start:2026-08-18T08:55:50} {cm:2026-09-06} {duration:19d_01h30m}
+(A) finish studio: plans {start:2026-08-18T08:55:50} {cm:2026-09-06} {duration:19d_01h30m} {h}
 (A) limit offset in steps {start:2026-09-06T09:55:31} {cm:2026-09-06} {duration:<1m} {h}
 (A) designer > on error matching with steps
 (A) designer > on error expression icon
@@ -45,4 +45,5 @@ core > studio {f} {cm:2026-08-03} {h}
 (A) step > if, switch 
 (A) designer > logout, sub menu
 (A) designer/steps > create a step by ai
-(A) AI Tasks via MQ {start:2026-11-29T11:45:11}
+(A) AI Tasks Optimizations {start:2026-11-29T11:45:11}
+(A) refacto: turn some managers to workers

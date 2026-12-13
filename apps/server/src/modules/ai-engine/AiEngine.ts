@@ -17,7 +17,8 @@ import type { U__plans_plan_run_Params } from "../plan/types/U__plans_params"
 import { AI_ENGINE } from "./@consts"
 import { AiDocker } from "./AiDocker"
 import type { IAiEngine } from "./base/IAiEngine"
-import { BaseImageDockerService, BaseTextDockerService } from "./docker-services/BaseDockerService"
+import { BaseDockerServicesFor } from "./docker-services/BaseDockerService"
+import { ModelDockerServicesFor } from "./docker-services/ModelDockerService"
 import type { T__ai_engines_ai_engine } from "./types/T__ai_engines_ai_engine"
 
 //
@@ -35,6 +36,8 @@ const engineLoaders: Record<string, ProviderLoader> = {
 	[AI_ENGINE.TEXT]: () => import("./engine/Text").then((m) => m.Text),
 	[AI_ENGINE.IMAGE]: () => import("./engine/Image").then((m) => m.Image),
 	[AI_ENGINE.AUDIO]: () => import("./engine/Audio").then((m) => m.Audio),
+	[AI_ENGINE.DOCUMENT]: () => import("./engine/Document").then((m) => m.Document),
+	[AI_ENGINE.DATA]: () => import("./engine/Data").then((m) => m.Data),
 }
 
 //
@@ -54,7 +57,7 @@ export class AiEngine {
 
 	@Logger.LogFunction()
 	static BuildAiEnginesList(): TJson<T__ai_engines_ai_engine> {
-		if (!PlansManager.Config) {
+		if (!PlansManager.Config || Object.keys(PlansManager.Config).length === 0) {
 			return {}
 		}
 
@@ -144,11 +147,10 @@ export class AiEngine {
 		await AiDocker.Init()
 		AiEngine._aiEnginesConfig = AiEngine.BuildAiEnginesList()
 
-		if (Object.keys(AiEngine._aiEnginesConfig).some((key) => key.startsWith(AI_ENGINE.TEXT)))
-			await AiDocker.BuildServiceImage(BaseTextDockerService)
-
-		if (Object.keys(AiEngine._aiEnginesConfig).some((key) => key.startsWith(AI_ENGINE.IMAGE)))
-			await AiDocker.BuildServiceImage(BaseImageDockerService)
+		const aiTasks = Object.keys(AiEngine._aiEnginesConfig)
+		// base images first, then the model images (they build FROM a base), then the services (CreateAll)
+		for (const baseService of BaseDockerServicesFor(aiTasks)) await AiDocker.BuildServiceImage(baseService)
+		for (const modelService of ModelDockerServicesFor(aiTasks)) await AiDocker.BuildServiceImage(modelService)
 
 		await AiEngine.CreateAll()
 	}
@@ -179,11 +181,14 @@ export class AiEngine {
 						success: true,
 					}
 				} catch (error) {
-					return {
-						aiName,
-						success: false,
-						error: error instanceof Error ? error.message : String(error),
-					}
+					throw new HttpErrorInternalServerError(
+						`Failed to initialize AI engine '${aiName}': ${error instanceof Error ? error.message : String(error)}`,
+					)
+					// return {
+					// 	aiName,
+					// 	success: false,
+					// 	error: error instanceof Error ? error.message : String(error),
+					// }
 				} finally {
 					__LOCK__.Release()
 				}

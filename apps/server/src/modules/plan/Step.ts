@@ -10,6 +10,7 @@ import { JsonUtils } from "@metal/utils"
 import type { DataTable, TRow } from "../../types/DataTable"
 import { Assert } from "../../utils/Assert"
 import { Utils } from "../../utils/Utils"
+import { getAiPerfConfig } from "../ai-engine/aiPerfConfig"
 import { HttpErrorInternalServerError } from "../errors/HttpErrorBase"
 import type { TContext } from "../sandbox/types/TContext"
 import {
@@ -497,55 +498,59 @@ export class Step {
 
 		const strategy = onError?.strategy
 
-		return await $context.$plan?.data.RowsMap(async (row) => {
-			return fnRow(row, stepParams, $context)
-				.then((row) => {
-					PlanMetrics.Bus.dispatchEvent(
-						new CustomEvent<Partial<T_StepMetrics>>(PLAN_METRICS.STEP_INC, {
-							data: {
-								planName: $context.$plan?.name,
-								index: $context.$plan?.currentStep?.index,
-								attemptCount: attempt,
-								rows: {
-									passed: 1,
+		return await $context.$plan?.data.RowsMap(
+			async (row) => {
+				return fnRow(row, stepParams, $context)
+					.then((row) => {
+						PlanMetrics.Bus.dispatchEvent(
+							new CustomEvent<Partial<T_StepMetrics>>(PLAN_METRICS.STEP_INC, {
+								data: {
+									planName: $context.$plan?.name,
+									index: $context.$plan?.currentStep?.index,
+									attemptCount: attempt,
+									rows: {
+										passed: 1,
+									},
 								},
-							},
-						}),
-					)
-					return row
-				})
-				.catch((caughtError) => {
-					switch (strategy) {
-						case STEP_ON_ERROR_STRATEGY.SINK:
-							return Step._onErrorRowSink({
-								onError,
-								$context,
-								attempt,
-								row,
-								error: caughtError,
-							})
+							}),
+						)
+						return row
+					})
+					.catch((caughtError) => {
+						switch (strategy) {
+							case STEP_ON_ERROR_STRATEGY.SINK:
+								return Step._onErrorRowSink({
+									onError,
+									$context,
+									attempt,
+									row,
+									error: caughtError,
+								})
 
-						case STEP_ON_ERROR_STRATEGY.RETRY:
-							return Step._onErrorRowRetry({
-								fnRow,
-								stepParams,
-								onError,
-								$context,
-								attempt,
-								row,
-								error: caughtError,
-							})
+							case STEP_ON_ERROR_STRATEGY.RETRY:
+								return Step._onErrorRowRetry({
+									fnRow,
+									stepParams,
+									onError,
+									$context,
+									attempt,
+									row,
+									error: caughtError,
+								})
 
-						case STEP_ON_ERROR_STRATEGY.SKIP:
-						default:
-							return Step._onErrorRowSkip({
-								$context,
-								attempt,
-								row,
-							})
-					}
-				})
-		})
+							case STEP_ON_ERROR_STRATEGY.SKIP:
+							default:
+								return Step._onErrorRowSkip({
+									$context,
+									attempt,
+									row,
+								})
+						}
+					})
+			},
+			undefined,
+			{ concurrency: getAiPerfConfig()["max-inflight-per-instance"] },
+		)
 	}
 
 	static async _onErrorRowSkip({

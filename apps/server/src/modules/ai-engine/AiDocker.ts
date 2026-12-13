@@ -12,35 +12,52 @@ import { Mutex } from "../../utils/Mutex"
 import { ConfigManager } from "../core/ConfigManager"
 import type { U__server_ai_engines } from "../core/types/U__server"
 import { HttpErrorInternalServerError } from "../errors/HttpErrors"
+import { getAiPerfConfig } from "./aiPerfConfig"
 import { DOCKER } from "./consts/DOCKER"
 import { CaddyDockerService } from "./docker-services/CaddyDockerService"
 import type { TAiDockerService } from "./types/TAiDockerService"
+
+type T_BuildLogEntry = { message: string; isError: boolean }
+
+const ANSI_ESCAPE_REGEX = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g")
 
 //
 export class AiDocker {
 	static docker: Docker = new Docker()
 	static AutoScaleWorker: NodeJS.Timeout | undefined
 	static Instances: Map<string, TAiDockerService> = new Map()
+	static PendingBatchesByService: Map<string, number> = new Map()
+	private static PendingScaleChecks: Map<string, Promise<void>> = new Map()
 
 	static Config: U__server_ai_engines
 
-	static _convertStreamToLog(streamString: string): string[] {
+	static _convertStreamToLog(streamString: string): T_BuildLogEntry[] {
 		if (!streamString) return []
 
-		const _streamString = streamString
-			.split("\r\n")
-			.map((item: string) => item.replaceAll(/(\\r|\\n)/g, ""))
-			.map((item) => {
-				try {
-					const parsed = JsonUtils.TryParse(item, { stream: "" }, true)
-					return parsed && typeof parsed.stream === "string" ? parsed.stream : ""
-				} catch {
-					return ""
-				}
-			})
-			.filter((item) => item && typeof item === "string" && item.trim().length > 0)
+		return streamString
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.filter((line) => line.length > 0)
+			.flatMap((line): T_BuildLogEntry[] => {
+				const parsed = JsonUtils.TryParse<Record<string, unknown> | undefined>(line, undefined, true)
+				if (!parsed || typeof parsed !== "object") return []
 
-		return _streamString
+				// Docker reports real build failures in the `error` (and `errorDetail.message`) fields.
+				const errorDetail = parsed.errorDetail as { message?: unknown } | undefined
+				if (typeof parsed.error === "string" && parsed.error) {
+					return [{ message: parsed.error, isError: true }]
+				}
+				if (typeof errorDetail?.message === "string" && errorDetail.message) {
+					return [{ message: errorDetail.message, isError: true }]
+				}
+
+				if (typeof parsed.stream !== "string") return []
+
+				// ANSI colors (e.g. apt's red "debconf: delaying package configuration" warning)
+				// are not errors, so strip them and keep the message.
+				const message = parsed.stream.replaceAll(ANSI_ESCAPE_REGEX, "")
+				return message.trim().length > 0 ? [{ message, isError: false }] : []
+			})
 	}
 
 	@Logger.LogFunction()
@@ -247,38 +264,22 @@ export class AiDocker {
 			})
 
 		if (existingImages.length > 0) {
-			Logger.Info(`${Logger.Out} 📦 Image ${service.ImageName} already exists. Skipping build.`)
+			Logger.Info(
+				`${Logger.Out} 📦 Service '${service.Name}' image '${service.ImageName}' already exists. Skipping build.`,
+			)
 			return
 		}
 
-		const stream = await AiDocker.docker.buildImage(service.ImageContext as Docker.ImageBuildContext, {
-			t: service.ImageName,
-		})
+		Logger.Info(`${Logger.In} 🔨 Building service '${service.Name}' image '${service.ImageName}'...`)
+
+		const buildOptions: Docker.ImageBuildOptions = { t: service.ImageName }
+		if (service.Dockerfile) buildOptions.dockerfile = service.Dockerfile
+
+		const stream = await AiDocker.docker.buildImage(service.ImageContext as Docker.ImageBuildContext, buildOptions)
 
 		return new Promise<void>((resolve, reject) => {
 			let _streamData = ""
-
-			const onData = (data: Buffer) => {
-				const __data = data.toString()
-				_streamData += __data
-
-				const parts = _streamData.split("}")
-
-				// Last part may be incomplete, keep it in buffer
-				_streamData = parts.pop() || ""
-
-				for (const part of parts) {
-					const complete = `${part}}`
-					try {
-						const ___aLog = AiDocker._convertStreamToLog(complete)
-						___aLog.forEach((item: string) => {
-							Logger.Debug(`${Logger.Out} 🔨 Building '${service.ImageName}' image... ${item}`)
-						})
-					} catch {
-						Logger.Warn(`${Logger.Out} ⚠️ Failed to parse log part: ${complete}`)
-					}
-				}
-			}
+			let _settled = false
 
 			const cleanup = () => {
 				stream.removeListener("data", onData)
@@ -286,22 +287,57 @@ export class AiDocker {
 				stream.removeListener("error", onError)
 			}
 
-			const onEnd = () => {
+			const fail = (error: HttpErrorInternalServerError) => {
+				if (_settled) return
+				_settled = true
 				cleanup()
-				if (_streamData.length > 0) {
-					const ___aLog = AiDocker._convertStreamToLog(_streamData)
-					___aLog.forEach((item: string) => {
-						Logger.Debug(`${Logger.Out} 🔨 Building '${service.ImageName}' image: ${item}`)
-					})
-					_streamData = ""
+				Logger.Error(`${Logger.Out} 🔨 ❌ Error building '${service.ImageName}' image: ${error.message}`)
+				if ("destroy" in stream && typeof stream.destroy === "function") stream.destroy()
+				reject(error)
+			}
+
+			const logEntries = (entries: T_BuildLogEntry[], image: string) => {
+				for (const entry of entries) {
+					if (entry.isError) {
+						fail(new HttpErrorInternalServerError(`❌ Error building image '${image}': ${entry.message}`))
+						return
+					}
+					Logger.Debug(`${Logger.Out} 🔨 Building '${image}' image... ${entry.message.trim()}`)
 				}
-				Logger.Info(`${Logger.Out} 🔨 Built '${service.ImageName}' image`)
+			}
+
+			const onData = (data: Buffer) => {
+				if (_settled) return
+
+				_streamData += data.toString()
+				const lines = _streamData.split("\n")
+
+				// Last part may be incomplete, keep it in buffer
+				_streamData = lines.pop() || ""
+
+				for (const line of lines) logEntries(AiDocker._convertStreamToLog(line), service.ImageName)
+			}
+
+			const onEnd = () => {
+				if (_settled) return
+
+				if (_streamData.length > 0) {
+					logEntries(AiDocker._convertStreamToLog(_streamData), service.ImageName)
+					_streamData = ""
+					if (_settled) return
+				}
+
+				_settled = true
+				cleanup()
+				Logger.Info(`${Logger.Out} ✔️  Building '${service.ImageName}' image finished successfully`)
 				resolve()
 			}
 
 			const onError = (err: Error) => {
+				if (_settled) return
+				_settled = true
 				cleanup()
-				Logger.Error(`${Logger.Out} 🔨 ❌ Error building '${service.ImageName}' image: ${err}`)
+				Logger.Error(`${Logger.Out} ❌ Error building '${service.ImageName}' image: ${err}`)
 				reject(err)
 			}
 
@@ -320,6 +356,7 @@ export class AiDocker {
 		const _scaleInterval = AiDocker.Config["scale-interval"]
 		const _scaleDownGracePeriod = AiDocker.Config["scale-down-grace-period"]
 		const _cors = AiDocker.Config.cors
+		const _perf = getAiPerfConfig()
 
 		Assert.Var<number>(_cpu, "server.ai-engines.cpu is not defined")
 		Assert.Var<number>(_memory, "server.ai-engines.memory is not defined")
@@ -342,6 +379,9 @@ export class AiDocker {
 			Env: [
 				"MAX_HISTORY=3",
 				`MAX_LOAD=${_cpuScaleUp}`,
+				`BATCH_SIZE=${_perf["batch-size"]}`,
+				`MAX_QUEUE=${Math.max(1, _perf["max-inflight-per-instance"] * 2)}`,
+				"TORCH_THREADS=1",
 				`ALLOWED_ORIGINS=${_cors?.["allowed-origins"]}`,
 				`ALLOWED_METHODS=${_cors?.["allowed-methods"]}`,
 				`ALLOWED_HEADERS=${_cors?.["allowed-headers"]}`,
@@ -369,13 +409,13 @@ export class AiDocker {
 				// [`caddy.${serviceIndex}_route.1_reverse_proxy.health_interval`]: `10s`,
 				// [`caddy.${serviceIndex}_route.1_reverse_proxy.health_timeout`]: `5s`,
 
-				// Passive health checks
+				// Passive health checks (Phase 6)
 				[`caddy.${serviceIndex}_route.1_reverse_proxy.unhealthy_status`]: `429`,
-				[`caddy.${serviceIndex}_route.1_reverse_proxy.max_fails`]: `1`,
-				[`caddy.${serviceIndex}_route.1_reverse_proxy.fail_duration`]: `10s`,
+				[`caddy.${serviceIndex}_route.1_reverse_proxy.max_fails`]: `3`,
+				[`caddy.${serviceIndex}_route.1_reverse_proxy.fail_duration`]: `2s`,
 
 				// Load balancing configuration
-				[`caddy.${serviceIndex}_route.1_reverse_proxy.lb_policy`]: `round_robin`,
+				[`caddy.${serviceIndex}_route.1_reverse_proxy.lb_policy`]: `least_conn`,
 				[`caddy.${serviceIndex}_route.1_reverse_proxy.lb_retries`]: `3`,
 				[`caddy.${serviceIndex}_route.1_reverse_proxy.lb_try_duration`]: `5s`,
 				[`caddy.${serviceIndex}_route.1_reverse_proxy.lb_try_interval`]: `250ms`,
@@ -514,6 +554,40 @@ export class AiDocker {
 			})
 	}
 
+	/** Tracks queued batch requests so the scaler can react before HTTP requests arrive. */
+	static AddPendingBatches(serviceName: string, delta: number): void {
+		const next = Math.max(0, (AiDocker.PendingBatchesByService.get(serviceName) ?? 0) + delta)
+		AiDocker.PendingBatchesByService.set(serviceName, next)
+	}
+
+	/** Request-driven scale-up signal, deduplicated per service. */
+	static async ScaleForPending(serviceName: string): Promise<void> {
+		const existing = AiDocker.PendingScaleChecks.get(serviceName)
+		if (existing) return existing
+
+		const check = (async () => {
+			const service = AiDocker.Instances.get(serviceName)
+			if (!service || !AiDocker.Config) return
+
+			const containers = await AiDocker.ListActiveContainers(service)
+			if (containers.length === 0) return
+
+			const maxInstances = AiDocker.Config["max-instance"] ?? 5
+			const inflightCap = containers.length * getAiPerfConfig()["max-inflight-per-instance"]
+			const pending = AiDocker.PendingBatchesByService.get(serviceName) ?? 0
+			if (pending <= inflightCap || containers.length >= maxInstances) return
+
+			const extra = Math.min(2, maxInstances - containers.length)
+			await AiDocker.ScaleUp(service, extra)
+			service.IdleSince = undefined
+		})().finally(() => {
+			AiDocker.PendingScaleChecks.delete(serviceName)
+		})
+
+		AiDocker.PendingScaleChecks.set(serviceName, check)
+		return check
+	}
+
 	@Logger.LogFunction()
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: autoScale monitors and adjusts the active docker instance counts based on average CPU usage
 	static async AutoScale() {
@@ -542,8 +616,14 @@ export class AiDocker {
 				`${Logger.In} AutoScale: '${service.InstanceName ?? service.Name}', Containers: ${containers.length}, Avg CPU: ${avgCpu.toFixed(0)}%`,
 			)
 
-			if (avgCpu > _cpuScaleUp && containers.length < _maxInstances) {
-				await AiDocker.ScaleUp(service)
+			const svcName = service.InstanceName ?? service.Name
+			const pending = AiDocker.PendingBatchesByService.get(svcName) ?? 0
+			const inflightCap = containers.length * getAiPerfConfig()["max-inflight-per-instance"]
+			const wantsScaleByLoad = pending > inflightCap
+
+			if ((avgCpu > _cpuScaleUp || wantsScaleByLoad) && containers.length < _maxInstances) {
+				const extra = wantsScaleByLoad && avgCpu <= _cpuScaleUp ? 2 : 1
+				await AiDocker.ScaleUp(service, extra)
 				service.IdleSince = undefined
 			} else if (avgCpu < _cpuScaleDown && containers.length > _minInstances) {
 				if (!service.IdleSince) {
@@ -566,20 +646,19 @@ export class AiDocker {
 	}
 
 	@Logger.LogFunction()
-	static async ScaleUp(service: TAiDockerService) {
+	static async ScaleUp(service: TAiDockerService, count = 1) {
 		const _maxInstances = AiDocker.Config["max-instance"]
 
 		Assert.Var<number>(_maxInstances, "server.ai-engines.max-instance is not defined")
 
 		const containers = await AiDocker.ListActiveContainers(service)
-		const nbrContainers = containers?.length ?? Number.MAX_SAFE_INTEGER
-		if (nbrContainers >= _maxInstances) {
-			Logger.Info(`Max '${service.InstanceName ?? service.Name}' containers reached: ${_maxInstances}`)
-			return
+		const nbrContainers = containers?.length ?? 0
+		const toCreate = Math.min(count, _maxInstances - nbrContainers)
+		for (let i = 0; i < toCreate; i++) {
+			if (nbrContainers + i >= _maxInstances) break
+			Logger.Info(`Scaling up '${service.InstanceName ?? service.Name}' service...`)
+			await AiDocker.CreateServiceContainer(service)
 		}
-
-		Logger.Info(`Scaling up '${service.InstanceName ?? service.Name}' service...`)
-		await AiDocker.CreateServiceContainer(service)
 	}
 
 	@Logger.LogFunction()

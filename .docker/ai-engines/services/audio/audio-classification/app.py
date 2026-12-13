@@ -9,6 +9,8 @@ from fastapi.responses import PlainTextResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Dict, Any, List, Optional, Union
+import asyncio
+from contextlib import asynccontextmanager
 import logging
 import os
 import psutil
@@ -30,6 +32,8 @@ process = psutil.Process()
 process.cpu_percent(interval=None)
 
 # Configure logging
+import worker_common
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -39,10 +43,23 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # FastAPI app and CORS
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_common.apply_torch_threads()
+    try:
+        await asyncio.to_thread(load_pipeline)
+    except Exception:
+        logger.exception("Failed to load service")
+    else:
+        app.state.ready = True
+    yield
+
 app = FastAPI(
     title="HuggingFace Audio Classification Service",
     description="API for HuggingFace audio classification",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 # CORS configuration - restrict origins for better security
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
@@ -68,7 +85,7 @@ router = APIRouter(prefix="/audio-audio-classification")
 PIPELINE_CACHE: Dict[str, Any] = {}
 
 # Default model configuration
-DEFAULT_MODEL = "superb/hubert-large-superb-er"
+DEFAULT_MODEL = "superb/wav2vec2-base-superb-er"
 
 class AudioTaskRequest(BaseModel):
     """Request model for audio classification."""
@@ -126,7 +143,8 @@ def load_pipeline(model_name: Optional[str] = None) -> Any:
 
 @router.get("/health", response_class=PlainTextResponse)
 async def health() -> str:
-    """Health check endpoint."""
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
     return "healthy"
 
 class AudioRequest(BaseModel):
@@ -148,24 +166,12 @@ async def run_audio_classification(
         request: The request containing base64 audio data and parameters
         model: Optional model name to override the default
     """
-    # Update CPU history with a new snapshot (per-process usage)
-    current_cpu = process.cpu_percent(interval=None)
-    CPU_HISTORY.append(current_cpu)
-    if len(CPU_HISTORY) > MAX_HISTORY:
-        CPU_HISTORY.pop(0)
-    
-    # Calculate average
-    avg_cpu = sum(CPU_HISTORY) / len(CPU_HISTORY)
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
 
-    logger.info(f"ℹ️ Average CPU usage: {avg_cpu:.2f}%")
-    
-    if avg_cpu > MAX_LOAD:
-        logger.warning(f"⚠️ Average CPU usage too high: {avg_cpu:.2f}%")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Server is overloaded. Please try again later.",
-            headers={"Retry-After": "15"}
-        )
+    max_queue, _ = worker_common.get_gate_limits()
+    await worker_common.acquire_inference_slot(max_queue)
+    await worker_common._gate.acquire()
 
     try:
         import base64
@@ -211,6 +217,9 @@ async def run_audio_classification(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error processing audio classification: {str(e)}"
         )
+    finally:
+        worker_common._gate.release()
+        worker_common.release_waiting_slot()
 
 app.include_router(router)
 
@@ -227,6 +236,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     
     if args.load_pipe:
+        worker_common.apply_torch_threads()
         try:
             load_pipeline()
             print("Pipeline loaded successfully.")

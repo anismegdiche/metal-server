@@ -9,4 +9,5 @@ export enum AI_ENGINE {
 	IMAGE = "image",
 	AUDIO = "audio",
 	DOCUMENT = "document",
+	DATA = "data",
 }

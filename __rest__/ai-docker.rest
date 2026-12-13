@@ -43,28 +43,6 @@ Content-Type: application/json
 #   ]
 # }
 
-### @name text-generation
-POST {{textUrl}}/text-generation
-Content-Type: application/json
-
-{
-    "input_data": "Once upon a time in a land far away,",
-    "params": {
-        "max_length": 50,
-        "do_sample": true,
-        "temperature": 0.9
-    }
-}
-
-# Response
-# {
-#   "result": [
-#     {
-#       "generated_text": "Once upon a time in a land far away, the world is still a little overgrown and desolate. Its mountains range from the north to the east and west, but all its land is covered with vegetation. This is, however, how the earth"
-#     }
-#   ]
-# }
-
 ### @name question-answering
 POST {{textUrl}}/question-answering
 Content-Type: application/json
@@ -109,29 +87,6 @@ Content-Type: application/json
 #   ]
 # }
 
-### @name fill-mask
-POST {{textUrl}}/fill-mask
-Content-Type: application/json
-
-{
-    "input_data": "The capital of France is [MASK].",
-    "params": {
-        "top_k": 1
-    }
-}
-
-# Response
-# {
-#   "result": [
-#     {
-#       "score": 0.41678863763809204,
-#       "token": 3000,
-#       "token_str": "paris",
-#       "sequence": "the capital of france is paris."
-#     }
-#   ]
-# }
-
 ### @name translation
 POST {{textUrl}}/translation
 Content-Type: application/json
@@ -153,8 +108,8 @@ Content-Type: application/json
 #   ]
 # }
 
-### @name zero-shot-classification
-POST {{textUrl}}/zero-shot-classification
+### @name zero-shot-classification-xx
+POST {{textUrl}}/zero-shot-classification-xx
 Content-Type: application/json
 
 {
@@ -219,24 +174,6 @@ Content-Type: application/json
 #   ]
 # }
 
-# ### @name text2text-generation
-# POST {{textUrl}}/text2text-generation
-# Content-Type: application/json
-
-# {
-#     "input_data": "question: What is 42 ? context: 42 is the answer to life, the universe and everything",
-#     "model": "google/flan-t5-base"
-# }
-
-# Response
-# {
-#   "result": [
-#     {
-#       "generated_text": "the answer to life, the universe and everything"
-#     }
-#   ]
-# }
-
 ### 2. IMAGE PIPELINES
 
 ### @name image-classification
@@ -247,7 +184,7 @@ Content-Type: multipart/form-data; boundary=image
 Content-Disposition: form-data; name="file"; filename="{{car1}}"
 Content-Type: image/jpeg
 
-< ../data/pic/{{car1}}
+< ../../metal-tests/fs-storage/pic/{{car1}}
 --image--
 
 # Response
@@ -284,7 +221,7 @@ Content-Type: multipart/form-data; boundary=image
 Content-Disposition: form-data; name="file"; filename="{{photo1}}"
 Content-Type: image/jpeg
 
-< ../data/pic/{{photo1}}
+< ../../metal-tests/fs-storage/pic/{{photo1}}
 --image--
 
 # Response
@@ -484,7 +421,7 @@ Content-Type: multipart/form-data; boundary=audio
 Content-Disposition: form-data; name="file"; filename="{{audioFile}}"
 Content-Type: audio/wav
 
-< ../data/audio/{{audioFile}}
+< ../../metal-tests/fs-storage/audio/{{audioFile}}
 --audio--
 
 # Response
@@ -517,7 +454,7 @@ Content-Type: multipart/form-data; boundary=audio
 Content-Disposition: form-data; name="file"; filename="{{audioFile}}"
 Content-Type: audio/wav
 
-< ../data/audio/{{audioFile}}
+< ../../metal-tests/fs-storage/audio/{{audioFile}}
 --audio--
 
 # Response
@@ -535,7 +472,7 @@ Content-Type: audio/wav
 # Content-Disposition: form-data; name="file"; filename="{{audioFile}}"
 # Content-Type: audio/wav
 
-# < ../data/audio/{{audioFile}}
+# < ../../metal-tests/fs-storage/audio/{{audioFile}}
 # --audio--
 
 ### 6. VIDEO PIPELINES
@@ -548,7 +485,7 @@ Content-Type: multipart/form-data; boundary=video
 Content-Disposition: form-data; name="file"; filename="{{videoFile}}"
 Content-Type: video/mp4
 
-< ../data/vid/{{videoFile}}
+< ../../metal-tests/fs-storage/vid/{{videoFile}}
 --video--
 
 ### 5. MULTIMODAL PIPELINES
@@ -561,7 +498,7 @@ Content-Type: multipart/form-data; boundary=multimodal
 Content-Disposition: form-data; name="file"; filename="{{car1}}"
 Content-Type: image/jpeg
 
-< ../data/pic/{{car1}}
+< ../../metal-tests/fs-storage/pic/{{car1}}
 --multimodal--
 
 # Response
@@ -581,7 +518,7 @@ Content-Type: multipart/form-data; boundary=multimodal
 Content-Disposition: form-data; name="file"; filename="{{photo1}}"
 Content-Type: image/jpeg
 
-< ../data/pic/{{photo1}}
+< ../../metal-tests/fs-storage/pic/{{photo1}}
 --multimodal--
 
 # Response
@@ -629,7 +566,7 @@ Content-Type: multipart/form-data; boundary=multimodal
 Content-Disposition: form-data; name="file"; filename="{{photo1}}"
 Content-Type: image/jpeg
 
-< ../data/pic/{{photo1}}
+< ../../metal-tests/fs-storage/pic/{{photo1}}
 --multimodal
 Content-Disposition: form-data; name="input_data"
 
@@ -652,17 +589,4 @@ Content-Type: application/json
         ]
     },
     "params": {}
-}
-
-### 6. FEATURE EXTRACTION
-
-### @name feature-extraction
-POST {{baseUrl}}/text/feature-extraction
-Content-Type: application/json
-
-{
-    "input_data": "This is a test sentence for feature extraction.",
-    "params": {
-        "return_tensors": false
-    }
 }

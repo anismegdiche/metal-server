@@ -1,0 +1,13 @@
+fastapi>=0.95.0,<1.0.0
+uvicorn>=0.21.0,<0.22.0
+python-multipart>=0.0.6
+psutil>=5.9.0
+
+# Docling (MIT) needs pydantic v2 (base-image already ships pydantic 2) and numpy 2.
+# torch/torchvision stay the CPU wheels from base-image (installed with the CPU extra index).
+# The rapidocr extra provides docling's onnxruntime OCR backend (DOCLING_OCR_BACKEND default).
+docling[rapidocr]>=2.150.0,<3.0.0
+torch>=2.2.0,<3.0.0
+transformers>=4.42.0,<5.0.0
+pydantic>=2.0.0,<3.0.0
+pillow>=10.0.0

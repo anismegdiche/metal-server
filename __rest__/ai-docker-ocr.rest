@@ -5,7 +5,7 @@
 POST {{apiUrl}}:5201/ocr-image-to-string?lang=eng
 Content-Type: application/octet-stream
 
-< ../data/pic/photo1.jpeg
+< ../../metal-tests/fs-storage/pic/photo1.jpeg
 
 # Response
 # {

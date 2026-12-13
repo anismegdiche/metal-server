@@ -1,7 +1,7 @@
 # Base image for Metal AI Engines
 # Contains common heavy dependencies to reduce overall storage usage
 
-FROM python:3.11-slim-bullseye
+FROM python:3.11-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app

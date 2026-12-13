@@ -185,6 +185,12 @@ Browse, configure, and virtualize Data Sources.
     image="/logo/ai-ocr.png" 
     link="/documentation/ai-engines#image-to-string"
     />
+  
+  <FeatureCard 
+    title="Handwriting to String" 
+    image="/logo/ai-ocr.png" 
+    link="/documentation/ai-engines#handwriting-to-string"
+    />
 </div>
 <h3 style="padding-bottom: 20px">Text</h3>
 <div class="feature-grid">
@@ -193,12 +199,6 @@ Browse, configure, and virtualize Data Sources.
     title="Emotion Detection" 
     image="/logo/ai-text.png" 
     link="/documentation/ai-engines#emotion-detection"
-    />
-  
-  <FeatureCard 
-    title="Fill Mask" 
-    image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#fill-mask"
     />
   
   <FeatureCard 
@@ -214,21 +214,15 @@ Browse, configure, and virtualize Data Sources.
     />
   
   <FeatureCard 
-    title="Paraphrase Detection" 
-    image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#paraphrase-detection"
-    />
-  
-  <FeatureCard 
     title="Question Answering" 
     image="/logo/ai-text.png" 
     link="/documentation/ai-engines#question-answering"
     />
   
   <FeatureCard 
-    title="Sentence Similarity" 
+    title="Similarity" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#sentence-similarity"
+    link="/documentation/ai-engines#similarity"
     />
   
   <FeatureCard 
@@ -241,12 +235,6 @@ Browse, configure, and virtualize Data Sources.
     title="Text Summary" 
     image="/logo/ai-text.png" 
     link="/documentation/ai-engines#summarization"
-    />
-  
-  <FeatureCard 
-    title="Text Generation" 
-    image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#text-generation"
     />
   
   <FeatureCard 
@@ -268,9 +256,57 @@ Browse, configure, and virtualize Data Sources.
     />
   
   <FeatureCard 
-    title="Zero Shot Classification" 
+    title="Zero Shot Classification (Multilang)" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#zero-shot-classification"
+    link="/documentation/ai-engines#zero-shot-classification-xx"
+    />
+  
+  <FeatureCard 
+    title="Zero Shot Classification (English)" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#zero-shot-classification-en"
+    />
+  
+  <FeatureCard 
+    title="PII Detection" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#pii-detection"
+    />
+  
+  <FeatureCard 
+    title="Entity Extraction" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#entity-extraction"
+    />
+  
+  <FeatureCard 
+    title="Structured Extraction" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#structured-extraction"
+    />
+  
+  <FeatureCard 
+    title="Embedding" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#embedding"
+    />
+  
+  <FeatureCard 
+    title="Few-Shot Classification" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#few-shot-classification"
+    />
+  
+  <FeatureCard 
+    title="Address Parsing" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#address-parsing"
+    />
+  
+  <FeatureCard 
+    title="Value Normalization" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#value-normalization"
     />
 </div>
 <h3 style="padding-bottom: 20px">Image</h3>
@@ -306,6 +342,24 @@ Browse, configure, and virtualize Data Sources.
     image="/logo/ai-image.png" 
     link="/documentation/ai-engines#visual-question-answering"
     />
+  
+  <FeatureCard 
+    title="Zero Shot Image Classification" 
+    image="/logo/ai-image.png" 
+    link="/documentation/ai-engines#zero-shot-classification"
+    />
+  
+  <FeatureCard 
+    title="Barcode Reading" 
+    image="/logo/ai-image.png" 
+    link="/documentation/ai-engines#barcode-reading"
+    />
+  
+  <FeatureCard 
+    title="Image Anonymization" 
+    image="/logo/ai-image.png" 
+    link="/documentation/ai-engines#anonymization"
+    />
 </div>
 <h3 style="padding-bottom: 20px">Audio</h3>
 <div class="feature-grid">
@@ -321,6 +375,50 @@ Browse, configure, and virtualize Data Sources.
     title="Speech to Text" 
     image="/logo/ai-audio.png" 
     link="/documentation/ai-engines#automatic-speech-recognition"
+    />
+  
+  <FeatureCard 
+    title="Speaker Diarization" 
+    image="/logo/ai-audio.png" 
+    link="/documentation/ai-engines#speaker-diarization"
+    />
+</div>
+<h3 style="padding-bottom: 20px">Document</h3>
+<div class="feature-grid">
+
+  <!-- Document Processing Tasks -->  
+  <FeatureCard 
+    title="Document Parsing" 
+    image="/logo/ai-ocr.png" 
+    link="/documentation/ai-engines#parsing"
+    />
+  
+  <FeatureCard 
+    title="Table Extraction" 
+    image="/logo/ai-ocr.png" 
+    link="/documentation/ai-engines#table-extraction"
+    />
+</div>
+<h3 style="padding-bottom: 20px">Data</h3>
+<div class="feature-grid">
+
+  <!-- Data Processing Tasks -->  
+  <FeatureCard 
+    title="Anomaly Detection" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#anomaly-detection"
+    />
+  
+  <FeatureCard 
+    title="Forecasting" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#forecasting"
+    />
+  
+  <FeatureCard 
+    title="Column Type Detection" 
+    image="/logo/ai-text.png" 
+    link="/documentation/ai-engines#column-type-detection"
     />
 </div>
 

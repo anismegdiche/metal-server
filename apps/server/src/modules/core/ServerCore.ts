@@ -24,6 +24,10 @@ export class ServerCore {
 	static readonly Memory = os.freemem()
 	static readonly Platform = process.platform
 
+	static GetWorkspacePath(): string {
+		return ServerCore.WorkspacePath
+	}
+
 	@Logger.LogFunction()
 	static RegisterServerMiddleware(): void {
 		ServerEndpoint.RegisterMiddleware(() => {
@@ -109,5 +113,11 @@ export class ServerCore {
 		// TODO: Add proper cleanup for other components
 
 		Logger.Info("Server shutdown completed")
+	}
+
+	static HaltWithError(error: unknown, code: number = 1): void {
+		const message = error instanceof Error ? error.message : String(error)
+		Logger.Error(`Server halted: ${message}`)
+		process.exit(code)
 	}
 }

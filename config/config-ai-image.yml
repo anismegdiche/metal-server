@@ -103,6 +103,42 @@ plans:
             input: content
             output:
 
+        - run:
+            ai: image
+            task: zero-shot-classification
+            params:
+              labels:
+                - invoice
+                - receipt
+                - photo of a person
+                - landscape
+            input: content
+            output:
+              _image_class: zeroshot
+
+        - run:
+            ai: image
+            task: barcode-reading
+            input: content
+            output:
+              _barcodes: ${{ $result.barcodes.map(b => b.text).join(',') }}
+
+        - run:
+            ai: image
+            task: anonymization
+            params:
+              method: blur
+            input: content
+            output:
+              _faces: ${{ $result.anonymization.faces.length }}
+
+        - run:
+            ai: ocr
+            task: handwriting-to-string
+            input: content
+            output:
+              _handwriting: ${{ $result.ocr.text }}
+
         - omit: 
             fields:
               - content

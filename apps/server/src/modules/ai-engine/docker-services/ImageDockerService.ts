@@ -5,15 +5,14 @@
 import { AiEngine } from "../AiEngine"
 import { DOCKER } from "../consts/DOCKER"
 import type { TAiDockerService } from "../types/TAiDockerService"
+import { AiEngineImageContext } from "./AiEngineImageContext"
 
 export const ImageImageClassificationDockerService: TAiDockerService = {
 	Name: "image-image-classification",
 	Port: 5000,
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-image-classification:1.0.0`,
-	ImageContext: {
-		context: `${process.cwd()}/.docker/ai-engines/services/image/image-classification`,
-		src: [".", "./requirements.txt"],
-	},
+	ImageContext: AiEngineImageContext(["image/image-classification", "worker_common.py"]),
+	Dockerfile: "image/image-classification/Dockerfile",
 	InternalUrl: "/image-image-classification",
 	get DockerVolume() {
 		return [`${AiEngine.modelsPath}/image:/data`]
@@ -24,10 +23,8 @@ export const ImageImageSegmentationDockerService: TAiDockerService = {
 	Name: "image-image-segmentation",
 	Port: 5000,
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-image-segmentation:1.0.0`,
-	ImageContext: {
-		context: `${process.cwd()}/.docker/ai-engines/services/image/image-segmentation`,
-		src: [".", "./requirements.txt"],
-	},
+	ImageContext: AiEngineImageContext(["image/image-segmentation", "worker_common.py"]),
+	Dockerfile: "image/image-segmentation/Dockerfile",
 	InternalUrl: "/image-image-segmentation",
 	get DockerVolume() {
 		return [`${AiEngine.modelsPath}/image:/data`]
@@ -38,10 +35,8 @@ export const ImageImageToTextDockerService: TAiDockerService = {
 	Name: "image-image-to-text",
 	Port: 5000,
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-image-to-text:1.0.0`,
-	ImageContext: {
-		context: `${process.cwd()}/.docker/ai-engines/services/image/image-to-text`,
-		src: [".", "./requirements.txt"],
-	},
+	ImageContext: AiEngineImageContext(["image/image-to-text", "worker_common.py"]),
+	Dockerfile: "image/image-to-text/Dockerfile",
 	InternalUrl: "/image-image-to-text",
 	get DockerVolume() {
 		return [`${AiEngine.modelsPath}/image:/data`]
@@ -52,10 +47,8 @@ export const ImageObjectDetectionDockerService: TAiDockerService = {
 	Name: "image-object-detection",
 	Port: 5000,
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-object-detection:1.0.0`,
-	ImageContext: {
-		context: `${process.cwd()}/.docker/ai-engines/services/image/object-detection`,
-		src: [".", "./requirements.txt"],
-	},
+	ImageContext: AiEngineImageContext(["image/object-detection", "worker_common.py"]),
+	Dockerfile: "image/object-detection/Dockerfile",
 	InternalUrl: "/image-object-detection",
 	get DockerVolume() {
 		return [`${AiEngine.modelsPath}/image:/data`]
@@ -66,11 +59,45 @@ export const ImageVisualQuestionAnsweringDockerService: TAiDockerService = {
 	Name: "image-visual-question-answering",
 	Port: 5000,
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-visual-question-answering:1.0.0`,
-	ImageContext: {
-		context: `${process.cwd()}/.docker/ai-engines/services/image/visual-question-answering`,
-		src: [".", "./requirements.txt"],
-	},
+	ImageContext: AiEngineImageContext(["image/visual-question-answering", "worker_common.py"]),
+	Dockerfile: "image/visual-question-answering/Dockerfile",
 	InternalUrl: "/image-visual-question-answering",
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}/image:/data`]
+	},
+}
+
+export const ImageZeroShotClassificationDockerService: TAiDockerService = {
+	Name: "image-zero-shot-classification",
+	Port: 5000,
+	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-zero-shot-classification:1.0.0`,
+	ImageContext: AiEngineImageContext(["image/zero-shot-classification", "worker_common.py"]),
+	Dockerfile: "image/zero-shot-classification/Dockerfile",
+	InternalUrl: "/image-zero-shot-classification",
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}/image:/data`]
+	},
+}
+
+export const ImageBarcodeReadingDockerService: TAiDockerService = {
+	Name: "image-barcode-reading",
+	Port: 5000,
+	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-barcode-reading:1.0.0`,
+	ImageContext: AiEngineImageContext(["image/barcode-reading", "worker_common.py"]),
+	Dockerfile: "image/barcode-reading/Dockerfile",
+	InternalUrl: "/image-barcode-reading",
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}/image:/data`]
+	},
+}
+
+export const ImageAnonymizationDockerService: TAiDockerService = {
+	Name: "image-anonymization",
+	Port: 5000,
+	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-image-anonymization:1.0.0`,
+	ImageContext: AiEngineImageContext(["image/anonymization", "worker_common.py"]),
+	Dockerfile: "image/anonymization/Dockerfile",
+	InternalUrl: "/image-anonymization",
 	get DockerVolume() {
 		return [`${AiEngine.modelsPath}/image:/data`]
 	},

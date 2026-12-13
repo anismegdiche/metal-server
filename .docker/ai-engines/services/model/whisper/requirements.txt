@@ -1,0 +1,6 @@
+# Keeps the base-audio pins (pydantic>=2, numpy<2, torch/torchaudio CPU).
+faster-whisper>=1.0.0,<2.0.0
+numpy>=1.26.0,<2.0.0
+soundfile>=0.12.1
+psutil>=5.9.0
+huggingface_hub>=0.23.0,<1.0.0

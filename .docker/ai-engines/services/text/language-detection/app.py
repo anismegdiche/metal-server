@@ -1,51 +1,84 @@
 """
-HuggingFace Language Detection Service
+Language Detection Service
 
-This module provides a FastAPI-based service for running HuggingFace language detection.
+FastAPI service for language detection using fastText lid.176.
 """
 
-from fastapi import FastAPI, HTTPException, status, APIRouter
-from fastapi.responses import PlainTextResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-from typing import Dict, Any, Union, List, Optional
+from __future__ import annotations
+
+import asyncio
 import logging
 import os
-import psutil
-from transformers import pipeline
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Union
 
-# CPU monitoring history
-CPU_HISTORY: List[float] = []
-MAX_HISTORY = int(os.getenv("MAX_HISTORY", 5))
-MAX_LOAD = float(os.getenv("MAX_LOAD", 70))
+import fasttext
+from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
 
-# Initialize psutil to get accurate readings later
-# Using Process().cpu_percent() provides usage relative to one CPU core (100% = 1 core)
-# which is consistent with Docker monitoring and container limits.
-process = psutil.Process()
-process.cpu_percent(interval=None)
+import worker_common
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
     force=True,
 )
 logger = logging.getLogger(__name__)
 
+TASK_CACHE: Dict[str, Any] = {}
+MODEL_PATH = os.getenv("MODEL_PATH", "/app/models/lid.176.bin")
+
+
+class LanguageDetectionRequest(BaseModel):
+    input_data: Union[str, List[str]] = Field(..., description="Input text or list of texts")
+
+
+class LanguageDetectionResponse(BaseModel):
+    result: Any = Field(..., description="The detected language(s)")
+
+
+def process_item(item: Any) -> Any:
+    if isinstance(item, dict):
+        return {str(k): process_item(v) for k, v in item.items()}
+    if isinstance(item, list):
+        return [process_item(i) for i in item]
+    return item
+
+
+def load_language_detection_model() -> Any:
+    cache_key = "language-detection"
+    if cache_key not in TASK_CACHE:
+        logger.info("Loading fastText language-detection model (path=%s)...", MODEL_PATH)
+        TASK_CACHE[cache_key] = fasttext.load_model(MODEL_PATH)
+        logger.info("Language-detection model loaded successfully.")
+    return TASK_CACHE[cache_key]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_common.apply_torch_threads()
+    try:
+        await asyncio.to_thread(load_language_detection_model)
+    except Exception:
+        logger.exception("Failed to load language-detection model")
+    else:
+        app.state.ready = True
+    yield
+
+
 app = FastAPI(
-    title="HuggingFace Language Detection Service",
-    description="API for HuggingFace language detection",
-    version="1.0.0"
+    title="Language Detection Service",
+    description="API for language detection (fastText lid.176)",
+    version="1.0.0",
+    lifespan=lifespan,
 )
-# CORS configuration - restrict origins for better security
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
 ALLOWED_ORIGINS = [origin.strip() for origin in ALLOWED_ORIGINS if origin.strip()]
-
 ALLOWED_METHODS = os.getenv("ALLOWED_METHODS", "*").split(",")
 ALLOWED_METHODS = [method.strip() for method in ALLOWED_METHODS if method.strip()]
-
 ALLOWED_HEADERS = os.getenv("ALLOWED_HEADERS", "*").split(",")
 ALLOWED_HEADERS = [header.strip() for header in ALLOWED_HEADERS if header.strip()]
 
@@ -59,90 +92,55 @@ app.add_middleware(
 
 router = APIRouter(prefix="/text-language-detection")
 
-TASK_CACHE: Dict[str, Any] = {}
 
-class LanguageDetectionRequest(BaseModel):
-    input_data: Union[str, List[str]] = Field(..., description="Input text or list of texts")
+def _normalize_label(label: str) -> str:
+    # fastText returns labels like "__label__en"
+    return label.replace("__label__", "")
 
-class LanguageDetectionResponse(BaseModel):
-    result: Any = Field(..., description="The detected language(s)")
 
-def process_item(item: Any) -> Any:
-    if isinstance(item, dict):
-        return {str(k): process_item(v) for k, v in item.items()}
-    if isinstance(item, list):
-        return [process_item(i) for i in item]
-    return item
+def _infer(inputs: List[str]) -> List[Any]:
+    model = load_language_detection_model()
+    outputs: List[Dict[str, Any]] = []
+    for text in inputs:
+        # fastText expects a single line without newlines
+        cleaned = " ".join(str(text).splitlines()).strip() or " "
+        labels, scores = model.predict(cleaned, k=1)
+        label = _normalize_label(labels[0]) if labels else "unknown"
+        score = float(scores[0]) if len(scores) else 0.0
+        outputs.append({"label": label, "score": score})
+    return outputs
 
-def load_language_detection_model() -> Any:
-    cache_key = "language-detection"
-    if cache_key not in TASK_CACHE:
-        try:
-            logger.info("Loading language-detection model...")
-            TASK_CACHE[cache_key] = pipeline(
-                task="text-classification",
-                model="papluca/xlm-roberta-base-language-detection"
-            )
-        except Exception as e:
-            logger.error(f"Failed to load model: {str(e)}", exc_info=True)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to load model: {str(e)}"
-            )
-    return TASK_CACHE[cache_key]
 
 @router.get("/health", response_class=PlainTextResponse)
 async def health() -> str:
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
     return "healthy"
+
 
 @router.post("/run", response_model=LanguageDetectionResponse)
 async def run_language_detection(request: Union[LanguageDetectionRequest, Dict[str, Any]]) -> LanguageDetectionResponse:
-    # Update CPU history with a new snapshot (per-process usage)
-    current_cpu = process.cpu_percent(interval=None)
-    CPU_HISTORY.append(current_cpu)
-    if len(CPU_HISTORY) > MAX_HISTORY:
-        CPU_HISTORY.pop(0)
-    
-    # Calculate average
-    avg_cpu = sum(CPU_HISTORY) / len(CPU_HISTORY)
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
 
-    logger.info(f"ℹ️ Average CPU usage: {avg_cpu:.2f}%")
-    
-    if avg_cpu > MAX_LOAD:
-        logger.warning(f"⚠️ Average CPU usage too high: {avg_cpu:.2f}%")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Server is overloaded. Please try again later.",
-            headers={"Retry-After": "15"}
-        )
-
-    if isinstance(request, dict):
-        request = LanguageDetectionRequest(**request)
-    input_data = request.input_data
-    if not input_data:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Input data cannot be empty"
-        )
-    if isinstance(input_data, str):
-        input_data = [input_data]
+    max_queue, _ = worker_common.get_gate_limits()
+    await worker_common.acquire_inference_slot(max_queue)
     try:
-        model = load_language_detection_model()
-        result = model(input_data)
-        processed_result = process_item(result)
-        return LanguageDetectionResponse(result=processed_result)
-    except Exception as e:
-        logger.error(f"Error processing language detection: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred"
-        )
+        async with worker_common._gate:
+            if isinstance(request, dict):
+                request = LanguageDetectionRequest(**request)
+            input_data = request.input_data
+            if not input_data:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Input data cannot be empty")
+            inputs = [input_data] if isinstance(input_data, str) else list(input_data)
+            result = await asyncio.to_thread(_infer, inputs)
+            return LanguageDetectionResponse(result=process_item(result))
+    finally:
+        worker_common.release_waiting_slot()
+
 
 app.include_router(router)
 
-# ------------------------
-# CLI Entry Point
-# ------------------------
 
 if __name__ == "__main__":
     import argparse
@@ -151,7 +149,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Language detection service utility")
     parser.add_argument("--load-pipe", action="store_true", help="Load the language detection pipeline and exit")
     args = parser.parse_args()
-    
+    worker_common.apply_torch_threads()
+
     if args.load_pipe:
         try:
             load_language_detection_model()
@@ -160,3 +159,7 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"Failed to load pipeline: {str(e)}")
             sys.exit(1)
+
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=5000)

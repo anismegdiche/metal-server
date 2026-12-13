@@ -1,7 +1,8 @@
+/** biome-ignore-all lint/suspicious/noExplicitAny: !+ */
 
-import axios from "axios"
+import axios, { type AxiosResponse } from "axios"
 import type { TAiArguments } from "../../@types"
-import { TEXT_LANGUAGE_DETECTION_ISO } from "../../consts/TEXT"
+import { TEXT_KEYWORD_EXTRACTION_ISO, TEXT_LANGUAGE_DETECTION_ISO } from "../../consts/TEXT"
 import { Text } from "../Text"
 
 const spyAxios = vi.spyOn(axios, "post")
@@ -68,39 +69,6 @@ describe("Text", () => {
 		})
 	})
 
-	describe("FillMask", () => {
-		it("should fill in masked text", async () => {
-			spyAxios.mockImplementationOnce(() => {
-				return Promise.resolve({
-					data: {
-						result: [
-							{
-								score: 0.9,
-								token: 3000,
-								token_str: "paris",
-								sequence: "the capital of france is paris.",
-							},
-						],
-					},
-				})
-			})
-
-			const result = await text.FillMask(<TAiArguments>{
-				data: "The capital of France is [MASK].",
-			})
-
-			expect(result).toEqual({
-				fillmask: expect.arrayContaining([
-					expect.objectContaining({
-						score: expect.any(Number),
-						word: expect.any(String),
-						text: expect.any(String),
-					}),
-				]),
-			})
-		})
-	})
-
 	describe("KeywordExtraction", () => {
 		it("should extract keywords", async () => {
 			spyAxios.mockImplementationOnce(() => {
@@ -119,6 +87,65 @@ describe("Text", () => {
 			expect(result).toEqual({
 				keywords: expect.arrayContaining([expect.any(String)]),
 			})
+			// no `top`/`lang` -> null so the service applies its defaults (5, per-text detection)
+			expect(spyAxios).toHaveBeenCalledWith(
+				expect.any(String),
+				expect.objectContaining({ params: { top_k: null, lang: null } }),
+				expect.anything(),
+			)
+		})
+
+		it("should forward params.top as top_k", async () => {
+			spyAxios.mockImplementationOnce(() => {
+				return Promise.resolve({
+					data: {
+						result: [["testing", "medical field", "product development", "unit testing", "software"]],
+					},
+				})
+			})
+
+			const result = await text.KeywordExtraction(<TAiArguments>{
+				data: "Testing plays a critical role in medicine and product development.",
+				params: { top: 10 },
+			})
+
+			expect(result).toEqual({
+				keywords: ["testing", "medical field", "product development", "unit testing", "software"],
+			})
+			expect(spyAxios).toHaveBeenCalledWith(
+				expect.stringContaining("run"),
+				{
+					input_data: "Testing plays a critical role in medicine and product development.",
+					params: { top_k: 10, lang: null },
+				},
+				expect.anything(),
+			)
+		})
+
+		it.each([
+			[TEXT_KEYWORD_EXTRACTION_ISO.FR, "fr"],
+			[TEXT_KEYWORD_EXTRACTION_ISO.EN, "en"],
+			// the service maps "cs" to YAKE's "cz"
+			[TEXT_KEYWORD_EXTRACTION_ISO.CS, "cs"],
+			[TEXT_KEYWORD_EXTRACTION_ISO.ZH, "zh"],
+			// no YAKE stopword list: forwarded anyway, the service falls back to detection
+			[TEXT_KEYWORD_EXTRACTION_ISO.KO, "ko"],
+			[TEXT_KEYWORD_EXTRACTION_ISO.ARZ, "arz"],
+		])("should convert params.lang %s to the service code %s", async (lang, yake) => {
+			spyAxios.mockImplementationOnce(() => Promise.resolve({ data: { result: [["mot-clé"]] } }))
+
+			await text.KeywordExtraction(<TAiArguments>{ data: "Un texte.", params: { lang } })
+
+			expect(spyAxios).toHaveBeenCalledWith(
+				expect.any(String),
+				{ input_data: "Un texte.", params: { top_k: null, lang: yake } },
+				expect.anything(),
+			)
+		})
+
+		it("should reject when data is missing", async () => {
+			await expect(text.KeywordExtraction(<TAiArguments>{ params: { top: 10 } })).rejects.toThrow()
+			expect(spyAxios).not.toHaveBeenCalled()
 		})
 	})
 
@@ -147,39 +174,6 @@ describe("Text", () => {
 					score: expect.any(Number),
 				},
 			})
-		})
-	})
-
-	describe("ParaphraseDetection", () => {
-		it("should detect paraphrase", async () => {
-			spyAxios.mockImplementationOnce(() => {
-				return Promise.resolve({
-					data: {
-						result: {
-							source_sentence: "The quick brown fox jumps over the lazy dog",
-							target_sentence: "A fast brown fox leaps over a sleepy dog",
-							similarity_score: 0.8476852774620056,
-						},
-					},
-				})
-			})
-
-			const result = await text.ParaphraseDetection(<TAiArguments>{
-				data: "The quick brown fox jumps over the lazy dog",
-				params: {
-					target: "A fast brown fox leaps over a sleepy dog",
-				},
-			})
-
-			expect(result).toEqual(
-				expect.objectContaining({
-					paraphrase: {
-						source: expect.any(String),
-						target: expect.any(String),
-						score: expect.any(Number),
-					},
-				}),
-			)
 		})
 	})
 
@@ -218,8 +212,8 @@ describe("Text", () => {
 		})
 	})
 
-	describe("SentenceSimilarity", () => {
-		it("should compute sentence similarity", async () => {
+	describe("Similarity", () => {
+		it("should compute similarity", async () => {
 			spyAxios.mockImplementationOnce(() => {
 				return Promise.resolve({
 					data: {
@@ -247,7 +241,7 @@ describe("Text", () => {
 				})
 			})
 
-			const result = await text.SentenceSimilarity(<TAiArguments>{
+			const result = await text.Similarity(<TAiArguments>{
 				data: "That is a happy person",
 				params: {
 					sentences: ["That is a happy dog", "That is a very happy person", "Today is a sunny day"],
@@ -263,6 +257,53 @@ describe("Text", () => {
 					}),
 				]),
 			})
+			// no threshold -> no `match`
+			const { similarity } = result as { similarity: Record<string, unknown>[] }
+			for (const item of similarity) expect(item).not.toHaveProperty("match")
+			expect(spyAxios).toHaveBeenCalledWith(
+				expect.any(String),
+				{
+					input_data: {
+						source_sentence: "That is a happy person",
+						sentences: ["That is a happy dog", "That is a very happy person", "Today is a sunny day"],
+					},
+				},
+				expect.anything(),
+			)
+		})
+
+		it("should flag matches with params.threshold (paraphrase detection)", async () => {
+			spyAxios.mockImplementationOnce(() =>
+				Promise.resolve({
+					data: {
+						result: [
+							{ sentence1: "Le chat dort", sentence2: "The cat is sleeping", similarity: 0.95, rank: 1 },
+							{ sentence1: "Le chat dort", sentence2: "Il pleut", similarity: 0.8, rank: 2 },
+							{ sentence1: "Le chat dort", sentence2: "Stock prices", similarity: -0.07, rank: 3 },
+						],
+					},
+				}),
+			)
+
+			const result = await text.Similarity(<TAiArguments>{
+				data: "Le chat dort",
+				params: { sentences: ["The cat is sleeping", "Il pleut", "Stock prices"], threshold: 0.8 },
+			})
+
+			expect(result).toEqual({
+				similarity: [
+					{ sentence: "The cat is sleeping", score: 0.95, rank: 1, match: true },
+					// boundary: score equal to the threshold matches
+					{ sentence: "Il pleut", score: 0.8, rank: 2, match: true },
+					// negative cosine is clamped to 0
+					{ sentence: "Stock prices", score: 0, rank: 3, match: false },
+				],
+			})
+		})
+
+		it("should reject when params.sentences is missing", async () => {
+			await expect(text.Similarity(<TAiArguments>{ data: "Le chat dort", params: {} })).rejects.toThrow()
+			expect(spyAxios).not.toHaveBeenCalled()
 		})
 	})
 
@@ -324,38 +365,6 @@ describe("Text", () => {
 				summary: {
 					text: expect.any(String),
 				},
-			})
-		})
-	})
-
-	describe("TextGeneration", () => {
-		it("should generate text", async () => {
-			spyAxios.mockImplementationOnce(() => {
-				return Promise.resolve({
-					data: {
-						result: [
-							[
-								{
-									generated_text:
-										"Once upon a time in a land far away, there were many people who lived as a living legend.\n\nThe story of a small village in the north of England, named \"Humberland,\" began more than a century ago. The story was told by a poor peasant, who could no longer afford a house, and who had only a few possessions. He was so poor that he was unable to afford his own food, the only source of food for his family. He was forced to work as a labourer, and could not earn enough to feed his family.\n\nIn 1735, the king of England, Thomas I, granted the local lord, the Earl of York, permission to build a castle on the edge of the English Channel, at what was then known as St. John's. It was called St. John's, and it was built by the very same people who had built St. John's. The castle built by the local lord was called St. John's Castle, and the castle was called St. John's Castle.\n\nThe king granted the castle to two local lords, the Earl of Warwick, who were both local lords of the town of St. John's. Warwick was the lord of the castle, and the Earl of St. John's was the lord of",
-								},
-							],
-						],
-					},
-				})
-			})
-
-			const result = await text.TextGeneration(<TAiArguments>{
-				data: "The capital of France is",
-				params: {
-					"max-length": 50,
-					"do-sample": true,
-					temperature: 0.9,
-				},
-			})
-
-			expect(result).toEqual({
-				text: expect.any(String),
 			})
 		})
 	})
@@ -477,7 +486,14 @@ describe("Text", () => {
 					data: {
 						result: [
 							{
-								translation_text: "مرحبا كيف حالك؟",
+								translation_text: "مرحباً، كيف حالك؟",
+								src_lang: "eng_Latn",
+								tgt_lang: "arb_Arab",
+							},
+							{
+								translation_text: "أنا بخير، شكراً!",
+								src_lang: "eng_Latn",
+								tgt_lang: "arb_Arab",
 							},
 						],
 					},
@@ -485,7 +501,7 @@ describe("Text", () => {
 			})
 
 			const result = await text.Translation(<TAiArguments>{
-				data: "Hello, how are you?",
+				data: ["Hello, how are you?", "I am fine, thank you!"],
 				params: {
 					source: "en_EN",
 					target: "ar_AR",
@@ -509,38 +525,44 @@ describe("Text", () => {
 					data: {
 						result: [
 							{
-								sequence: `This is a lot of 12 point text to test the
-                                ocr code and see if it works on all types
-                                of file format.
-
-                                The quick brown dog jumped over the
-                                lazy fox. The quick brown dog jumped
-                                over the lazy fox. The quick brown dog
-                                jumped over the lazy fox. The quick
-                                brown dog jumped over the lazy fox.
-                                `,
-								labels: ["instruction", "question", "informative", "narrative", "opinion", "promotional"],
-								scores: [
-									0.25470343232154846, 0.24146001040935516, 0.20922932028770447, 0.15585294365882874, 0.08678287267684937,
-									0.051971372216939926,
-								],
+								sequence: "I have a problem with my order",
+								labels: ["billing", "refund", "technical support"],
+								scores: [0.8, 0.15, 0.05],
 							},
 						],
 					},
-				})
+					status: 200,
+					statusText: "OK",
+					headers: {},
+					config: {},
+				} as AxiosResponse<any>)
 			})
 
 			const result = await text.ZeroShotClassification(<TAiArguments>{
 				data: "I have a problem with my order",
 				params: {
 					labels: ["refund", "technical support", "billing"],
+					"classification-type": "single-label",
 				},
 			})
 
+			expect(spyAxios).toHaveBeenCalledWith(
+				expect.any(String),
+				{
+					input_data: "I have a problem with my order",
+					params: {
+						candidate_labels: ["refund", "technical support", "billing"],
+						classification_type: "single-label",
+					},
+				},
+				expect.anything(),
+			)
 			expect(result).toEqual({
-				zeroshot: expect.objectContaining(
-					Object.fromEntries(Object.entries((result as any).zeroshot ?? {}).map(([k]) => [k, expect.any(Number)])),
-				),
+				zeroshot: {
+					billing: 0.8,
+					refund: 0.15,
+					"technical support": 0.05,
+				},
 			})
 		})
 	})

@@ -1,0 +1,11 @@
+fastapi>=0.95.0,<1.0.0
+uvicorn>=0.21.0,<0.22.0
+python-multipart>=0.0.6
+transformers>=4.40.0,<5.0.0
+torch>=2.0.0,<3.0.0
+pillow>=10.0.0
+numpy>=1.24.0
+psutil>=5.9.0
+huggingface_hub>=0.23.0,<1.0.0
+# Line segmentation (headless wheel = no libGL needed)
+opencv-python-headless>=4.8.0,<5.0.0

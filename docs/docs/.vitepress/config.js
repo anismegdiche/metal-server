@@ -66,6 +66,7 @@ export default withMermaid({
 					{ text: "Data Providers Configurations", link: "/documentation/data-providers-config" },
 					{ text: "Container Provider Configurations", link: "/documentation/container-provider-config" },
 					{ text: "AI Engines Configurations", link: "/documentation/ai-engines" },
+					{ text: "AI Models", link: "/documentation/ai-models" },
 					{ text: "Understanding Authentication", link: "/guides/authentication" },
 					{ text: "Error Handling Configuration", link: "/documentation/on-error-yml" },
 					{

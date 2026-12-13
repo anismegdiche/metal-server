@@ -1,44 +1,56 @@
 """
 HuggingFace Sentiment Analysis Service
-
-This module provides a FastAPI-based service for running HuggingFace sentiment analysis.
 """
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Union
 
 from fastapi import FastAPI, HTTPException, status, APIRouter
 from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from typing import Dict, Any, Union, List, Optional
-import logging
-import os
-import psutil
 from transformers import pipeline
 
-# CPU monitoring history
-CPU_HISTORY: List[float] = []
-MAX_HISTORY = int(os.getenv("MAX_HISTORY", 5))
-MAX_LOAD = float(os.getenv("MAX_LOAD", 70))
-
-# Initialize psutil to get accurate readings later
-# Using Process().cpu_percent() provides usage relative to one CPU core (100% = 1 core)
-# which is consistent with Docker monitoring and container limits.
-process = psutil.Process()
-process.cpu_percent(interval=None)
+import worker_common
 
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
     force=True,
 )
 logger = logging.getLogger(__name__)
 
+TASK_CACHE: Dict[str, Any] = {}
+_pipe = None
+
+
+def _load_pipe_sync() -> None:
+    global _pipe
+    if _pipe is None:
+        logger.info("Loading text-classification pipeline...")
+        _pipe = pipeline(task="text-classification", model="tabularisai/multilingual-sentiment-analysis")
+    TASK_CACHE["sentiment-analysis"] = _pipe
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_common.apply_torch_threads()
+    await asyncio.to_thread(_load_pipe_sync)
+    app.state.ready = True
+    yield
+
+
 app = FastAPI(
     title="HuggingFace Sentiment Analysis Service",
     description="API for HuggingFace sentiment analysis",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
-# CORS configuration - restrict origins for better security
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
 ALLOWED_ORIGINS = [origin.strip() for origin in ALLOWED_ORIGINS if origin.strip()]
 
@@ -52,13 +64,14 @@ app.add_middleware(
 
 router = APIRouter(prefix="/text-sentiment-analysis")
 
-TASK_CACHE: Dict[str, Any] = {}
 
 class SentimentRequest(BaseModel):
     input_data: Union[str, List[str]] = Field(..., description="Input text or list of texts")
 
+
 class SentimentResponse(BaseModel):
     result: Any = Field(..., description="The sentiment analysis result")
+
 
 def process_item(item: Any) -> Any:
     if isinstance(item, dict):
@@ -67,68 +80,47 @@ def process_item(item: Any) -> Any:
         return [process_item(i) for i in item]
     return item
 
-def load_sentiment_pipeline() -> Any:
-    cache_key = "sentiment-analysis"
-    if cache_key not in TASK_CACHE:
-        logger.info("Loading text-classification pipeline...")
-        TASK_CACHE[cache_key] = pipeline(
-            task="text-classification",
-            model="tabularisai/multilingual-sentiment-analysis"
-        )
-    return TASK_CACHE[cache_key]
+
+def _infer(inputs: List[str]) -> List[Any]:
+    assert _pipe is not None
+    _, batch_size = worker_common.get_gate_limits()
+    order, sorted_inputs = worker_common.prepare_batch_inputs(inputs)
+    out = _pipe(sorted_inputs, batch_size=batch_size)
+    return worker_common.restore_batch_order(list(out), order)
+
 
 @router.get("/health", response_class=PlainTextResponse)
 async def health() -> str:
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
     return "healthy"
+
 
 @router.post("/run", response_model=SentimentResponse)
 async def run_sentiment_analysis(request: Union[SentimentRequest, Dict[str, Any]]) -> SentimentResponse:
-    # Update CPU history with a new snapshot (per-process usage)
-    current_cpu = process.cpu_percent(interval=None)
-    CPU_HISTORY.append(current_cpu)
-    if len(CPU_HISTORY) > MAX_HISTORY:
-        CPU_HISTORY.pop(0)
-    
-    # Calculate average
-    avg_cpu = sum(CPU_HISTORY) / len(CPU_HISTORY)
-
-    logger.info(f"ℹ️ Average CPU usage: {avg_cpu:.2f}%")
-    
-    if avg_cpu > MAX_LOAD:
-        logger.warning(f"⚠️ Average CPU usage too high: {avg_cpu:.2f}%")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Server is overloaded. Please try again later.",
-            headers={"Retry-After": "15"}
-        )
-
-    if isinstance(request, dict):
-        request = SentimentRequest(**request)
-    input_data = request.input_data
-    if not input_data:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Input data cannot be empty"
-        )
-    if isinstance(input_data, str):
-        input_data = [input_data]
+    max_queue, _ = worker_common.get_gate_limits()
+    await worker_common.acquire_inference_slot(max_queue)
     try:
-        model = load_sentiment_pipeline()
-        result = model(input_data)
-        processed_result = process_item(result)
-        return SentimentResponse(result=processed_result)
-    except Exception as e:
-        logger.error(f"Error processing sentiment analysis: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred"
-        )
+        async with worker_common._gate:
+            if isinstance(request, dict):
+                req = SentimentRequest(**request)
+            else:
+                req = request
+            input_data = req.input_data
+            if not input_data:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Input data cannot be empty")
+            if isinstance(input_data, str):
+                inputs = [input_data]
+            else:
+                inputs = list(input_data)
+            result = await asyncio.to_thread(_infer, inputs)
+            return SentimentResponse(result=process_item(result))
+    finally:
+        worker_common.release_waiting_slot()
+
 
 app.include_router(router)
 
-# ------------------------
-# CLI Entry Point
-# ------------------------
 
 if __name__ == "__main__":
     import argparse
@@ -137,12 +129,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Sentiment Analysis utility")
     parser.add_argument("--load-pipe", action="store_true", help="Load the pipeline and exit")
     args = parser.parse_args()
-    
+    worker_common.apply_torch_threads()
     if args.load_pipe:
         try:
-            load_sentiment_pipeline()
+            _load_pipe_sync()
             print("Pipeline loaded successfully.")
             sys.exit(0)
         except Exception as e:
             print(f"Failed to load pipeline: {str(e)}")
             sys.exit(1)
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=5000)

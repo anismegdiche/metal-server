@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request, UploadFile, File, HTTPException, status
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -5,10 +8,11 @@ import pytesseract
 from PIL import Image, ImageFile
 import io
 import os
-import psutil
 import logging
 import subprocess
 from typing import Tuple, List
+
+import worker_common
 
 # CPU monitoring history
 CPU_HISTORY: List[float] = []
@@ -136,10 +140,28 @@ for lang in REQUIRED_LANGUAGES:
     else:
         logger.warning(message)
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_common.apply_torch_threads()
+
+    def _ready() -> bool:
+        subprocess.run(["tesseract", "--version"], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return True
+
+    try:
+        await asyncio.to_thread(_ready)
+    except Exception:
+        logger.exception("OCR runtime is not ready")
+    else:
+        app.state.ready = True
+    yield
+
+
 app = FastAPI(
     title="HuggingFace OCR Service",
     description="API for OCR text extraction",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 # CORS configuration - restrict origins for better security
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
@@ -192,6 +214,8 @@ except Exception as e:
 
 @app.get("/ocr/health")
 async def health():
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
     return PlainTextResponse('healthy', status_code=200)
 
 @app.get("/ocr/languages")
@@ -208,24 +232,8 @@ async def ocr(
     lang: str = 'eng',
     image: UploadFile = File(None)
 ):
-    # Update CPU history with a new snapshot (per-process usage)
-    current_cpu = process.cpu_percent(interval=None)
-    CPU_HISTORY.append(current_cpu)
-    if len(CPU_HISTORY) > MAX_HISTORY:
-        CPU_HISTORY.pop(0)
-    
-    # Calculate average
-    avg_cpu = sum(CPU_HISTORY) / len(CPU_HISTORY)
-
-    logger.info(f"ℹ️ Average CPU usage: {avg_cpu:.2f}%")
-    
-    if avg_cpu > MAX_LOAD:
-        logger.warning(f"⚠️ Average CPU usage too high: {avg_cpu:.2f}%")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Server is overloaded. Please try again later.",
-            headers={"Retry-After": "15"}
-        )
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
 
     # Validate language
     if lang not in SUPPORTED_LANGUAGES:
@@ -260,6 +268,9 @@ async def ocr(
             detail="No image data provided"
         )
 
+    max_queue, _ = worker_common.get_gate_limits()
+    await worker_common.acquire_inference_slot(max_queue)
+    await worker_common._gate.acquire()
     try:
         img = Image.open(io.BytesIO(img_bytes))
         custom_config = r'--oem 3 --psm 6'
@@ -275,6 +286,9 @@ async def ocr(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to process image: {str(e)}"
         )
+    finally:
+        worker_common._gate.release()
+        worker_common.release_waiting_slot()
 
 # ------------------------
 # CLI Entry Point
@@ -289,6 +303,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     
     if args.load_pipe:
+        worker_common.apply_torch_threads()
         try:
             # OCR doesn't have a pipeline to load, but we can check if tesseract is available
             subprocess.run(['tesseract', '--version'], 

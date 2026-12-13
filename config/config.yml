@@ -1,7 +1,7 @@
 version: '0.5'
 server:
   port: 3000
-  verbosity: info
+  verbosity: debug
   timezone: UTC
   cache:
     provider: memory
@@ -37,13 +37,19 @@ server:
     scale-down-grace-period: 300000
     cpu: 4
     memory: 2
+    batch-size: 32
+    max-inflight-per-instance: 1
+    retry-max-attempts: 5
+    retry-base-ms: 200
+    retry-max-ms: 5000
+    request-timeout: 120000
   endpoints:
     enable-mcp: true
 roles:
   all: lacrud
-  reader: r
-  writer: cu
-  cleaner: d
+  # reader: r
+  # writer: cu
+  # cleaner: d
   api: crudl
 users:
   myapiuser:
@@ -61,16 +67,16 @@ sources:
       files-pattern: '*.*'
       storage-type: fs
       folder: ../../../metal-tests/fs-storage
-  src-fs-failed:
-    provider: storage
-    options:
-      storage-mode: folders
-      autocreate: false
-      allow-delete: false
-      folders-pattern: '*.*'
-      files-pattern: '*.*'
-      storage-type: fs
-      folder: ../metal-tests/failed
+  # src-fs-failed:
+  #   provider: storage
+  #   options:
+  #     storage-mode: folders
+  #     autocreate: false
+  #     allow-delete: false
+  #     folders-pattern: '*.*'
+  #     files-pattern: '*.*'
+  #     storage-type: fs
+  #     folder: ../metal-tests/failed
   src-json:
     provider: storage
     options:
@@ -82,307 +88,330 @@ sources:
       autocreate: true
       storage-type: fs
       folder: ../../../metal-tests/fs-storage
-  src-csv:
-    provider: storage
-    options:
-      storage-mode: files
-      content:
-        '*.csv':
-          content-type: csv
-          csv-newline: |+
+  # src-csv:
+  #   provider: storage
+  #   options:
+  #     storage-mode: files
+  #     content:
+  #       '*.csv':
+  #         content-type: csv
+  #         csv-newline: |+
 
-        country_full.csv:
-          content-type: csv
-          csv-quote: ''
-      autocreate: true
-      storage-type: fs
-      folder: ../../../metal-tests/fs-storage
-  rest-fakerestapi:
-    provider: webservice
-    host: https://fakerestapi.azurewebsites.net/api/v1/
-    options:
-      type: rest
-      endpoints:
-        collection-read:
-          get: /${{ $entity }}
-        item-create:
-          post: /${{ $entity }}
-        item-update:
-          put: /${{ $entity }}/${{ $row.id }}
-        item-delete:
-          delete: /${{ $entity }}/${{ $row.id }}
-      content-type: json
-  soap-movies:
-    provider: webservice
-    host: http://127.0.0.1:8080/ws/movies.wsdl
-    options:
-      type: soap
-      endpoints:
-        collection-read:
-          response: Envelope.Body.listMoviesResponse.${{ $entity }}s
-          listMovies: null
-        item-create:
-          data:
-            ${{ $entity }}: ${{ $row }}
-          addMovie: null
-        item-update:
-          data:
-            ${{ $entity }}: ${{ $row }}
-          updateMovie: null
-        item-delete:
-          data:
-            id: ${{ $row.id }}
-          deleteMovie: null
-      content-type: xml
-  src-myplan:
-    provider: plans
-  fake:
-    provider: fake-data
-    options:
-      seed: 42
-      autocreate: true
-      entities:
-        contacts:
-          locale: en_EN
-          rows: 100
-          fields:
-            id: string.uuid()
-            firstname: person.firstName()
-            lastname: person.lastName()
-            email: internet.email()
-            ExternalRef: 'string.alphanumeric({ length: 10, casing: ''upper'' })'
-            user: internet.username()
-        books:
-          locale: en_EN
-          rows: 50
-          fields:
-            title: book.title()
-            author: book.author()
-            publishedAt: date.anytime()
-  pg-northwind:
-    provider: fake-data
-    options:
-      seed: 1
-      autocreate: true
-      entities:
-        orders:
-          locale: en_US
-          rows: 100
-          fields:
-            customer_id: string.uuid()
-            order_id: string.uuid()
-            order_date: date.anytime()
-        customers:
-          locale: en_US
-          rows: 100
-          fields:
-            customer_id: string.uuid()
-            firstname: person.firstName()
-            lastname: person.lastName()
-            country: location.country()
+  #       country_full.csv:
+  #         content-type: csv
+  #         csv-quote: ''
+  #     autocreate: true
+  #     storage-type: fs
+  #     folder: ../../../metal-tests/fs-storage
+  # rest-fakerestapi:
+  #   provider: webservice
+  #   host: https://fakerestapi.azurewebsites.net/api/v1/
+  #   options:
+  #     type: rest
+  #     endpoints:
+  #       collection-read:
+  #         get: /${{ $entity }}
+  #       item-create:
+  #         post: /${{ $entity }}
+  #       item-update:
+  #         put: /${{ $entity }}/${{ $row.id }}
+  #       item-delete:
+  #         delete: /${{ $entity }}/${{ $row.id }}
+  #     content-type: json
+  # soap-movies:
+  #   provider: webservice
+  #   host: http://127.0.0.1:8080/ws/movies.wsdl
+  #   options:
+  #     type: soap
+  #     endpoints:
+  #       collection-read:
+  #         response: Envelope.Body.listMoviesResponse.${{ $entity }}s
+  #         listMovies: null
+  #       item-create:
+  #         data:
+  #           ${{ $entity }}: ${{ $row }}
+  #         addMovie: null
+  #       item-update:
+  #         data:
+  #           ${{ $entity }}: ${{ $row }}
+  #         updateMovie: null
+  #       item-delete:
+  #         data:
+  #           id: ${{ $row.id }}
+  #         deleteMovie: null
+  #     content-type: xml
+  # src-myplan:
+  #   provider: plans
+  # fake:
+  #   provider: fake-data
+  #   options:
+  #     seed: 42
+  #     autocreate: true
+  #     entities:
+  #       contacts:
+  #         locale: en_EN
+  #         rows: 100
+  #         fields:
+  #           id: string.uuid()
+  #           firstname: person.firstName()
+  #           lastname: person.lastName()
+  #           email: internet.email()
+  #           ExternalRef: 'string.alphanumeric({ length: 10, casing: ''upper'' })'
+  #           user: internet.username()
+  #       books:
+  #         locale: en_EN
+  #         rows: 50
+  #         fields:
+  #           title: book.title()
+  #           author: book.author()
+  #           publishedAt: date.anytime()
+  # pg-northwind:
+  #   provider: fake-data
+  #   options:
+  #     seed: 1
+  #     autocreate: true
+  #     entities:
+  #       orders:
+  #         locale: en_US
+  #         rows: 100
+  #         fields:
+  #           customer_id: string.uuid()
+  #           order_id: string.uuid()
+  #           order_date: date.anytime()
+  #       customers:
+  #         locale: en_US
+  #         rows: 100
+  #         fields:
+  #           customer_id: string.uuid()
+  #           firstname: person.firstName()
+  #           lastname: person.lastName()
+  #           country: location.country()
 schemas:
   fs:
     source: src-fs
-    entities:
-      books:
-        source: fake
-        entity: books
-      contacts:
-        source: fake
-        entity: contacts
-    roles:
-      - all
-  myplan:
-    source: src-myplan
+    # entities:
+    #   books:
+    #     source: fake
+    #     entity: books
+    #   contacts:
+    #     source: fake
+    #     entity: contacts
+    # roles:
+    #   - all
+  # myplan:
+  #   source: src-myplan
   json:
     source: src-json
-  failed:
-    source: src-fs-failed
-  fake:
-    source: fake
-  northwind:
-    source: pg-northwind
+  # failed:
+  #   source: src-fs-failed
+  # fake:
+  #   source: fake
+  # northwind:
+  #   source: pg-northwind
 plans:
-  plan-failed:
-    steps:
-      - select:
-          schema: fs
-          entity: img
-          fields: '*,content'
-          on-error:
-            strategy: throw
-            scope: step
-      - select:
-          schema: fs
-          entity: fake-skipped
-          on-error:
-            strategy: skip
-            scope: step
-      - select:
-          schema: fs
-          entity: fake-failed
-          on-error:
-            strategy: throw
-            scope: step
-    on-error:
-      strategy: throw
-      scope: step
-    failure-strategy: throw
-  plan-2:
-    steps:
-      - select:
-          schema: fs
-          entity: img
-          fields: '*,content'
-          on-error:
-            strategy: throw
-            scope: step
-    on-error:
-      strategy: throw
-      scope: step
-    failure-strategy: throw
   myplan:
     steps:
       - select:
           schema: fs
-          entity: img
-          fields: '*,content'
-          on-error:
-            strategy: throw
-            scope: step
-      - omit:
+          entity: rec
+          fields: "*,content"
+          sort:
+            name: asc
+
+      - run:
+          ai: image
+          task: image-to-text
+          input: content
+          output:
+            description: ${{ $result.text }}
+
+      - omit: 
           fields:
             - content
-          on-error:
-            strategy: throw
-            scope: step
+
       - insert:
           schema: json
-          entity: output.json
-          on-error:
-            strategy: throw
-            scope: step
-    on-error:
-      strategy: throw
-      scope: step
-    failure-strategy: throw
-  order-countries:
-    steps:
-      - select:
-          schema: northwind
-          entity: orders
-          fields: customer_id, order_id, order_date
-          on-error:
-            strategy: throw
-            scope: step
-      - join:
-          type: left
-          schema: northwind
-          entity: customers
-          left-field: customer_id
-          right-field: customer_id
-          on-error:
-            strategy: throw
-            scope: step
-      - pick:
-          fields:
-            - order_id
-            - order_date
-            - country
-          on-error:
-            strategy: throw
-            scope: step
-      - sort:
-          fields:
-            order_id: asc
-          on-error:
-            strategy: throw
-            scope: step
-    on-error:
-      strategy: throw
-      scope: step
-    failure-strategy: throw
+          entity: recovered.json
+  # plan-failed:
+  #   steps:
+  #     - select:
+  #         schema: fs
+  #         entity: img
+  #         fields: '*,content'
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #     - select:
+  #         schema: fs
+  #         entity: fake-skipped
+  #         on-error:
+  #           strategy: skip
+  #           scope: step
+  #     - select:
+  #         schema: fs
+  #         entity: fake-failed
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #   on-error:
+  #     strategy: throw
+  #     scope: step
+  #   failure-strategy: throw
+  # plan-2:
+  #   steps:
+  #     - select:
+  #         schema: fs
+  #         entity: img
+  #         fields: '*,content'
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #   on-error:
+  #     strategy: throw
+  #     scope: step
+  #   failure-strategy: throw
+  # myplan:
+  #   steps:
+  #     - select:
+  #         schema: fs
+  #         entity: img
+  #         fields: '*,content'
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #     - omit:
+  #         fields:
+  #           - content
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #     - insert:
+  #         schema: json
+  #         entity: output.json
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #   on-error:
+  #     strategy: throw
+  #     scope: step
+  #   failure-strategy: throw
+  # order-countries:
+  #   steps:
+  #     - select:
+  #         schema: northwind
+  #         entity: orders
+  #         fields: customer_id, order_id, order_date
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #     - join:
+  #         type: left
+  #         schema: northwind
+  #         entity: customers
+  #         left-field: customer_id
+  #         right-field: customer_id
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #     - pick:
+  #         fields:
+  #           - order_id
+  #           - order_date
+  #           - country
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #     - sort:
+  #         fields:
+  #           order_id: asc
+  #         on-error:
+  #           strategy: throw
+  #           scope: step
+  #   on-error:
+  #     strategy: throw
+  #     scope: step
+  #   failure-strategy: throw
 schedules:
   sch-myplan:
     plan: myplan
     cron: '@start'
-  sch-failed:
-    plan: plan-failed
-    cron: '@start'
-  sch-2:
-    plan: plan-2
-    cron: '@start'
-mcp:
-  tools:
-    get_images:
-      description: Get list of images
-      schema: fs
-      limit: 50
-      entity: img
-      action: read
-      arguments:
-        filename:
-          type: string
-          required: false
-          description: Filter by filename (partial match)
-          map-to: name
-    get_image_content:
-      description: Get image content
-      schema: fs
-      limit: 1
-      entity: img
-      action: read
-      fields:
-        - content
-      arguments:
-        filename:
-          type: string
-          required: false
-          description: Filter by filename
-          map-to: name
-    get_recovery:
-      description: Get recovery
-      schema: fs
-      limit: 10
-      entity: rec
-      action: read
-      arguments:
-        filename:
-          type: string
-          required: false
-          description: Filter by filename
-          map-to: name
-    list_folders:
-      description: Get list of folders
-      schema: fs
-      limit: 5
-      action: list
-      arguments: {}
-    create_file:
-      description: Create a file input
-      schema: json
-      limit: 10
-      entity: output.json
-      action: create
-      arguments:
-        file:
-          type: structure
-          required: true
-          description: File details
-          properties:
-            name:
-              type: string
-              required: true
-              map-to: name
-            type:
-              type: string
-              required: true
-              map-to: type
-            size:
-              type: number
-              required: true
-              map-to: size
-  hide-sensitive-data:
-    - password
-    - secret
-    - path
+  # sch-failed:
+  #   plan: plan-failed
+  #   cron: '@start'
+  # sch-2:
+  #   plan: plan-2
+  #   cron: '@start'
+# mcp:
+#   tools:
+#     get_images:
+#       description: Get list of images
+#       schema: fs
+#       limit: 50
+#       entity: img
+#       action: read
+#       arguments:
+#         filename:
+#           type: string
+#           required: false
+#           description: Filter by filename (partial match)
+#           map-to: name
+#     get_image_content:
+#       description: Get image content
+#       schema: fs
+#       limit: 1
+#       entity: img
+#       action: read
+#       fields:
+#         - content
+#       arguments:
+#         filename:
+#           type: string
+#           required: false
+#           description: Filter by filename
+#           map-to: name
+#     get_recovery:
+#       description: Get recovery
+#       schema: fs
+#       limit: 10
+#       entity: rec
+#       action: read
+#       arguments:
+#         filename:
+#           type: string
+#           required: false
+#           description: Filter by filename
+#           map-to: name
+#     list_folders:
+#       description: Get list of folders
+#       schema: fs
+#       limit: 5
+#       action: list
+#       arguments: {}
+#     create_file:
+#       description: Create a file input
+#       schema: json
+#       limit: 10
+#       entity: output.json
+#       action: create
+#       arguments:
+#         file:
+#           type: structure
+#           required: true
+#           description: File details
+#           properties:
+#             name:
+#               type: string
+#               required: true
+#               map-to: name
+#             type:
+#               type: string
+#               required: true
+#               map-to: type
+#             size:
+#               type: number
+#               required: true
+#               map-to: size
+#   hide-sensitive-data:
+#     - password
+#     - secret
+#     - path

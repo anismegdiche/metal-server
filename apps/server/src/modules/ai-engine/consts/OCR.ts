@@ -43,6 +43,8 @@ export enum OCR_LANG_ISO {
 export enum OCR_TASK {
 	/** Converts image to text */
 	IMAGE_TO_STRING = "image-to-string",
+	/** Converts handwritten text (English) to text (TrOCR) */
+	HANDWRITING_TO_STRING = "handwriting-to-string",
 }
 
 /**
@@ -50,4 +52,5 @@ export enum OCR_TASK {
  */
 export const DEFAULT_OCR_PARAMS = {
 	[OCR_TASK.IMAGE_TO_STRING]: {},
+	[OCR_TASK.HANDWRITING_TO_STRING]: {},
 } as const

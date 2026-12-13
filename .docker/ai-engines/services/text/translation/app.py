@@ -1,50 +1,97 @@
 """
 HuggingFace Translation Service
 
-This module provides a FastAPI-based service for running HuggingFace translation.
+This module provides a FastAPI-based service for running translation with NLLB
+via CTranslate2 (int8) for fast CPU inference.
 """
 
-from fastapi import FastAPI, HTTPException, status, APIRouter
-from fastapi.responses import PlainTextResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-from typing import Dict, Any, Union, List, Optional
+from __future__ import annotations
+
+import asyncio
 import logging
 import os
-import psutil
-from transformers import pipeline, AutoModelForSeq2SeqLM, AutoTokenizer
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Union
 
-# CPU monitoring history
-CPU_HISTORY: List[float] = []
-MAX_HISTORY = int(os.getenv("MAX_HISTORY", 5))
-MAX_LOAD = float(os.getenv("MAX_LOAD", 70))
+import ctranslate2
+from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
+from transformers import AutoTokenizer
 
-# Initialize psutil to get accurate readings later
-# Using Process().cpu_percent() provides usage relative to one CPU core (100% = 1 core)
-# which is consistent with Docker monitoring and container limits.
-process = psutil.Process()
-process.cpu_percent(interval=None)
+import worker_common
 
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
     force=True,
 )
 logger = logging.getLogger(__name__)
 
+TASK_CACHE: Dict[str, Any] = {}
+
+MODEL_NAME = os.getenv("MODEL_NAME", "facebook/nllb-200-distilled-600M")
+MODEL_PATH = os.getenv("MODEL_PATH", "/app/model")
+
+
+class TranslationParams(BaseModel):
+    src_lang: str = Field(..., description="Source language code (e.g., 'eng_Latn')")
+    tgt_lang: str = Field(..., description="Target language code (e.g., 'fra_Latn')")
+
+
+class TranslationRequest(BaseModel):
+    input_data: Union[str, List[str]] = Field(..., description="Input text or list of texts to translate")
+    params: TranslationParams = Field(..., description="Translation parameters")
+
+
+class TranslationResponse(BaseModel):
+    result: Any = Field(..., description="The translation result")
+
+
+def process_item(item: Any) -> Any:
+    if isinstance(item, dict):
+        return {str(k): process_item(v) for k, v in item.items()}
+    if isinstance(item, list):
+        return [process_item(i) for i in item]
+    return item
+
+
+def load_translation_model() -> Dict[str, Any]:
+    """Load the CTranslate2 translator and tokenizer once and cache them."""
+    cache_key = "translation"
+    if cache_key not in TASK_CACHE:
+        logger.info("Loading translation model (name=%s, path=%s)...", MODEL_NAME, MODEL_PATH)
+        tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
+        translator = ctranslate2.Translator(MODEL_PATH, device="cpu", compute_type="int8")
+        TASK_CACHE[cache_key] = {"translator": translator, "tokenizer": tokenizer}
+        logger.info("Translation model loaded successfully.")
+    return TASK_CACHE[cache_key]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_common.apply_torch_threads()
+    try:
+        await asyncio.to_thread(load_translation_model)
+    except Exception:
+        logger.exception("Failed to load translation model")
+    else:
+        app.state.ready = True
+    yield
+
+
 app = FastAPI(
     title="HuggingFace Translation Service",
     description="API for HuggingFace translation",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
-# CORS configuration - restrict origins for better security
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
 ALLOWED_ORIGINS = [origin.strip() for origin in ALLOWED_ORIGINS if origin.strip()]
-
 ALLOWED_METHODS = os.getenv("ALLOWED_METHODS", "*").split(",")
 ALLOWED_METHODS = [method.strip() for method in ALLOWED_METHODS if method.strip()]
-
 ALLOWED_HEADERS = os.getenv("ALLOWED_HEADERS", "*").split(",")
 ALLOWED_HEADERS = [header.strip() for header in ALLOWED_HEADERS if header.strip()]
 
@@ -57,138 +104,97 @@ app.add_middleware(
 )
 
 router = APIRouter(prefix="/text-translation")
-TASK_CACHE: Dict[str, Any] = {}
 
-# Model configuration
-model_name = "facebook/mbart-large-50-many-to-many-mmt"
-model = None
-tokenizer = None
 
-class TranslationParams(BaseModel):
-    src_lang: str = Field(..., description="Source language code (e.g., 'en_XX')")
-    tgt_lang: str = Field(..., description="Target language code (e.g., 'ar_AR')")
+def _infer(inputs: List[str], src_lang: str, tgt_lang: str) -> List[Any]:
+    bundle = load_translation_model()
+    translator: ctranslate2.Translator = bundle["translator"]
+    tokenizer = bundle["tokenizer"]
 
-class TranslationRequest(BaseModel):
-    input_data: Union[str, List[str]] = Field(..., description="Input text or list of texts to translate")
-    params: TranslationParams = Field(..., description="Translation parameters")
+    _, batch_size = worker_common.get_gate_limits()
+    order, sorted_inputs = worker_common.prepare_batch_inputs(inputs)
 
-class TranslationResponse(BaseModel):
-    result: Any = Field(..., description="The translation result")
+    tokenizer.src_lang = src_lang
+    source_tokens = [tokenizer.convert_ids_to_tokens(tokenizer.encode(text)) for text in sorted_inputs]
+    target_prefix = [[tgt_lang]] * len(source_tokens)
 
-def process_item(item: Any) -> Any:
-    if isinstance(item, dict):
-        return {str(k): process_item(v) for k, v in item.items()}
-    if isinstance(item, list):
-        return [process_item(i) for i in item]
-    return item
+    results = translator.translate_batch(
+        source_tokens,
+        target_prefix=target_prefix,
+        max_batch_size=batch_size,
+        max_decoding_length=400,
+        beam_size=4,
+    )
 
-def initialize_model() -> None:
-    """Initialize the global model and tokenizer if they haven't been loaded yet."""
-    global model, tokenizer
-    if model is None or tokenizer is None:
-        logger.info("Initializing model and tokenizer...")
-        model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
-        tokenizer = AutoTokenizer.from_pretrained(model_name)
-        logger.info("Model and tokenizer initialized successfully.")
+    outputs: List[Dict[str, str]] = []
+    for result in results:
+        tokens = list(result.hypotheses[0])
+        if tokens and tokens[0] == tgt_lang:
+            tokens = tokens[1:]
+        if tokens and tokens[-1] in {"</s>", "<pad>"}:
+            tokens = tokens[:-1]
+        text = tokenizer.convert_tokens_to_string(tokens).strip()
+        outputs.append({"translation_text": text})
 
-def load_translation_pipeline() -> Any:
-    """Load the translation pipeline using the global model and tokenizer."""
-    global model, tokenizer
-    cache_key = "translation"
-    
-    if cache_key not in TASK_CACHE:
-        # Ensure model and tokenizer are initialized
-        if model is None or tokenizer is None:
-            initialize_model()
-            
-        logger.info("Creating translation pipeline...")
-        TASK_CACHE[cache_key] = pipeline(
-            task="translation",
-            model=model,
-            tokenizer=tokenizer,
-            src_lang=None,  # Will be set per-request
-            tgt_lang=None   # Will be set per-request
-        )
-        logger.info("Translation pipeline loaded successfully.")
-    return TASK_CACHE[cache_key]
+    return worker_common.restore_batch_order(outputs, order)
+
+
+def _with_language(result: Any, src_lang: str, tgt_lang: str) -> Any:
+    processed = process_item(result)
+    if isinstance(processed, dict):
+        processed["src_lang"] = src_lang
+        processed["tgt_lang"] = tgt_lang
+    elif isinstance(processed, list):
+        processed = [
+            {**item, "src_lang": src_lang, "tgt_lang": tgt_lang} if isinstance(item, dict) else item
+            for item in processed
+        ]
+    return processed
+
 
 @router.get("/health", response_class=PlainTextResponse)
 async def health() -> str:
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
     return "healthy"
+
 
 @router.post("/run", response_model=TranslationResponse)
 async def run_translation(request: Union[TranslationRequest, Dict[str, Any]]) -> TranslationResponse:
-    # Update CPU history with a new snapshot (per-process usage)
-    current_cpu = process.cpu_percent(interval=None)
-    CPU_HISTORY.append(current_cpu)
-    if len(CPU_HISTORY) > MAX_HISTORY:
-        CPU_HISTORY.pop(0)
-    
-    # Calculate average
-    avg_cpu = sum(CPU_HISTORY) / len(CPU_HISTORY)
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
 
-    logger.info(f"ℹ️ Average CPU usage: {avg_cpu:.2f}%")
-    
-    if avg_cpu > MAX_LOAD:
-        logger.warning(f"⚠️ Average CPU usage too high: {avg_cpu:.2f}%")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Server is overloaded. Please try again later.",
-            headers={"Retry-After": "15"}
-        )
-
-    if isinstance(request, dict):
-        request = TranslationRequest(**request)
-    input_data = request.input_data
-    params = request.params
-    src_lang = params.src_lang
-    tgt_lang = params.tgt_lang
-    
-    if not input_data or not params or not src_lang or not tgt_lang:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Input data, src_lang, and tgt_lang are required"
-        )
-    if isinstance(input_data, str):
-        input_data = [input_data]
+    max_queue, _ = worker_common.get_gate_limits()
+    await worker_common.acquire_inference_slot(max_queue)
     try:
-        model = load_translation_pipeline()
-        # mbart requires forced_bos_token_id for target language
-        # Set the source and target languages for the model
-        model.model.config.forced_bos_token_id = model.tokenizer.lang_code_to_id[tgt_lang]
-        model.tokenizer.src_lang = src_lang
-        
-        # Perform the translation
-        result = model(
-            input_data,
-            src_lang=src_lang,
-            tgt_lang=tgt_lang,
-            max_length=400  # Add reasonable max length
-        )
-        processed_result = process_item(result)
-        # Add language information to the result
-        if isinstance(processed_result, dict):
-            processed_result['src_lang'] = src_lang
-            processed_result['tgt_lang'] = tgt_lang
-        elif isinstance(processed_result, list):
-            processed_result = [
-                {**item, 'src_lang': src_lang, 'tgt_lang': tgt_lang}
-                if isinstance(item, dict) else item
-                for item in processed_result
-            ]
-        return TranslationResponse(result=processed_result)
-    except Exception as e:
-        logger.error(f"Error processing translation: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred"
-        )
+        async with worker_common._gate:
+            if isinstance(request, dict):
+                request = TranslationRequest(**request)
+            input_data = request.input_data
+            params = request.params
+            src_lang = params.src_lang
+            tgt_lang = params.tgt_lang
+            if not input_data or not params or not src_lang or not tgt_lang:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Input data, src_lang, and tgt_lang are required",
+                )
+            inputs = [input_data] if isinstance(input_data, str) else list(input_data)
+            try:
+                result = await asyncio.to_thread(_infer, inputs, src_lang, tgt_lang)
+            except Exception as e:
+                logger.error(f"Error processing translation: {str(e)}", exc_info=True)
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="An unexpected error occurred",
+                )
+            return TranslationResponse(result=_with_language(result, src_lang, tgt_lang))
+    finally:
+        worker_common.release_waiting_slot()
+
 
 app.include_router(router)
 
-# ------------------------
-# CLI Entry Point
-# ------------------------
 
 if __name__ == "__main__":
     import argparse
@@ -197,8 +203,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Translation service utility")
     parser.add_argument("--load-pipe", action="store_true", help="Load the translation pipeline and exit")
     args = parser.parse_args()
-    initialize_model()
+    worker_common.apply_torch_threads()
 
     if args.load_pipe:
-        print("Pipeline loaded successfully.")
-        sys.exit(0)
+        try:
+            load_translation_model()
+            print("Pipeline loaded successfully.")
+            sys.exit(0)
+        except Exception as e:
+            print(f"Failed to load pipeline: {str(e)}")
+            sys.exit(1)
+
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=5000)

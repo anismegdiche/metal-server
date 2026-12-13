@@ -2,6 +2,7 @@
 FROM metal-ai-engine-base-text:1.0.0
 
 ENV PYTHONUNBUFFERED=1
+ENV HF_HUB_DISABLE_XET=1
 
 WORKDIR /app
 
@@ -10,15 +11,22 @@ WORKDIR /app
 
 # Copy requirements and install dependencies
 # Base image already has torch/transformers on CPU
-COPY requirements.txt ./
+COPY text/emotion-detection/requirements.txt ./
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY app.py ./
+
+# Pre-download model weights at build time so the image is ready offline.
+ARG MODEL_NAME=j-hartmann/emotion-english-distilroberta-base
+ENV MODEL_NAME=${MODEL_NAME}
+RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME']); print('model cached at', p)"
+
+COPY worker_common.py ./worker_common.py
+COPY text/emotion-detection/app.py ./
 
 # Health check endpoint (uses curl)
-HEALTHCHECK --interval=10s --timeout=10s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=10s --timeout=10s --start-period=30s --retries=3 \
     CMD curl -f http://127.0.0.1:5000/text-emotion-detection/health || exit 1
 
 EXPOSE 5000

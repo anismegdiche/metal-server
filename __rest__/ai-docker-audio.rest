@@ -18,7 +18,7 @@ GET {{apiUrl}}/tasks
 POST {{apiUrl}}:5401/audio-audio-classification/run
 Content-Type: application/json
 
-< ../data/audio_b64/angry-man.wav.b64
+< ../../metal-tests/fs-storage/audio_b64/angry-man.wav.b64
 
 # Response
 # {
@@ -46,7 +46,7 @@ Content-Type: application/json
 POST {{apiUrl}}:5402/audio-automatic-speech-recognition/run
 Content-Type: application/json
 
-< ../data/audio_b64/harvard.wav.b64
+< ../../metal-tests/fs-storage/audio_b64/harvard.wav.b64
 
 # Response
 # {
@@ -82,7 +82,7 @@ Content-Type: application/json
 # Content-Disposition: form-data; name="file"; filename="{{audioFile}}"
 # Content-Type: audio/wav
 
-# < ../data/audio/{{audioFile}}
+# < ../../metal-tests/fs-storage/audio/{{audioFile}}
 # --sep--
 
 # # Response will contain separated audio sources
@@ -103,7 +103,7 @@ Content-Type: application/json
 # Content-Disposition: form-data; name="file"; filename="{{audioFile}}"
 # Content-Type: audio/wav
 
-# < ../data/audio/{{audioFile}}
+# < ../../metal-tests/fs-storage/audio/{{audioFile}}
 # --enhance--
 
 # # Response contains enhanced audio
@@ -122,7 +122,7 @@ Content-Type: application/json
 # Content-Disposition: form-data; name="file"; filename="{{audioFile}}"
 # Content-Type: audio/wav
 
-# < ../data/audio/{{audioFile}}
+# < ../../metal-tests/fs-storage/audio/{{audioFile}}
 # --superres--
 
 # # Response contains upsampled audio
@@ -141,5 +141,5 @@ Content-Type: application/json
 # # Content-Disposition: form-data; name="file"; filename="{{audioFile}}"
 # # Content-Type: audio/wav
 
-# # < ../data/audio/{{audioFile}}
+# # < ../../metal-tests/fs-storage/audio/{{audioFile}}
 # # --audio--

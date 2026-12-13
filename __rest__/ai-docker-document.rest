@@ -1,0 +1,57 @@
+# Base URL
+@apiUrl = http://127.0.0.1
+
+# Docling services (document engine). input_data is base64: PDF, PNG, JPEG or TIFF.
+# Below uses the local test photo; swap in a base64 PDF for the full pipeline.
+@pdf = <PDF-base64-here>
+
+### Health Check
+GET {{apiUrl}}:5501/document-parsing/health
+
+### @name document-parsing
+POST {{apiUrl}}:5501/document-parsing/run
+Content-Type: application/json
+
+{
+  "input_data": "{{pdf}}",
+  "params": { "format": "markdown", "ocr": true, "max_pages": 10 }
+}
+
+# params: format = markdown | text | html | json (default markdown), ocr (default true), max_pages (<= 100)
+# Response
+# {
+#   "result": {
+#     "content": "# Title\n\nBody text ...",
+#     "pages": 3,
+#     "tables": 1
+#   }
+# }
+# content follows params.format (json = the full Docling document); tables is the table count.
+
+### @name document-parsing-image
+POST {{apiUrl}}:5501/document-parsing/run
+Content-Type: application/json
+
+< ../../metal-tests/fs-storage/image_b64/photo1.jpeg.json
+
+# Response: same shape, pages = 1, content extracted from the bitmap through RapidOCR.
+
+### Health Check
+GET {{apiUrl}}:5502/document-table-extraction/health
+
+### @name document-table-extraction
+POST {{apiUrl}}:5502/document-table-extraction/run
+Content-Type: application/json
+
+{
+  "input_data": "{{pdf}}",
+  "params": { "ocr": true, "max_pages": 10 }
+}
+
+# params: ocr (default true), max_pages (<= 100)
+# Response
+# {
+#   "result": [
+#     { "page": 1, "columns": ["Product", "Qty", "Price"], "rows": [ { "Product": "A", "Qty": "2", "Price": "10" } ] }
+#   ]
+# }

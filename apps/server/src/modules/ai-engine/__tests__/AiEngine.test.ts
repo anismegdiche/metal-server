@@ -5,6 +5,8 @@ import { AI_ENGINE } from "../@consts"
 import { AiDocker } from "../AiDocker"
 import { AiEngine } from "../AiEngine"
 import type { IAiEngine } from "../base/IAiEngine"
+import { BaseImageDockerService, BaseTextDockerService } from "../docker-services/BaseDockerService"
+import { GliClassDockerService, SentenceTransformersDockerService } from "../docker-services/ModelDockerService"
 
 vi.mock("../../core/ConfigManager")
 vi.mock("../AiDocker", () => ({
@@ -85,15 +87,59 @@ describe("AiEngine", () => {
 		it("should initialize docker and build images before creating providers", async () => {
 			vi.mocked(ConfigManager.Has).mockReturnValue(true)
 			PlansManager.Config = {
-				p1: { steps: [{ run: { ai: AI_ENGINE.TEXT, task: "t1" } }, { run: { ai: AI_ENGINE.IMAGE, task: "t2" } }] },
+				p1: {
+					steps: [
+						{ run: { ai: AI_ENGINE.TEXT, task: "similarity" } },
+						{ run: { ai: AI_ENGINE.TEXT, task: "zero-shot-classification-xx" } },
+						{ run: { ai: AI_ENGINE.IMAGE, task: "object-detection" } },
+					],
+				},
 			} as any
 			const createAllSpy = vi.spyOn(AiEngine, "CreateAll").mockResolvedValue(undefined)
 
 			await AiEngine.Init()
 
 			expect(AiDocker.Init).toHaveBeenCalled()
-			expect(AiDocker.BuildServiceImage).toHaveBeenCalledTimes(2)
+			// base images first, then only the model images the tasks build FROM
+			expect(vi.mocked(AiDocker.BuildServiceImage).mock.calls.map(([service]) => service.ImageName)).toEqual([
+				BaseTextDockerService.ImageName,
+				BaseImageDockerService.ImageName,
+				GliClassDockerService.ImageName,
+				SentenceTransformersDockerService.ImageName,
+			])
 			expect(createAllSpy).toHaveBeenCalled()
+		})
+
+		it("should not build model images the tasks do not use", async () => {
+			vi.mocked(ConfigManager.Has).mockReturnValue(true)
+			PlansManager.Config = {
+				p1: { steps: [{ run: { ai: AI_ENGINE.TEXT, task: "translation" } }, { run: { ai: AI_ENGINE.IMAGE, task: "t2" } }] },
+			} as any
+			vi.spyOn(AiEngine, "CreateAll").mockResolvedValue(undefined)
+
+			await AiEngine.Init()
+
+			const built = vi.mocked(AiDocker.BuildServiceImage).mock.calls.map(([service]) => service.ImageName)
+			expect(built).toEqual([BaseTextDockerService.ImageName, BaseImageDockerService.ImageName])
+		})
+
+		it("should build the base and model images of the document, data and audio engines", async () => {
+			vi.mocked(ConfigManager.Has).mockReturnValue(true)
+			PlansManager.Config = {
+				p1: {
+					steps: [
+						{ run: { ai: AI_ENGINE.DOCUMENT, task: "parsing" } },
+						{ run: { ai: AI_ENGINE.DATA, task: "column-type-detection" } },
+						{ run: { ai: AI_ENGINE.AUDIO, task: "speaker-diarization" } },
+					],
+				},
+			} as any
+			vi.spyOn(AiEngine, "CreateAll").mockResolvedValue(undefined)
+
+			await AiEngine.Init()
+
+			const built = vi.mocked(AiDocker.BuildServiceImage).mock.calls.map(([service]) => service.Name)
+			expect(built).toEqual(["base-text", "base-image", "base-audio", "model-gliner", "model-docling", "model-whisper"])
 		})
 	})
 

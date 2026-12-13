@@ -1,73 +1,43 @@
-FROM python:3.11-slim as builder
-
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+FROM python:3.11-slim-bookworm
 
 WORKDIR /app
 
-# Create and activate virtual environment
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-# Install Python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Final stage
-FROM python:3.11-slim
-
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Install system dependencies and Tesseract OCR
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
     tesseract-ocr \
+    tesseract-ocr-all \
     libtesseract-dev \
     libleptonica-dev \
     pkg-config \
+    gcc \
+    g++ \
+    libgomp1 \
+    libc6-dev \
     wget \
-    curl \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    libgl1 \
+    libglib2.0-0 \
+    curl && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Set environment variables
+# Set Tesseract data directory
 ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONPATH=/app
+RUN mkdir -p $TESSDATA_PREFIX
 
-# Create tessdata directory with correct permissions
-RUN mkdir -p ${TESSDATA_PREFIX} \
-    && chmod 755 ${TESSDATA_PREFIX}
+# Copy requirements first for better caching
+COPY ocr/requirements.txt .
 
-# Install minimal set of languages by default
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    tesseract-ocr-eng \
-    tesseract-ocr-fra \
-    && rm -rf /var/lib/apt/lists/*
+# Install Python dependencies
+RUN pip install --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements.txt
 
-# Copy Python virtual environment from builder
-COPY --from=builder /opt/venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
+COPY ocr/app.py .
+COPY worker_common.py ./worker_common.py
 
-# Create non-root user
-RUN useradd -m appuser && \
-    mkdir -p /app && \
-    chown -R appuser:appuser /app
+HEALTHCHECK --interval=10s --timeout=10s --start-period=10s --retries=3 \
+  CMD curl -f http://127.0.0.1:5000/ocr/health || exit 1
 
-WORKDIR /app
-
-# Copy application code
-COPY --chown=appuser:appuser app.py .
-
-# Switch to non-root user
-USER appuser
-
-# Expose the port the app runs on
 EXPOSE 5000
 
-# Health check
-HEALTHCHECK --interval=10s --timeout=10s --start-period=10s --retries=3 \
-    CMD curl -f http://127.0.0.1:5000/ocr/health || exit 1
-
-# Run the application with uvicorn
+# Default command
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]

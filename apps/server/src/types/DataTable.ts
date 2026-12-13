@@ -22,7 +22,6 @@ import { Utils } from "../utils/Utils"
 import type { TFields, TMetaData, TOrderBy, TRow, TSnapshotInfo } from "./DataTableTypes"
 import { DT_SYS_FIELDS, SORT_ORDER, z_SORT_ORDER, z_TOrderBy, z_TRow } from "./DataTableTypes"
 
-
 // constants
 export { SORT_ORDER }
 
@@ -1121,7 +1120,11 @@ export class DataTable extends clsClonable {
 	}
 
 	@Logger.LogFunction(true)
-	async RowsMap(fnMap: (row: Partial<TRow>) => Promise<TRow | undefined>, condition?: string): Promise<this> {
+	async RowsMap(
+		fnMap: (row: Partial<TRow>) => Promise<TRow | undefined>,
+		condition?: string,
+		options: { concurrency?: number } = {},
+	): Promise<this> {
 		if (!fnMap) {
 			Logger.Warn(`${Logger.Out} DataTable.RowsMap: No map function provided`)
 			return this
@@ -1133,6 +1136,7 @@ export class DataTable extends clsClonable {
 			return this
 		}
 
+		const concurrency = Math.max(1, Math.floor(options.concurrency ?? 1))
 		const cnx = await this.DuckConnection()
 
 		try {
@@ -1144,19 +1148,21 @@ export class DataTable extends clsClonable {
 			})
 
 			let processedCount = 0
-			const batchSize = 50 // Process updates in batches to avoid memory issues
+			const commitBatchSize = 50 // Commit in batches to avoid the transaction getting too large
+			let pending: Partial<TRow>[] = []
 
-			for await (const rowData of iterator) {
-				try {
-					const { __idx__ } = rowData
+			const _flush = async () => {
+				if (pending.length === 0) return
+
+				const mapped = await Promise.all(pending.map(async (row) => ({ __idx__: row.__idx__, row: await fnMap(row) })))
+				pending = []
+
+				for (const { __idx__, row } of mapped) {
+					if (row === undefined) continue
 
 					Assert.Var<string>(__idx__, "Row missing index")
 
-					const _updatedRow = await fnMap(rowData)
-
-					if (_updatedRow === undefined) continue
-
-					const __data__ = JsonUtils.Stringify(_updatedRow)
+					const __data__ = JsonUtils.Stringify(row)
 					await cnx.run(
 						`
 						UPDATE 
@@ -1170,16 +1176,18 @@ export class DataTable extends clsClonable {
 
 					processedCount++
 
-					// Commit in batches to avoid transaction getting too large
-					if (processedCount % batchSize === 0) {
+					if (processedCount % commitBatchSize === 0) {
 						await cnx.run("COMMIT")
 						await cnx.run("BEGIN TRANSACTION")
 					}
-				} catch (err) {
-					Logger.Error(`DataTable.RowsMap: Error processing row: ${JsonUtils.Stringify(err)}`)
-					throw err
 				}
 			}
+
+			for await (const rowData of iterator) {
+				pending.push(rowData)
+				if (pending.length >= concurrency) await _flush()
+			}
+			await _flush()
 
 			await cnx.run("COMMIT")
 			Logger.Debug(`${Logger.Out} DataTable.RowsMap: Processed ${processedCount} rows successfully`)

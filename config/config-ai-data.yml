@@ -1,0 +1,104 @@
+version: "0.5"
+
+server:
+  port: 3000
+  verbosity: debug
+  timezone: UTC
+  request-limit: 100mb
+  response-limit: 100mb
+  authentication:
+    provider: local
+    default-role: all
+  cache:
+    provider: memory
+    database: cache
+    options:
+      autocreate: true
+
+roles:
+  all: lacrud
+
+users:
+  myapiuser:
+    password: myStr@ngpa$$w0rd
+
+sources:
+  src-fs:
+    provider: storage
+    options:
+      storage-mode: folders
+      storage-type: fs
+      folder: ./data/
+  src-json:
+    provider: storage
+    options:
+      storage-mode: files
+      storage-type: fs
+      folder: ./data/
+      autocreate: true
+      content:
+        "*.json":
+          content-type: json
+          json-path: rows
+
+  src-myplan:
+    provider: plans
+
+schemas:
+  fs:
+    source: src-fs
+  myplan:
+    source: src-myplan
+  json:
+    source: src-json
+
+schedules:
+  "p1":
+    plan: myplan
+    entity: myentity
+    cron: "@start"
+
+plans:
+  myplan:
+    myentity:
+      steps:
+        # ./data/sales.json: { "rows": [ { "product": "A", "email": "a@b.fr", "amount": 120.5, "history": [12, 15, 14, 18, 21, 19, 24] } ] }
+        - select:
+            schema: json
+            entity: sales.json
+
+        # table-level: every row is scored against the others
+        - run:
+            ai: data
+            task: anomaly-detection
+            params:
+              contamination: auto
+            input: amount
+            output:
+              amount_outlier: ${{ $result.anomaly?.outlier ?? false }}
+              amount_anomaly_score: ${{ $result.anomaly?.score }}
+
+        # one series per row
+        - run:
+            ai: data
+            task: forecasting
+            params:
+              horizon: 3
+            input: history
+            output:
+              forecast: ${{ $result.forecast.values }}
+              forecast_low: ${{ $result.forecast.quantiles['0.1'] }}
+              forecast_high: ${{ $result.forecast.quantiles['0.9'] }}
+
+        # table-level: semantic type of the column
+        - run:
+            ai: data
+            task: column-type-detection
+            input: email
+            output:
+              email_column_type: ${{ $result.column.type }}
+              email_value_type: ${{ $result.value.type }}
+
+        - insert:
+            schema: json
+            entity: sales-enriched.json

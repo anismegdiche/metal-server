@@ -115,6 +115,37 @@ export const ON_ERROR_FIELDS: StepField[] = [
   { name: 'sink.error-field', label: 'Error field name', type: 'text', hint: 'Sink strategy only', group: 'Sink' }
 ]
 
+const VALUE_TYPES = [
+  { label: 'Date', value: 'date' },
+  { label: 'Amount', value: 'amount' },
+  { label: 'Number', value: 'number' },
+  { label: 'Quantity', value: 'quantity' }
+]
+
+const DATE_ORDERS = [
+  { label: 'Day / Month / Year', value: 'DMY' },
+  { label: 'Month / Day / Year', value: 'MDY' },
+  { label: 'Year / Month / Day', value: 'YMD' }
+]
+
+const ANONYMIZATION_METHODS = [
+  { label: 'Blur', value: 'blur' },
+  { label: 'Pixelate', value: 'pixelate' },
+  { label: 'Fill', value: 'fill' }
+]
+
+const IMAGE_FORMATS = [
+  { label: 'JPEG', value: 'jpeg' },
+  { label: 'PNG', value: 'png' }
+]
+
+const DOCUMENT_FORMATS = [
+  { label: 'Markdown', value: 'markdown' },
+  { label: 'Text', value: 'text' },
+  { label: 'HTML', value: 'html' },
+  { label: 'JSON', value: 'json' }
+]
+
 const JOIN_TYPES = [
   { label: 'Left', value: 'left' },
   { label: 'Right', value: 'right' },
@@ -180,6 +211,186 @@ const TRANSLATION_LANGS: StepFieldOption[] = [
   { label: 'Portuguese', value: 'pt_PT' },
   { label: 'Russian', value: 'ru_RU' },
   { label: 'Spanish', value: 'es_ES' }
+]
+
+/** Language codes accepted by the `keyword-extraction` task (`TEXT_KEYWORD_EXTRACTION_ISO` = `TEXT_LANGUAGE_DETECTION_ISO` on the server) */
+const KEYWORD_EXTRACTION_LANGS: StepFieldOption[] = [
+  { label: 'Afrikaans', value: 'af_ZA' },
+  { label: 'Albanian', value: 'sq_AL' },
+  { label: 'Alemannic', value: 'als_XX' },
+  { label: 'Amharic', value: 'am_ET' },
+  { label: 'Arabic', value: 'ar_AR' },
+  { label: 'Aragonese', value: 'an_ES' },
+  { label: 'Armenian', value: 'hy_AM' },
+  { label: 'Assamese', value: 'as_IN' },
+  { label: 'Asturian', value: 'ast_ES' },
+  { label: 'Avaric', value: 'av_RU' },
+  { label: 'Azerbaijani', value: 'az_AZ' },
+  { label: 'Bangla', value: 'bn_IN' },
+  { label: 'Bashkir', value: 'ba_RU' },
+  { label: 'Basque', value: 'eu_ES' },
+  { label: 'Bavarian', value: 'bar_DE' },
+  { label: 'Belarusian', value: 'be_BY' },
+  { label: 'Bhojpuri', value: 'bh_IN' },
+  { label: 'Bikol', value: 'bcl_PH' },
+  { label: 'Bishnupriya', value: 'bpy_IN' },
+  { label: 'Bosnian', value: 'bs_BA' },
+  { label: 'Breton', value: 'br_FR' },
+  { label: 'Bulgarian', value: 'bg_BG' },
+  { label: 'Buriat', value: 'bxr_RU' },
+  { label: 'Burmese', value: 'my_MM' },
+  { label: 'Cantonese', value: 'yue_HK' },
+  { label: 'Catalan', value: 'ca_ES' },
+  { label: 'Cebuano', value: 'ceb_PH' },
+  { label: 'Central Kurdish', value: 'ckb_IQ' },
+  { label: 'Chavacano', value: 'cbk_PH' },
+  { label: 'Chechen', value: 'ce_RU' },
+  { label: 'Chinese', value: 'zh_CN' },
+  { label: 'Chuvash', value: 'cv_RU' },
+  { label: 'Cornish', value: 'kw_GB' },
+  { label: 'Corsican', value: 'co_FR' },
+  { label: 'Croatian', value: 'hr_HR' },
+  { label: 'Czech', value: 'cs_CZ' },
+  { label: 'Danish', value: 'da_DK' },
+  { label: 'Divehi', value: 'dv_MV' },
+  { label: 'Doteli', value: 'dty_NP' },
+  { label: 'Dutch', value: 'nl_NL' },
+  { label: 'Egyptian Arabic', value: 'arz_EG' },
+  { label: 'Emilian-Romagnol', value: 'eml_IT' },
+  { label: 'English', value: 'en_EN' },
+  { label: 'Erzya', value: 'myv_RU' },
+  { label: 'Esperanto', value: 'eo_XX' },
+  { label: 'Estonian', value: 'et_EE' },
+  { label: 'Fiji Hindi', value: 'hif_FJ' },
+  { label: 'Filipino', value: 'tl_XX' },
+  { label: 'Finnish', value: 'fi_FI' },
+  { label: 'French', value: 'fr_FR' },
+  { label: 'Galician', value: 'gl_ES' },
+  { label: 'Georgian', value: 'ka_GE' },
+  { label: 'German', value: 'de_DE' },
+  { label: 'Greek', value: 'el_GR' },
+  { label: 'Guarani', value: 'gn_PY' },
+  { label: 'Gujarati', value: 'gu_IN' },
+  { label: 'Haitian Creole', value: 'ht_HT' },
+  { label: 'Hebrew', value: 'he_IL' },
+  { label: 'Hindi', value: 'hi_IN' },
+  { label: 'Hungarian', value: 'hu_HU' },
+  { label: 'Icelandic', value: 'is_IS' },
+  { label: 'Ido', value: 'io_XX' },
+  { label: 'Iloko', value: 'ilo_PH' },
+  { label: 'Indonesian', value: 'id_ID' },
+  { label: 'Interlingua', value: 'ia_XX' },
+  { label: 'Interlingue', value: 'ie_XX' },
+  { label: 'Irish', value: 'ga_IE' },
+  { label: 'Italian', value: 'it_IT' },
+  { label: 'Japanese', value: 'ja_JP' },
+  { label: 'Javanese', value: 'jv_ID' },
+  { label: 'Kalmyk', value: 'xal_RU' },
+  { label: 'Kannada', value: 'kn_IN' },
+  { label: 'Karachay-Balkar', value: 'krc_RU' },
+  { label: 'Kazakh', value: 'kk_KZ' },
+  { label: 'Khmer', value: 'km_KH' },
+  { label: 'Komi', value: 'kv_RU' },
+  { label: 'Konkani', value: 'gom_IN' },
+  { label: 'Korean', value: 'ko_KR' },
+  { label: 'Kurdish', value: 'ku_TR' },
+  { label: 'Kyrgyz', value: 'ky_KG' },
+  { label: 'Lao', value: 'lo_LA' },
+  { label: 'Latin', value: 'la_VA' },
+  { label: 'Latvian', value: 'lv_LV' },
+  { label: 'Lezghian', value: 'lez_RU' },
+  { label: 'Limburgish', value: 'li_NL' },
+  { label: 'Lithuanian', value: 'lt_LT' },
+  { label: 'Lojban', value: 'jbo_XX' },
+  { label: 'Lombard', value: 'lmo_IT' },
+  { label: 'Low German', value: 'nds_DE' },
+  { label: 'Lower Sorbian', value: 'dsb_DE' },
+  { label: 'Luxembourgish', value: 'lb_LU' },
+  { label: 'Macedonian', value: 'mk_MK' },
+  { label: 'Maithili', value: 'mai_IN' },
+  { label: 'Malagasy', value: 'mg_MG' },
+  { label: 'Malay', value: 'ms_MY' },
+  { label: 'Malayalam', value: 'ml_IN' },
+  { label: 'Maltese', value: 'mt_MT' },
+  { label: 'Manx', value: 'gv_IM' },
+  { label: 'Marathi', value: 'mr_IN' },
+  { label: 'Mari', value: 'mhr_RU' },
+  { label: 'Mazanderani', value: 'mzn_IR' },
+  { label: 'Minangkabau', value: 'min_ID' },
+  { label: 'Mingrelian', value: 'xmf_GE' },
+  { label: 'Mirandese', value: 'mwl_PT' },
+  { label: 'Mongolian', value: 'mn_MN' },
+  { label: 'Nahuatl', value: 'nah_MX' },
+  { label: 'Neapolitan', value: 'nap_IT' },
+  { label: 'Nepali', value: 'ne_NP' },
+  { label: 'Newari', value: 'new_NP' },
+  { label: 'Northern Frisian', value: 'frr_DE' },
+  { label: 'Northern Luri', value: 'lrc_IR' },
+  { label: 'Norwegian', value: 'no_NO' },
+  { label: 'Norwegian Nynorsk', value: 'nn_NO' },
+  { label: 'Occitan', value: 'oc_FR' },
+  { label: 'Odia', value: 'or_IN' },
+  { label: 'Ossetic', value: 'os_RU' },
+  { label: 'Palatine German', value: 'pfl_DE' },
+  { label: 'Pampanga', value: 'pam_PH' },
+  { label: 'Pashto', value: 'ps_AF' },
+  { label: 'Persian', value: 'fa_IR' },
+  { label: 'Piedmontese', value: 'pms_IT' },
+  { label: 'Polish', value: 'pl_PL' },
+  { label: 'Portuguese', value: 'pt_PT' },
+  { label: 'Punjabi', value: 'pa_IN' },
+  { label: 'Quechua', value: 'qu_PE' },
+  { label: 'Romanian', value: 'ro_RO' },
+  { label: 'Romansh', value: 'rm_CH' },
+  { label: 'Russian', value: 'ru_RU' },
+  { label: 'Rusyn', value: 'rue_UA' },
+  { label: 'Sanskrit', value: 'sa_IN' },
+  { label: 'Sardinian', value: 'sc_IT' },
+  { label: 'Scots', value: 'sco_GB' },
+  { label: 'Scottish Gaelic', value: 'gd_GB' },
+  { label: 'Serbian', value: 'sr_RS' },
+  { label: 'Serbian (Latin)', value: 'sh_HR' },
+  { label: 'Sicilian', value: 'scn_IT' },
+  { label: 'Sindhi', value: 'sd_PK' },
+  { label: 'Sinhala', value: 'si_LK' },
+  { label: 'Slovak', value: 'sk_SK' },
+  { label: 'Slovenian', value: 'sl_SI' },
+  { label: 'Somali', value: 'so_SO' },
+  { label: 'South Azerbaijani', value: 'azb_IR' },
+  { label: 'Spanish', value: 'es_ES' },
+  { label: 'Sundanese', value: 'su_ID' },
+  { label: 'Swahili', value: 'sw_KE' },
+  { label: 'Swedish', value: 'sv_SE' },
+  { label: 'Tajik', value: 'tg_TJ' },
+  { label: 'Tamil', value: 'ta_IN' },
+  { label: 'Tatar', value: 'tt_RU' },
+  { label: 'Telugu', value: 'te_IN' },
+  { label: 'Thai', value: 'th_TH' },
+  { label: 'Tibetan', value: 'bo_CN' },
+  { label: 'Turkish', value: 'tr_TR' },
+  { label: 'Turkmen', value: 'tk_TM' },
+  { label: 'Tuvinian', value: 'tyv_RU' },
+  { label: 'Ukrainian', value: 'uk_UA' },
+  { label: 'Upper Sorbian', value: 'hsb_DE' },
+  { label: 'Urdu', value: 'ur_PK' },
+  { label: 'Uyghur', value: 'ug_CN' },
+  { label: 'Uzbek', value: 'uz_UZ' },
+  { label: 'Venetian', value: 'vec_IT' },
+  { label: 'Veps', value: 'vep_RU' },
+  { label: 'Vietnamese', value: 'vi_VN' },
+  { label: 'Volapük', value: 'vo_XX' },
+  { label: 'Walloon', value: 'wa_BE' },
+  { label: 'Waray', value: 'war_PH' },
+  { label: 'Welsh', value: 'cy_GB' },
+  { label: 'West Flemish', value: 'vls_BE' },
+  { label: 'Western Frisian', value: 'fy_NL' },
+  { label: 'Western Mari', value: 'mrj_RU' },
+  { label: 'Western Panjabi', value: 'pnb_PK' },
+  { label: 'Wu Chinese', value: 'wuu_CN' },
+  { label: 'Yakut', value: 'sah_RU' },
+  { label: 'Yiddish', value: 'yi_IL' },
+  { label: 'Yoruba', value: 'yo_NG' },
+  { label: 'Zaza', value: 'diq_TR' }
 ]
 
 /** Common `run` step fields shared by every AI task preset */
@@ -362,6 +573,22 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
+    key: 'run-ocr-handwriting-to-string',
+    label: 'OCR · Handwriting to string',
+    icon: 'i-lucide-pen-line',
+    color: 'primary',
+    category: 'AI',
+    ai: 'ocr',
+    task: 'handwriting-to-string',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
     key: 'run-text-emotion-detection',
     label: 'Text · Emotion detection',
     icon: 'i-lucide-smile',
@@ -379,22 +606,6 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
-    key: 'run-text-fill-mask',
-    label: 'Text · Fill mask',
-    icon: 'i-lucide-ellipsis',
-    color: 'primary',
-    category: 'AI',
-    ai: 'text',
-    task: 'fill-mask',
-    supportsOnError: true,
-    supportsScopeRow: true,
-    defaultParams: { input: '', output: {} },
-    formFields: [
-      RUN_INPUT,
-      RUN_OUTPUT
-    ]
-  },
-  {
     key: 'run-text-keyword-extraction',
     label: 'Text · Keyword extraction',
     icon: 'i-lucide-tag',
@@ -404,9 +615,11 @@ export const STEP_REGISTRY: StepMeta[] = [
     task: 'keyword-extraction',
     supportsOnError: true,
     supportsScopeRow: true,
-    defaultParams: { input: '', output: {} },
+    defaultParams: { input: '', output: {}, params: { top: 5 } },
     formFields: [
       RUN_INPUT,
+      { name: 'params.top', label: 'Top keywords', type: 'number', min: 1, expression: true, hint: 'Number of keywords to return', group: 'Text' },
+      { name: 'params.lang', label: 'Language', type: 'select', options: KEYWORD_EXTRACTION_LANGS, expression: true, hint: 'Leave empty to detect the language of each text', group: 'Text' },
       RUN_OUTPUT
     ]
   },
@@ -423,23 +636,6 @@ export const STEP_REGISTRY: StepMeta[] = [
     defaultParams: { input: '', output: {} },
     formFields: [
       RUN_INPUT,
-      RUN_OUTPUT
-    ]
-  },
-  {
-    key: 'run-text-paraphrase-detection',
-    label: 'Text · Paraphrase detection',
-    icon: 'i-lucide-quote',
-    color: 'primary',
-    category: 'AI',
-    ai: 'text',
-    task: 'paraphrase-detection',
-    supportsOnError: true,
-    supportsScopeRow: true,
-    defaultParams: { input: '', output: {}, params: { target: '' } },
-    formFields: [
-      RUN_INPUT,
-      { name: 'params.target', label: 'Target text', type: 'text', expression: true, hint: 'Text to compare against the input', group: 'Text' },
       RUN_OUTPUT
     ]
   },
@@ -461,19 +657,20 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
-    key: 'run-text-sentence-similarity',
-    label: 'Text · Sentence similarity',
+    key: 'run-text-similarity',
+    label: 'Text · Similarity',
     icon: 'i-lucide-scale',
     color: 'primary',
     category: 'AI',
     ai: 'text',
-    task: 'sentence-similarity',
+    task: 'similarity',
     supportsOnError: true,
     supportsScopeRow: true,
     defaultParams: { input: '', output: {}, params: { sentences: [] } },
     formFields: [
       RUN_INPUT,
-      { name: 'params.sentences', label: 'Sentences', type: 'tags', expression: true, hint: 'Sentences to compare against the input', group: 'Text' },
+      { name: 'params.sentences', label: 'Sentences', type: 'tags', expression: true, hint: 'Sentences to compare against the input (one sentence = paraphrase check)', group: 'Text' },
+      { name: 'params.threshold', label: 'Threshold', type: 'number', min: 0, max: 1, expression: true, hint: 'Optional (0-1): adds match = score >= threshold to each result, e.g. 0.8 for paraphrases', group: 'Text' },
       RUN_OUTPUT
     ]
   },
@@ -509,25 +706,6 @@ export const STEP_REGISTRY: StepMeta[] = [
       RUN_INPUT,
       { name: 'params.min-length', label: 'Min length', type: 'number', min: 1, expression: true, group: 'Text' },
       { name: 'params.max-length', label: 'Max length', type: 'number', min: 1, expression: true, group: 'Text' },
-      RUN_OUTPUT
-    ]
-  },
-  {
-    key: 'run-text-text-generation',
-    label: 'Text · Text generation',
-    icon: 'i-lucide-wand-sparkles',
-    color: 'primary',
-    category: 'AI',
-    ai: 'text',
-    task: 'text-generation',
-    supportsOnError: true,
-    supportsScopeRow: true,
-    defaultParams: { input: '', output: {}, params: { 'max-length': 50, 'do-sample': true, 'temperature': 0.9 } },
-    formFields: [
-      RUN_INPUT,
-      { name: 'params.max-length', label: 'Max length', type: 'number', min: 1, expression: true, hint: 'Maximum length in tokens', group: 'Text' },
-      { name: 'params.do-sample', label: 'Do sample', type: 'switch', expression: true, hint: 'Sampling (true) or greedy decoding (false)', group: 'Text' },
-      { name: 'params.temperature', label: 'Temperature', type: 'number', min: 0.01, max: 2, expression: true, hint: 'Randomness (low = focused, high = creative)', group: 'Text' },
       RUN_OUTPUT
     ]
   },
@@ -584,19 +762,165 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
-    key: 'run-text-zero-shot-classification',
+    key: 'run-text-zero-shot-classification-xx',
     label: 'Text · Zero-shot classification',
     icon: 'i-lucide-list-filter',
     color: 'primary',
     category: 'AI',
     ai: 'text',
-    task: 'zero-shot-classification',
+    task: 'zero-shot-classification-xx',
     supportsOnError: true,
     supportsScopeRow: true,
     defaultParams: { input: '', output: {}, params: { labels: [] } },
     formFields: [
       RUN_INPUT,
       { name: 'params.labels', label: 'Labels', type: 'tags', expression: true, hint: 'Possible class labels', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-zero-shot-classification-en',
+    label: 'Text · Zero-shot classification (English)',
+    icon: 'i-lucide-list-filter',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'zero-shot-classification-en',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { labels: [] } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.labels', label: 'Labels', type: 'tags', expression: true, hint: 'Possible class labels (English, faster than the multilingual model)', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-pii-detection',
+    label: 'Text · PII detection',
+    icon: 'i-lucide-shield-alert',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'pii-detection',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.labels', label: 'PII types', type: 'tags', expression: true, hint: 'Leave empty for the default list (person, email, phone number, address, iban...)', group: 'Text' },
+      { name: 'params.threshold', label: 'Threshold', type: 'number', min: 0, max: 1, expression: true, hint: 'Minimum confidence (0-1, default 0.5)', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-entity-extraction',
+    label: 'Text · Entity extraction',
+    icon: 'i-lucide-tags',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'entity-extraction',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { labels: [] } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.labels', label: 'Entity types', type: 'tags', required: true, expression: true, hint: 'Any entity types, e.g. product, invoice number, contract date', group: 'Text' },
+      { name: 'params.threshold', label: 'Threshold', type: 'number', min: 0, max: 1, expression: true, hint: 'Minimum confidence (0-1, default 0.5)', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-structured-extraction',
+    label: 'Text · Structured extraction',
+    icon: 'i-lucide-braces',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'structured-extraction',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { template: {} } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.template', label: 'Template', type: 'json', required: true, hint: 'JSON template to fill, e.g. { "invoice_number": "", "total": "", "items": [] }', group: 'Text' },
+      { name: 'params.examples', label: 'Examples', type: 'json', hint: 'Optional: [{ "input": "...", "output": { ... } }]', group: 'Text' },
+      { name: 'params.max-tokens', label: 'Max tokens', type: 'number', min: 1, expression: true, hint: 'Maximum generated tokens (default 512)', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-embedding',
+    label: 'Text · Embedding',
+    icon: 'i-lucide-grid-3x3',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'embedding',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.normalize', label: 'Normalize', type: 'switch', expression: true, hint: 'Unit-length vectors (default on), cosine = dot product', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-few-shot-classification',
+    label: 'Text · Few-shot classification',
+    icon: 'i-lucide-list-checks',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'few-shot-classification',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { examples: {} } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.examples', label: 'Examples', type: 'json', required: true, hint: 'Example texts per label: { "billing": ["refund please"], "delivery": ["parcel late"] }', group: 'Text' },
+      { name: 'params.threshold', label: 'Threshold', type: 'number', min: 0, max: 1, expression: true, hint: 'Optional (0-1): below it, label is null', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-address-parsing',
+    label: 'Text · Address parsing',
+    icon: 'i-lucide-map-pin',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'address-parsing',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.language', label: 'Language', type: 'text', expression: true, hint: 'Optional ISO 639-1 hint, e.g. fr', group: 'Text' },
+      { name: 'params.country', label: 'Country', type: 'text', expression: true, hint: 'Optional ISO 3166-1 alpha-2 hint, e.g. FR', group: 'Text' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-text-value-normalization',
+    label: 'Text · Value normalization',
+    icon: 'i-lucide-wand-sparkles',
+    color: 'primary',
+    category: 'AI',
+    ai: 'text',
+    task: 'value-normalization',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { type: 'date' } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.type', label: 'Value type', type: 'select', options: VALUE_TYPES, required: true, expression: true, group: 'Text' },
+      { name: 'params.lang', label: 'Language', type: 'text', expression: true, hint: 'Optional ISO 639-1 hint, e.g. fr', group: 'Text' },
+      { name: 'params.date-order', label: 'Date order', type: 'select', options: DATE_ORDERS, expression: true, hint: 'For ambiguous dates like 03/04/2026', group: 'Text' },
+      { name: 'params.currency', label: 'Default currency', type: 'text', expression: true, hint: 'ISO 4217 code used when the text has none, e.g. EUR', group: 'Text' },
+      { name: 'params.timezone', label: 'Timezone', type: 'text', expression: true, hint: 'Optional, e.g. Europe/Paris', group: 'Text' },
       RUN_OUTPUT
     ]
   },
@@ -682,6 +1006,60 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
+    key: 'run-image-zero-shot-classification',
+    label: 'Image · Zero-shot classification',
+    icon: 'i-lucide-image-play',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'zero-shot-classification',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { labels: [] } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.labels', label: 'Labels', type: 'tags', required: true, expression: true, hint: 'Possible labels, in any language', group: 'Image' },
+      { name: 'params.template', label: 'Template', type: 'text', expression: true, hint: 'Optional sentence with {}, e.g. a photo of {}.', group: 'Image' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-image-barcode-reading',
+    label: 'Image · Barcode reading',
+    icon: 'i-lucide-scan-barcode',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'barcode-reading',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.formats', label: 'Formats', type: 'tags', expression: true, hint: 'Leave empty for all, e.g. QRCode, EAN13, Code128, DataMatrix', group: 'Image' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-image-anonymization',
+    label: 'Image · Anonymization',
+    icon: 'i-lucide-venetian-mask',
+    color: 'success',
+    category: 'AI',
+    ai: 'image',
+    task: 'anonymization',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.method', label: 'Method', type: 'select', options: ANONYMIZATION_METHODS, expression: true, hint: 'How faces are hidden (default blur)', group: 'Image' },
+      { name: 'params.threshold', label: 'Threshold', type: 'number', min: 0, max: 1, expression: true, hint: 'Face detection confidence (0-1, default 0.6)', group: 'Image' },
+      { name: 'params.format', label: 'Format', type: 'select', options: IMAGE_FORMATS, expression: true, hint: 'Output image format (default: same as input)', group: 'Image' },
+      RUN_OUTPUT
+    ]
+  },
+  {
     key: 'run-audio-audio-classification',
     label: 'Audio · Classification',
     icon: 'i-lucide-music',
@@ -710,6 +1088,113 @@ export const STEP_REGISTRY: StepMeta[] = [
     defaultParams: { input: '', output: {} },
     formFields: [
       RUN_INPUT,
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-audio-speaker-diarization',
+    label: 'Audio · Speaker diarization',
+    icon: 'i-lucide-users',
+    color: 'warning',
+    category: 'AI',
+    ai: 'audio',
+    task: 'speaker-diarization',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.speakers', label: 'Speakers', type: 'number', min: 1, max: 20, expression: true, hint: 'Exact number of speakers, when known', group: 'Audio' },
+      { name: 'params.max-speakers', label: 'Max speakers', type: 'number', min: 1, max: 20, expression: true, hint: 'Upper bound when the number is unknown (default 8)', group: 'Audio' },
+      { name: 'params.language', label: 'Language', type: 'text', expression: true, hint: 'Optional ISO 639-1 code (default: detected)', group: 'Audio' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-document-parsing',
+    label: 'Document · Parsing',
+    icon: 'i-lucide-file-search',
+    color: 'info',
+    category: 'AI',
+    ai: 'document',
+    task: 'parsing',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.format', label: 'Format', type: 'select', options: DOCUMENT_FORMATS, expression: true, hint: 'Output format (default markdown)', group: 'Document' },
+      { name: 'params.ocr', label: 'OCR', type: 'switch', expression: true, hint: 'Read scanned pages and pictures (default on)', group: 'Document' },
+      { name: 'params.max-pages', label: 'Max pages', type: 'number', min: 1, expression: true, group: 'Document' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-document-table-extraction',
+    label: 'Document · Table extraction',
+    icon: 'i-lucide-table',
+    color: 'info',
+    category: 'AI',
+    ai: 'document',
+    task: 'table-extraction',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.ocr', label: 'OCR', type: 'switch', expression: true, hint: 'Read scanned pages and pictures (default on)', group: 'Document' },
+      { name: 'params.max-pages', label: 'Max pages', type: 'number', min: 1, expression: true, group: 'Document' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-data-anomaly-detection',
+    label: 'Data · Anomaly detection',
+    icon: 'i-lucide-triangle-alert',
+    color: 'secondary',
+    category: 'AI',
+    ai: 'data',
+    task: 'anomaly-detection',
+    supportsOnError: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.contamination', label: 'Contamination', type: 'number', min: 0, max: 0.5, expression: true, hint: 'Expected share of outliers (0-0.5), leave empty for auto. Uses all rows of the step.', group: 'Data' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-data-forecasting',
+    label: 'Data · Forecasting',
+    icon: 'i-lucide-chart-line',
+    color: 'secondary',
+    category: 'AI',
+    ai: 'data',
+    task: 'forecasting',
+    supportsOnError: true,
+    supportsScopeRow: true,
+    defaultParams: { input: '', output: {}, params: { horizon: 7 } },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.horizon', label: 'Horizon', type: 'number', min: 1, max: 366, required: true, expression: true, hint: 'Number of future points; the input is a series (array of numbers)', group: 'Data' },
+      { name: 'params.quantiles', label: 'Quantiles', type: 'json', hint: 'Optional, default [0.1, 0.5, 0.9]', group: 'Data' },
+      RUN_OUTPUT
+    ]
+  },
+  {
+    key: 'run-data-column-type-detection',
+    label: 'Data · Column type detection',
+    icon: 'i-lucide-table-properties',
+    color: 'secondary',
+    category: 'AI',
+    ai: 'data',
+    task: 'column-type-detection',
+    supportsOnError: true,
+    defaultParams: { input: '', output: {} },
+    formFields: [
+      RUN_INPUT,
+      { name: 'params.labels', label: 'Extra types', type: 'tags', expression: true, hint: 'Extra semantic types, e.g. product, company. Uses all rows of the step.', group: 'Data' },
+      { name: 'params.sample', label: 'Sample', type: 'number', min: 1, max: 5000, expression: true, hint: 'Max distinct values checked by the model (default 200)', group: 'Data' },
       RUN_OUTPUT
     ]
   },

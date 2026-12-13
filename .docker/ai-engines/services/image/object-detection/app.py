@@ -1,56 +1,63 @@
-"""
+﻿"""
 HuggingFace Object Detection Service
 
-This module provides a FastAPI-based service for running HuggingFace object detection.
+This module provides a FastAPI-based service for running object detection (RT-DETR).
 """
 
-from fastapi import FastAPI, HTTPException, status, APIRouter
-from fastapi.responses import PlainTextResponse
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-from typing import Dict, Any, Union, List, Optional
+from __future__ import annotations
+
+import asyncio
+import base64
+import io
 import logging
 import os
-from transformers import pipeline
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 from PIL import Image
-import psutil
-import io
-import torch
-import numpy as np
-import base64
-from io import BytesIO
+from pydantic import BaseModel, Field
+from transformers import pipeline
 
-# CPU monitoring history
-CPU_HISTORY: List[float] = []
-MAX_HISTORY = int(os.getenv("MAX_HISTORY", 5))
-MAX_LOAD = float(os.getenv("MAX_LOAD", 70))
-
-# Initialize psutil to get accurate readings later
-# Using Process().cpu_percent() provides usage relative to one CPU core (100% = 1 core)
-# which is consistent with Docker monitoring and container limits.
-process = psutil.Process()
-process.cpu_percent(interval=None)
+import worker_common
 
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
     force=True,
 )
 logger = logging.getLogger(__name__)
 
+TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "PekingU/rtdetr_r18vd")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_common.apply_torch_threads()
+    try:
+        await asyncio.to_thread(load_pipeline)
+    except Exception:
+        logger.exception("Failed to load object-detection model")
+    else:
+        app.state.ready = True
+    yield
+
+
 app = FastAPI(
     title="HuggingFace Object Detection Service",
-    description="API for HuggingFace object detection",
-    version="1.0.0"
+    description="API for object detection (RT-DETR)",
+    version="1.0.0",
+    lifespan=lifespan,
 )
-# CORS configuration - restrict origins for better security
+
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
 ALLOWED_ORIGINS = [origin.strip() for origin in ALLOWED_ORIGINS if origin.strip()]
-
 ALLOWED_METHODS = os.getenv("ALLOWED_METHODS", "*").split(",")
 ALLOWED_METHODS = [method.strip() for method in ALLOWED_METHODS if method.strip()]
-
 ALLOWED_HEADERS = os.getenv("ALLOWED_HEADERS", "*").split(",")
 ALLOWED_HEADERS = [header.strip() for header in ALLOWED_HEADERS if header.strip()]
 
@@ -64,30 +71,16 @@ app.add_middleware(
 
 router = APIRouter(prefix="/image-object-detection")
 
-TASK_CACHE: Dict[str, Any] = {}
 
 class ObjectDetectionRequest(BaseModel):
-    """Request model for object detection.
-    
-    Attributes:
-        input_data: Base64-encoded image data (required)
-        model: Optional model name to override the default model
-        parameters: Optional dictionary of task-specific parameters
-    """
-    input_data: str = Field(
-        ...,
-        description="Base64-encoded image data. Must be a valid image format (JPEG, PNG, etc.)"
-    )
+    input_data: str = Field(..., description="Base64-encoded image data")
     model: Optional[str] = None
     parameters: Optional[Dict[str, Any]] = None
 
+
 class ObjectDetectionResponse(BaseModel):
-    """Response model for object detection results.
-    
-    Attributes:
-        result: The detection results including bounding boxes and labels
-    """
     result: Any
+
 
 def process_item(item: Any) -> Any:
     """Convert tensors and NumPy types to native Python types for JSON serialization."""
@@ -95,78 +88,64 @@ def process_item(item: Any) -> Any:
         return {str(k): process_item(v) for k, v in item.items()}
     if isinstance(item, list):
         return [process_item(i) for i in item]
+    if hasattr(item, "tolist"):
+        return item.tolist()
+    if hasattr(item, "item"):
+        try:
+            return item.item()
+        except Exception:
+            return item
     return item
+
 
 def load_pipeline() -> Any:
     """Load and cache the object detection pipeline."""
     cache_key = "object-detection"
     if cache_key not in TASK_CACHE:
-        logger.info("Loading object detection pipeline...")
-        TASK_CACHE[cache_key] = pipeline(
-            task="object-detection",
-            model="facebook/detr-resnet-50"
-        )
+        logger.info("Loading object-detection pipeline (model=%s)...", MODEL_NAME)
+        TASK_CACHE[cache_key] = pipeline(task="object-detection", model=MODEL_NAME)
+        logger.info("Object-detection pipeline loaded successfully.")
     return TASK_CACHE[cache_key]
+
 
 @router.get("/health", response_class=PlainTextResponse)
 async def health() -> str:
-    """Health check endpoint."""
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
     return "healthy"
 
+
 @router.post("/run", response_model=ObjectDetectionResponse)
-async def run(
-    request: ObjectDetectionRequest
-) -> ObjectDetectionResponse:
-    """Run object detection on the provided image data.
-    
-    Args:
-        request: Request containing base64-encoded image data and optional parameters
-    """
-    # Update CPU history with a new snapshot (per-process usage)
-    current_cpu = process.cpu_percent(interval=None)
-    CPU_HISTORY.append(current_cpu)
-    if len(CPU_HISTORY) > MAX_HISTORY:
-        CPU_HISTORY.pop(0)
-    
-    # Calculate average
-    avg_cpu = sum(CPU_HISTORY) / len(CPU_HISTORY)
+async def run(request: ObjectDetectionRequest) -> ObjectDetectionResponse:
+    """Run object detection on the provided image data."""
+    if not getattr(app.state, "ready", False):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="loading")
 
-    logger.info(f"ℹ️ Average CPU usage: {avg_cpu:.2f}%")
-    
-    if avg_cpu > MAX_LOAD:
-        logger.warning(f"⚠️ Average CPU usage too high: {avg_cpu:.2f}%")
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Server is overloaded. Please try again later.",
-            headers={"Retry-After": "15"}
-        )
-
+    max_queue, _ = worker_common.get_gate_limits()
+    await worker_common.acquire_inference_slot(max_queue)
     try:
-        # Decode base64 image
-        image_data = base64.b64decode(request.input_data)
-        image = Image.open(BytesIO(image_data)).convert("RGB")
-        
-        # Get the pipeline and run inference
-        pipe = load_pipeline()
-        result = pipe(image, **({} if request.parameters is None else request.parameters))
-        
-        # Process the result
-        processed_result = process_item(result)
-        
-        return ObjectDetectionResponse(result=processed_result)
-        
-    except Exception as e:
-        logger.error(f"Error processing object detection: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Error processing object detection"
-        )
+        async with worker_common._gate:
+            try:
+                image_data = base64.b64decode(request.input_data)
+                image = Image.open(io.BytesIO(image_data)).convert("RGB")
+                pipe = load_pipeline()
+                params = {} if request.parameters is None else dict(request.parameters)
+                result = await asyncio.to_thread(pipe, image, **params)
+                return ObjectDetectionResponse(result=process_item(result))
+            except HTTPException:
+                raise
+            except Exception as e:
+                logger.error("Error processing object detection: %s", str(e), exc_info=True)
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="Error processing object detection",
+                )
+    finally:
+        worker_common.release_waiting_slot()
+
 
 app.include_router(router)
 
-# ------------------------
-# CLI Entry Point
-# ------------------------
 
 if __name__ == "__main__":
     import argparse
@@ -175,8 +154,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Object Detection utility")
     parser.add_argument("--load-pipe", action="store_true", help="Load the pipeline and exit")
     args = parser.parse_args()
-    
+
     if args.load_pipe:
+        worker_common.apply_torch_threads()
         try:
             load_pipeline()
             print("Pipeline loaded successfully.")

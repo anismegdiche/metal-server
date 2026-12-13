@@ -1,0 +1,9 @@
+fastapi>=0.95.0,<1.0.0
+uvicorn>=0.21.0,<0.22.0
+python-multipart>=0.0.6
+pillow>=10.0.0
+numpy>=1.24.0
+psutil>=5.9.0
+# cv2.FaceDetectorYN (YuNet) needs OpenCV >= 4.5.4. Stay on 4.x: with OpenCV 5.1 (new DNN graph engine)
+# YuNet was several times slower and one call stalled for minutes in tests. Headless wheel = no libGL.
+opencv-python-headless>=4.8.0,<5.0.0

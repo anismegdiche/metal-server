@@ -1,0 +1,95 @@
+version: "0.5"
+
+server:
+  port: 3000
+  verbosity: debug
+  timezone: UTC
+  request-limit: 100mb
+  response-limit: 100mb
+  authentication:
+    provider: local
+    default-role: all
+  cache:
+    provider: memory
+    database: cache
+    options:
+      autocreate: true
+
+roles:
+  all: lacrud
+
+users:
+  myapiuser:
+    password: myStr@ngpa$$w0rd
+
+sources:
+  src-fs:
+    provider: storage
+    options:
+      storage-mode: folders
+      storage-type: fs
+      folder: ./data/
+  src-json:
+    provider: storage
+    options:
+      storage-mode: files
+      storage-type: fs
+      folder: ./data/
+      autocreate: true
+      content:
+        "*.json":
+          content-type: json
+          json-path: rows
+
+  src-myplan:
+    provider: plans
+
+schemas:
+  fs:
+    source: src-fs
+  myplan:
+    source: src-myplan
+  json:
+    source: src-json
+
+schedules:
+  "p1":
+    plan: myplan
+    entity: myentity
+    cron: "@start"
+
+plans:
+  myplan:
+    myentity:
+      steps:
+        # ./data/docs: PDF files or scanned pages (png, jpeg, tiff)
+        - select:
+            schema: fs
+            entity: docs
+            fields: "*,content"
+
+        - run:
+            ai: document
+            task: parsing
+            params:
+              format: markdown
+              ocr: true
+            input: content
+            output:
+              markdown: ${{ $result.document.content }}
+              pages: ${{ $result.document.pages }}
+
+        - run:
+            ai: document
+            task: table-extraction
+            input: content
+            output:
+              tables: ${{ $result.tables }}
+
+        - omit:
+            fields:
+              - content
+
+        - insert:
+            schema: json
+            entity: documents.json

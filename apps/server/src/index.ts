@@ -92,17 +92,17 @@ function _createParser(): ArgumentParser {
 async function _buildAllImages(): Promise<void> {
 	await ConfigManager.Init(new ConfigStore())
 	ServerInitializer.InitLogging()
-	Logger.Info(`${Logger.In} 🔨 Entering build mode`)
+	Logger.Info(`${Logger.In} Entering build mode`)
 	await AiDocker.Init(true)
 	await AiBuilder.PrepareImages()
-	Logger.Info(`${Logger.Out} 🔨 Exiting build mode`)
+	Logger.Info(`${Logger.Out} Exiting build mode`)
 }
 
 function _generateApiKey(userId: string, keyName: string): void {
 	const result = ApiKey.Create(userId, { name: keyName, scopes: ["*"] })
 
 	console.log()
-	console.log(chalk.green.bold("🔑  API Key Generated"))
+	console.log(chalk.green.bold("🔑 API Key Generated"))
 	console.log()
 
 	console.log(chalk.gray("User      "), userId)
@@ -114,7 +114,7 @@ function _generateApiKey(userId: string, keyName: string): void {
 	console.log(chalk.white.bold(result.Body?.key))
 
 	console.log()
-	console.log(chalk.yellow("⚠️   Save this key now. It will not be shown again."))
+	console.log(chalk.yellow("⚠️ Save this key now. It will not be shown again."))
 	console.log()
 }
 
@@ -149,13 +149,13 @@ async function main() {
 	ServerCore.WorkspacePath = StringUtils.FsPath(ServerCore.CwdPath, "..", "..")
 
 	// Env init
-	EnvInit(ServerCore.WorkspacePath)
+	EnvInit(ServerCore.GetWorkspacePath())
 
 	// Datatable init
 	DataTable.Path = Env.server.dataTables.path
 
 	console.log(chalk.yellow.bold(`ℹ️  node execPath path  = ${process.execPath}`))
-	console.log(chalk.yellow.bold(`ℹ️  node workspace path = ${ServerCore.WorkspacePath}`))
+	console.log(chalk.yellow.bold(`ℹ️  node workspace path = ${ServerCore.GetWorkspacePath()}`))
 	console.log(chalk.yellow.bold(`ℹ️  node cwd path       = ${ServerCore.CwdPath}`))
 	console.log(chalk.yellow.bold(`ℹ️  index path          = ${ServerCore.IndexPath}`))
 
