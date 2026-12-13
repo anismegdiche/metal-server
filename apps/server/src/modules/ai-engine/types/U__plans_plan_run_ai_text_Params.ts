@@ -31,7 +31,9 @@ export const z_U__plans_plan_run_ai_text_sentiment_analysis_Params = z.object({
 export const z_U__plans_plan_run_ai_text_question_answering_Params = z.object({
 	task: z.literal(TEXT_TASK.QUESTION_ANSWERING),
 	params: z.object({
-		question: z.string(),
+		question: z.string().min(1),
+		// below it, the answer is reported as not found (extractive: no span reaches it)
+		"min-score": z.number().min(0).max(1).optional(),
 	}),
 })
 

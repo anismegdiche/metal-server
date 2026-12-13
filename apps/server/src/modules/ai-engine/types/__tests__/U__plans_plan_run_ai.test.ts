@@ -167,6 +167,26 @@ describe("U__plans_plan_run_ai schema validation", () => {
 			).toThrow()
 		})
 
+		it("question-answering accepts question with and without min-score", () => {
+			for (const params of [{ question: "What is the delivery date?" }, { question: "q", "min-score": 0 }]) {
+				expect(z_U__plans_plan_run_ai_text_Params.parse({ task: TEXT_TASK.QUESTION_ANSWERING, params })).toEqual({
+					task: TEXT_TASK.QUESTION_ANSWERING,
+					params,
+				})
+			}
+		})
+
+		it.each([
+			["missing params", undefined],
+			["empty question", { question: "" }],
+			["question not a string", { question: 3 }],
+			["min-score > 1", { question: "q", "min-score": 1.5 }],
+			["min-score < 0", { question: "q", "min-score": -0.1 }],
+			["min-score not a number", { question: "q", "min-score": "0.5" }],
+		])("question-answering rejects %s", (_label, params) => {
+			expect(() => z_U__plans_plan_run_ai_text_Params.parse({ task: TEXT_TASK.QUESTION_ANSWERING, params })).toThrow()
+		})
+
 		it("language-detection accepts missing params", () => {
 			const r = z_U__plans_plan_run_ai_text_language_detection_Params.parse({ task: TEXT_TASK.LANGUAGE_DETECTION })
 			expect(r.task).toBe(TEXT_TASK.LANGUAGE_DETECTION)

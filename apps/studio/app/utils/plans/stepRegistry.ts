@@ -652,7 +652,8 @@ export const STEP_REGISTRY: StepMeta[] = [
     defaultParams: { input: '', output: {}, params: { question: '' } },
     formFields: [
       RUN_INPUT,
-      { name: 'params.question', label: 'Question', type: 'text', expression: true, hint: 'Question to answer from the input context', group: 'Text' },
+      { name: 'params.question', label: 'Question', type: 'text', expression: true, hint: 'Question to answer from the input context (the answer is a passage of it, never generated)', group: 'Text' },
+      { name: 'params.min-score', label: 'Min score', type: 'number', min: 0, max: 1, expression: true, hint: 'Optional (0-1): below it the answer is reported as not found', group: 'Text' },
       RUN_OUTPUT
     ]
   },

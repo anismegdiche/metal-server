@@ -425,20 +425,29 @@ export class Text extends absAiEngine implements IAiEngine {
 		Assert.Var(data, "data is required")
 		Assert.Var(params, "params is required")
 		Assert.Var(params.question, "params.question is required")
+		Assert.Var<string>(data, typeof data === "string", "data must be the text context holding the answer")
 
-		const _data = {
+		const _params = {
 			question: params.question,
-			context: data,
+			...(params["min-score"] === undefined ? {} : { "min-score": params["min-score"] }),
 		}
 
-		return this._postData(_data).then((response) => {
-			const { result } = response.data
+		return this._postData(data, _params).then((response) => {
+			const result = Assert.Get<Record<string, unknown>>(
+				Array.isArray(response.data?.result) ? response.data.result[0] : response.data?.result,
+				"Question answering returned no result",
+			)
+			if (result.error) throw new Error(`Question answering failed: ${result.error}`)
+
+			// an older image answers with `answer` only; fall back so a partial upgrade keeps working
+			const text = String(result.text ?? result.answer ?? "")
 
 			const answer = {
-				text: result.answer,
-				score: result.score,
-				start: result.start,
-				end: result.end,
+				text,
+				score: Math.max(0, Number.parseFloat(String(result.score ?? 0))),
+				start: Number.parseInt(String(result.start ?? 0), 10) || 0,
+				end: Number.parseInt(String(result.end ?? 0), 10) || 0,
+				found: typeof result.found === "boolean" ? result.found : text.length > 0,
 			}
 
 			return {
