@@ -6,3 +6,9 @@ transformers>=4.30.0,<5.0.0
 torch>=2.0.0,<3.0.0
 numpy>=1.23.5,<2.0.0
 psutil>=5.9.0
+huggingface_hub>=0.23.0,<1.0.0
+
+# sentencepiece 0.1.99 ships pb2 files generated for protobuf 3; on protobuf >= 4 the
+# tokenizer import raises "Descriptors cannot be created directly" and the pipeline
+# loads without a tokenizer. xlm-roberta needs the sentencepiece tokenizer.
+protobuf==3.20.3
