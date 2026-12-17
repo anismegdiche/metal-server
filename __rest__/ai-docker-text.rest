@@ -369,6 +369,7 @@ Content-Type: application/json
 #   ]
 # }
 
+## DONE:tested
 ### @name translation
 POST {{caddyUrl}}:5000/text-translation/run
 Content-Type: application/json
@@ -400,6 +401,8 @@ Content-Type: application/json
 #   ]
 # }
 
+
+## DONE:tested
 ### @name zero-shot-classification-xx
 POST {{caddyUrl}}:5000/text-zero-shot-classification-xx/run
 Content-Type: application/json
@@ -443,6 +446,8 @@ Content-Type: application/json
 # independent sigmoid probabilities, filtered by "threshold", default 0.5) and/or a
 # "prompt" task description, e.g. "Classify the topic of this text:".
 
+
+## DONE:tested
 ### @name zero-shot-classification-en
 POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run
 Content-Type: application/json
@@ -482,11 +487,44 @@ Content-Type: application/json
 #   ]
 # }
 
-# Optional multi-label mode: pass "classification-type": "multi-label" (scores are
-# independent sigmoid probabilities, filtered by "threshold", default 0.5) and/or a
-# "prompt" task description, e.g. "Classify the topic of this text:".
+## CURRENT
+### @name pii-detection
+POST {{caddyUrl}}:5000/text-pii-detection/run
+Content-Type: application/json
+
+{
+    "input_data": [
+        "Jean Dupont — jean.dupont@example.com.",
+        "The Client ID of the customer Nicolas Tesla is 12345. He has a credit card number 1234-5678-9012-3456.",
+        "The football team leader John Cena lives in New York, 135 Main Street, won the championship after a thrilling match.",
+        "The new technology will revolutionize the way we communicate. The CEO of the company is Elon Musk, and his email is elon.musk@company.com.",
+        "The patient, Dr. Sarah Connor, has a medical record number 987654321 and her phone number is (555) 123-4567.",
+        "Harilala Rasoanaivo, un homme d'affaires local d'Antananarivo, a enregistré une nouvelle société nommée \"Rasoanaivo Enterprises\" au Lot II M 92 Antohomadinika. Son numéro est le +261 32 22 345 67, et son adresse électronique est harilala.rasoanaivo@telma.mg. Il a fourni son numéro de sécu 501-02-1234 pour l'enregistrement."
+        ],
+    "params": {
+        "labels": [
+            "work", 
+            "booking number", 
+            "personally identifiable information", 
+            "driver licence", 
+            "person", 
+            "book", 
+            "full address", 
+            "company", 
+            "actor", 
+            "character", 
+            "email", 
+            "passport number", 
+            "social security number", 
+            "phone number"
+        ]
+    }
+}
 
 
+
+
+##########################################
 
 ### @name emotion-detection-test
 POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run

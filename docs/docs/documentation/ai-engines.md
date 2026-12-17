@@ -41,14 +41,14 @@ When using `run` command in plans, you can specify the AI engine using `ai` para
 
 Available AI engines:
 
-| Value   | Description      |
-| ------- | ---------------- |
-| `text`  | Text Processing  |
-| `image` | Image Processing |
-| `audio` | Audio Processing |
-| `ocr`   | OCR Processing   |
+| Value      | Description                               |
+| ---------- | ----------------------------------------- |
+| `text`     | Text Processing                           |
+| `image`    | Image Processing                          |
+| `audio`    | Audio Processing                          |
+| `ocr`      | OCR Processing                            |
 | `document` | Document (PDF / scanned pages) Processing |
-| `data`  | Numeric / tabular data Processing |
+| `data`     | Numeric / tabular data Processing         |
 
 **Example Service Configuration**
 
@@ -180,26 +180,26 @@ In the plan, `run.input` is expected to be a string.
 
 **Tasks**:
 
-| Task Name                     | Description                          |
-| ----------------------------- | ------------------------------------ |
-| `emotion-detection`           | Detect emotions in text              |
-| `keyword-extraction`          | Extract important keywords           |
-| `language-detection`          | Detect the language of the text      |
-| `question-answering`          | Answer questions based on context    |
-| `similarity`                  | Semantic similarity, paraphrases     |
-| `sentiment-analysis`          | Analyze sentiment in text            |
-| `summarization`               | Generate text summaries (English)    |
-| `ner`                         | Named entity recognition             |
-| `toxicity-detection`          | Detect toxic content                 |
-| `translation`                 | Text translation                     |
-| `zero-shot-classification-xx` | Zero-shot classification (Multilang) |
-| `zero-shot-classification-en` | Zero-shot classification (English)   |
-| `pii-detection`               | Find and mask personal data          |
-| `entity-extraction`           | Extract entities with your own types |
-| `structured-extraction`       | Fill a JSON template from free text  |
-| `embedding`                   | Sentence embedding vector            |
-| `few-shot-classification`     | Classify by labelled examples        |
-| `address-parsing`             | Split a postal address into parts    |
+| Task Name                     | Description                           |
+| ----------------------------- | ------------------------------------- |
+| `emotion-detection`           | Detect emotions in text               |
+| `keyword-extraction`          | Extract important keywords            |
+| `language-detection`          | Detect the language of the text       |
+| `question-answering`          | Answer questions based on context     |
+| `similarity`                  | Semantic similarity, paraphrases      |
+| `sentiment-analysis`          | Analyze sentiment in text             |
+| `summarization`               | Generate text summaries (English)     |
+| `ner`                         | Named entity recognition              |
+| `toxicity-detection`          | Detect toxic content                  |
+| `translation`                 | Text translation                      |
+| `zero-shot-classification-xx` | Zero-shot classification (Multilang)  |
+| `zero-shot-classification-en` | Zero-shot classification (English)    |
+| `pii-detection`               | Find and mask personal data           |
+| `entity-extraction`           | Extract entities with your own types  |
+| `structured-extraction`       | Fill a JSON template from free text   |
+| `embedding`                   | Sentence embedding vector             |
+| `few-shot-classification`     | Classify by labelled examples         |
+| `address-parsing`             | Split a postal address into parts     |
 | `value-normalization`         | Messy dates, amounts, numbers → typed |
 
 #### `emotion-detection`
@@ -268,9 +268,9 @@ Any other code returned by [`language-detection`](#language-detection) is also a
 
 **Parameters**
 
-| Parameter | Type   | Default value | Required | Description                                                         |
-| --------- | ------ | ------------- | -------- | ------------------------------------------------------------------- |
-| `top`     | number | `5`           | N        | Number of keywords to return                                        |
+| Parameter | Type   | Default value | Required | Description                                                        |
+| --------- | ------ | ------------- | -------- | ------------------------------------------------------------------ |
+| `top`     | number | `5`           | N        | Number of keywords to return                                       |
 | `lang`    | string | _detected_    | N        | Language code of the texts. Omit it to detect each text's language |
 
 **Example:**
@@ -352,10 +352,10 @@ The context is the step's `input`; `question` is a parameter. Add `scope: row` t
 
 **Parameters**
 
-| Parameter   | Type   | Required | Description                                                                        |
-| ----------- | ------ | -------- | ---------------------------------------------------------------------------------- |
-| `question`  | string | Y        | The question to answer from the input (non-empty)                                  |
-| `min-score` | number | N        | Between `0` and `1`. Below it the best span is reported as not found (e.g. `0.3`)  |
+| Parameter   | Type   | Required | Description                                                                       |
+| ----------- | ------ | -------- | --------------------------------------------------------------------------------- |
+| `question`  | string | Y        | The question to answer from the input (non-empty)                                 |
+| `min-score` | number | N        | Between `0` and `1`. Below it the best span is reported as not found (e.g. `0.3`) |
 
 **Example:**
 
@@ -392,13 +392,13 @@ The context is the step's `input`; `question` is a parameter. Add `scope: row` t
 
 `answer` object contains the following properties:
 
-| Property | Type    | Description                                                                                        |
-| -------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `text`   | string  | The extracted answer, a verbatim passage of the context (`""` when not found)                      |
-| `score`  | number  | Confidence score of the answer (0.0 to 1.0), also kept when `found` is `false`                     |
-| `start`  | number  | Start position of the answer in the context (`0` when not found)                                   |
-| `end`    | number  | End position of the answer in the context (`0` when not found)                                     |
-| `found`  | boolean | `true` when the context answers the question; `false` when it does not                             |
+| Property | Type    | Description                                                                    |
+| -------- | ------- | ------------------------------------------------------------------------------ |
+| `text`   | string  | The extracted answer, a verbatim passage of the context (`""` when not found)  |
+| `score`  | number  | Confidence score of the answer (0.0 to 1.0), also kept when `found` is `false` |
+| `start`  | number  | Start position of the answer in the context (`0` when not found)               |
+| `end`    | number  | End position of the answer in the context (`0` when not found)                 |
+| `found`  | boolean | `true` when the context answers the question; `false` when it does not         |
 
 **Empty instead of wrong:** write a field only when the answer was found, so a missing answer becomes `null` and never a made-up value:
 
@@ -439,9 +439,9 @@ Score how close the input text is in meaning to each candidate sentence (cosine 
 
 **Parameters**
 
-| Parameter   | Type     | Required | Description                                                                                 |
-| ----------- | -------- | -------- | ------------------------------------------------------------------------------------------- |
-| `sentences` | string[] | Y        | Sentences to compare against the input (at least one)                                      |
+| Parameter   | Type     | Required | Description                                                                              |
+| ----------- | -------- | -------- | ---------------------------------------------------------------------------------------- |
+| `sentences` | string[] | Y        | Sentences to compare against the input (at least one)                                    |
 | `threshold` | number   | N        | Between `0` and `1`. When set, each result gets `match: score >= threshold` (e.g. `0.8`) |
 
 **Example:**
@@ -507,12 +507,12 @@ Score how close the input text is in meaning to each candidate sentence (cosine 
 
 The `similarity` output is an array, best match first, with the following properties:
 
-| Property   | Type    | Description                                                   |
-| ---------- | ------- | ------------------------------------------------------------- |
-| `sentence` | string  | The candidate sentence                                        |
-| `score`    | number  | Similarity with the input, from `0.0` to `1.0`                |
-| `rank`     | number  | Rank among the candidates (`1` = most similar)                |
-| `match`    | boolean | Only when `threshold` is set: `score >= threshold`            |
+| Property   | Type    | Description                                        |
+| ---------- | ------- | -------------------------------------------------- |
+| `sentence` | string  | The candidate sentence                             |
+| `score`    | number  | Similarity with the input, from `0.0` to `1.0`     |
+| `rank`     | number  | Rank among the candidates (`1` = most similar)     |
+| `match`    | boolean | Only when `threshold` is set: `score >= threshold` |
 
 #### `sentiment-analysis`
 
@@ -863,14 +863,15 @@ Use:
 
 Find personally identifiable information in text and return the detected spans plus a masked copy of the text.
 
-Detection combines a zero-shot model (GLiNER, multilingual) with deterministic validators (email, IBAN checksum, credit card Luhn, IP addresses, phone formats), and overlapping spans are merged. Long texts are chunked and offsets are mapped back to the original text.
+This task is capable of recognizing various types of personally identifiable information (PII), including but not limited to these entity types: `person`, `organization`, `phone number`, `address`, `passport number`, `email`, `credit card number`, `social security number`, `health insurance id number`, `date of birth`, `mobile phone number`, `bank account number`, `medication`, `cpf`, `driver's license number`, `tax identification number`, `medical condition`, `identity card number`, `national id number`, `ip address`, `email address`, `iban`, `credit card expiration date`, `username`, `health insurance number`, `registration number`, `student id number`, `insurance number`, `flight number`, `landline phone number`, `blood type`, `cvv`, `reservation number`, `digital signature`, `social media handle`, `license plate number`, `cnpj`, `postal code`, `serial number`, `vehicle registration number`, `credit card brand`, `fax number`, `visa number`, `insurance company`, `identity document number`, `transaction number`, `national health insurance number`, `cvc`, `birth certificate number`, `train ticket number` and `passport expiration date`.
+
 
 **Parameters**
 
-| Parameter   | Type     | Required | Description                                                                                          |
-| ----------- | -------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `labels`    | string[] | N        | PII types to look for. Defaults to person, email, phone number, address, date of birth, iban, credit card number, social security number, passport number, identity card number, tax identification number, ip address, username |
-| `threshold` | number   | N        | Model score threshold between `0` and `1` (default `0.5`)                                            |
+| Parameter   | Type     | Required | Description                                                                                                                                                                                                                                                |
+| ----------- | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `labels`    | string[] | N        | PII types to look for. Defaults to [`person`, `email`, `phone number`, `address`, `date of birth`, `iban`, `credit card number`, `social security number`, `passport number`, `identity card number`, `tax identification number`, `ip address`, `username`] |
+| `threshold` | number   | N        | Model score threshold between `0` and `1` (default `0.5`)                                                                                                                                                                                                  |
 
 **Example:**
 
@@ -883,6 +884,10 @@ Detection combines a zero-shot model (GLiNER, multilingual) with deterministic v
 >           ai: text
 >           task: pii-detection
 >           input: content # "Jean Dupont — jean.dupont@example.com"
+>           params:
+>             labels:
+>               - person
+>               - email
 >           output:
 >             masked: ${{ $result.pii.masked }}
 > ```
@@ -903,10 +908,10 @@ Detection combines a zero-shot model (GLiNER, multilingual) with deterministic v
 
 The `pii` object contains the following properties:
 
-| Property   | Type   | Description                                                          |
-| ---------- | ------ | -------------------------------------------------------------------- |
-| `entities` | array  | The detected spans, sorted by position                               |
-| `masked`   | string | The input text with every detected span replaced by `[TYPE_NAME]`     |
+| Property   | Type   | Description                                                       |
+| ---------- | ------ | ----------------------------------------------------------------- |
+| `entities` | array  | The detected spans, sorted by position                            |
+| `masked`   | string | The input text with every detected span replaced by `[TYPE_NAME]` |
 
 Each item of `entities` contains `label`, `text`, `start`, `end` and `score`.
 
@@ -916,9 +921,9 @@ Extract entities with your own types: the labels are free text (`product`, `comp
 
 **Parameters**
 
-| Parameter   | Type     | Required | Description                                         |
-| ----------- | -------- | -------- | --------------------------------------------------- |
-| `labels`    | string[] | Y        | Entity types to look for                            |
+| Parameter   | Type     | Required | Description                                               |
+| ----------- | -------- | -------- | --------------------------------------------------------- |
+| `labels`    | string[] | Y        | Entity types to look for                                  |
 | `threshold` | number   | N        | Model score threshold between `0` and `1` (default `0.5`) |
 
 **Example:**
@@ -957,11 +962,11 @@ Fill a JSON template from free text with NuExtract (multilingual). Every leaf of
 
 **Parameters**
 
-| Parameter    | Type              | Required | Description                                                              |
-| ------------ | ----------------- | -------- | ------------------------------------------------------------------------ |
-| `template`   | object \| string  | Y        | The JSON template to fill, e.g. `{ "invoice_number": "", "total": "" }`  |
-| `examples`   | array             | N        | Few-shot examples, each `{ input: string, output: object }`              |
-| `max-tokens` | number            | N        | Maximum number of generated tokens                                       |
+| Parameter    | Type             | Required | Description                                                             |
+| ------------ | ---------------- | -------- | ----------------------------------------------------------------------- |
+| `template`   | object \| string | Y        | The JSON template to fill, e.g. `{ "invoice_number": "", "total": "" }` |
+| `examples`   | array            | N        | Few-shot examples, each `{ input: string, output: object }`             |
+| `max-tokens` | number           | N        | Maximum number of generated tokens                                      |
 
 **Example:**
 
@@ -1001,8 +1006,8 @@ Compute the multilingual sentence embedding of the input text (384 dimensions). 
 
 **Parameters**
 
-| Parameter   | Type    | Required | Description                                        |
-| ----------- | ------- | -------- | -------------------------------------------------- |
+| Parameter   | Type    | Required | Description                                          |
+| ----------- | ------- | -------- | ---------------------------------------------------- |
 | `normalize` | boolean | N        | Normalize the vector to unit length (default `true`) |
 
 **Example:**
@@ -1036,10 +1041,10 @@ Classify text by its nearest labelled examples (multilingual embeddings + cosine
 
 **Parameters**
 
-| Parameter   | Type   | Required | Description                                                            |
-| ----------- | ------ | -------- | ---------------------------------------------------------------------- |
-| `examples`  | object | Y        | Label → example texts, e.g. `{ "refund": ["I want my money back"] }`   |
-| `threshold` | number | N        | Below it the label is `null` (between `0` and `1`)                      |
+| Parameter   | Type   | Required | Description                                                          |
+| ----------- | ------ | -------- | -------------------------------------------------------------------- |
+| `examples`  | object | Y        | Label → example texts, e.g. `{ "refund": ["I want my money back"] }` |
+| `threshold` | number | N        | Below it the label is `null` (between `0` and `1`)                   |
 
 **Example:**
 
@@ -1072,11 +1077,11 @@ Classify text by its nearest labelled examples (multilingual embeddings + cosine
 }
 ```
 
-| Property | Type   | Description                                        |
-| -------- | ------ | -------------------------------------------------- |
-| `label`  | string | The best label, or `null` below `threshold`        |
-| `score`  | number | Similarity with the closest example of that label  |
-| `scores` | object | Every label with its best similarity score         |
+| Property | Type   | Description                                       |
+| -------- | ------ | ------------------------------------------------- |
+| `label`  | string | The best label, or `null` below `threshold`       |
+| `score`  | number | Similarity with the closest example of that label |
+| `scores` | object | Every label with its best similarity score        |
 
 #### `address-parsing`
 
@@ -1084,10 +1089,10 @@ Split a postal address into its components with libpostal (OpenStreetMap / OpenA
 
 **Parameters**
 
-| Parameter  | Type   | Required | Description                                       |
-| ---------- | ------ | -------- | ------------------------------------------------- |
-| `language` | string | N        | ISO 639-1 hint, e.g. `fr`                         |
-| `country`  | string | N        | ISO 3166-1 alpha-2 hint, e.g. `FR`                |
+| Parameter  | Type   | Required | Description                        |
+| ---------- | ------ | -------- | ---------------------------------- |
+| `language` | string | N        | ISO 639-1 hint, e.g. `fr`          |
+| `country`  | string | N        | ISO 3166-1 alpha-2 hint, e.g. `FR` |
 
 **Example:**
 
@@ -1131,13 +1136,13 @@ Turn a messy text value into a typed value: a date, an amount, a number or a qua
 
 **Parameters**
 
-| Parameter    | Type   | Required | Description                                                              |
-| ------------ | ------ | -------- | ------------------------------------------------------------------------ |
-| `type`       | string | Y        | `date`, `amount`, `number` or `quantity`                                 |
-| `lang`       | string | N        | ISO 639-1 hint for the input language, e.g. `fr`                         |
+| Parameter    | Type   | Required | Description                                                                |
+| ------------ | ------ | -------- | -------------------------------------------------------------------------- |
+| `type`       | string | Y        | `date`, `amount`, `number` or `quantity`                                   |
+| `lang`       | string | N        | ISO 639-1 hint for the input language, e.g. `fr`                           |
 | `date-order` | string | N        | `DMY`, `MDY` or `YMD` — how to read an ambiguous date such as `03/04/2025` |
-| `currency`   | string | N        | ISO 4217 default currency (3 letters), used when the text has no symbol  |
-| `timezone`   | string | N        | IANA timezone used to resolve relative dates, e.g. `Europe/Paris`        |
+| `currency`   | string | N        | ISO 4217 default currency (3 letters), used when the text has no symbol    |
+| `timezone`   | string | N        | IANA timezone used to resolve relative dates, e.g. `Europe/Paris`          |
 
 **Example:**
 
@@ -1172,12 +1177,12 @@ Turn a messy text value into a typed value: a date, an amount, a number or a qua
 
 `value` is the typed value, or `null` when the input could not be parsed:
 
-| Type       | Properties                                  |
-| ---------- | ------------------------------------------- |
-| `date`     | `value` (ISO 8601), `text`                  |
+| Type       | Properties                                      |
+| ---------- | ----------------------------------------------- |
+| `date`     | `value` (ISO 8601), `text`                      |
 | `amount`   | `value` (number), `currency` (ISO 4217), `text` |
-| `number`   | `value` (number), `text`                    |
-| `quantity` | `value` (number), `unit`, `text`            |
+| `number`   | `value` (number), `text`                        |
+| `quantity` | `value` (number), `unit`, `text`                |
 
 ### `image` (Image Processing)
 
@@ -1436,10 +1441,10 @@ Classify an image with your own labels (multilingual SigLIP): the labels are fre
 
 **Parameters**
 
-| Parameter  | Type     | Required | Description                                                                  |
-| ---------- | -------- | -------- | ---------------------------------------------------------------------------- |
-| `labels`   | string[] | Y        | Candidate labels, e.g. `["a cat", "a dog", "a car"]`                         |
-| `template` | string   | N        | Hypothesis template containing `{}` (default `a photo of {}.`)               |
+| Parameter  | Type     | Required | Description                                                    |
+| ---------- | -------- | -------- | -------------------------------------------------------------- |
+| `labels`   | string[] | Y        | Candidate labels, e.g. `["a cat", "a dog", "a car"]`           |
+| `template` | string   | N        | Hypothesis template containing `{}` (default `a photo of {}.`) |
 
 **Example:**
 
@@ -1478,9 +1483,9 @@ Read QR codes and 1D/2D barcodes (EAN/UPC, Code 128, Data Matrix, PDF417, Aztec,
 
 **Parameters**
 
-| Parameter | Type     | Required | Description                                                                                  |
-| --------- | -------- | -------- | -------------------------------------------------------------------------------------------- |
-| `formats` | string[] | N        | Limit the zxing-cpp formats to read, e.g. `["QRCode", "EAN13"]` (default: all supported)     |
+| Parameter | Type     | Required | Description                                                                              |
+| --------- | -------- | -------- | ---------------------------------------------------------------------------------------- |
+| `formats` | string[] | N        | Limit the zxing-cpp formats to read, e.g. `["QRCode", "EAN13"]` (default: all supported) |
 
 **Example:**
 
@@ -1513,10 +1518,10 @@ Read QR codes and 1D/2D barcodes (EAN/UPC, Code 128, Data Matrix, PDF417, Aztec,
 
 `barcodes` is an array, in reading order (top-to-bottom, then left-to-right), of the following properties:
 
-| Property   | Type   | Description                                     |
-| ---------- | ------ | ----------------------------------------------- |
-| `format`   | string | The barcode format, e.g. `QRCode` or `EAN13`    |
-| `text`     | string | The decoded content                             |
+| Property   | Type   | Description                                          |
+| ---------- | ------ | ---------------------------------------------------- |
+| `format`   | string | The barcode format, e.g. `QRCode` or `EAN13`         |
+| `text`     | string | The decoded content                                  |
 | `position` | object | `x`, `y`, `width`, `height` of the barcode in pixels |
 
 #### `anonymization`
@@ -1529,7 +1534,7 @@ Detect the faces of an image and blur them, so the image can be shared without e
 | ----------- | ------ | -------- | ----------------------------------------------------------------------- |
 | `method`    | string | N        | `blur` (default), `pixelate` or `fill`                                  |
 | `threshold` | number | N        | Minimum face detection score between `0` and `1` (default `0.6`)        |
-| `format`    | string | N        | `jpeg` or `png` (default: the input format when it is one, else `jpeg`)  |
+| `format`    | string | N        | `jpeg` or `png` (default: the input format when it is one, else `jpeg`) |
 
 **Example:**
 
@@ -1562,10 +1567,10 @@ Detect the faces of an image and blur them, so the image can be shared without e
 }
 ```
 
-| Property | Type   | Description                                         |
-| -------- | ------ | --------------------------------------------------- |
-| `image`  | string | The anonymized image, Base64-encoded               |
-| `faces`  | array  | The detected faces, best score first               |
+| Property | Type   | Description                          |
+| -------- | ------ | ------------------------------------ |
+| `image`  | string | The anonymized image, Base64-encoded |
+| `faces`  | array  | The detected faces, best score first |
 
 Each item of `faces` contains `score` and `box` (`xmin`, `ymin`, `xmax`, `ymax` in pixels).
 
@@ -1664,11 +1669,11 @@ Answer "who spoke when, and what was said": the audio is transcribed with segmen
 
 **Parameters**
 
-| Parameter     | Type   | Required | Description                                                          |
-| ------------- | ------ | -------- | -------------------------------------------------------------------- |
-| `speakers`    | number | N        | The exact number of speakers, when it is known (1-20)                |
-| `max-speakers`| number | N        | Upper bound when `speakers` is not given (1-20, default `8`)         |
-| `language`    | string | N        | ISO 639-1 language of the audio (default: detected)                  |
+| Parameter      | Type   | Required | Description                                                  |
+| -------------- | ------ | -------- | ------------------------------------------------------------ |
+| `speakers`     | number | N        | The exact number of speakers, when it is known (1-20)        |
+| `max-speakers` | number | N        | Upper bound when `speakers` is not given (1-20, default `8`) |
+| `language`     | string | N        | ISO 639-1 language of the audio (default: detected)          |
 
 **Example:**
 
@@ -1703,11 +1708,11 @@ Answer "who spoke when, and what was said": the audio is transcribed with segmen
 }
 ```
 
-| Property   | Type   | Description                                        |
-| ---------- | ------ | -------------------------------------------------- |
-| `segments` | array  | The merged segments, in chronological order        |
-| `speakers` | number | The number of speakers found                       |
-| `language` | string | ISO 639-1 language of the transcription            |
+| Property   | Type   | Description                                 |
+| ---------- | ------ | ------------------------------------------- |
+| `segments` | array  | The merged segments, in chronological order |
+| `speakers` | number | The number of speakers found                |
+| `language` | string | ISO 639-1 language of the transcription     |
 
 Each item of `segments` contains `speaker`, `start` and `end` (seconds) and `text`.
 
@@ -1721,10 +1726,10 @@ In the plan, `run.input` is the **Base64 of a PDF, PNG, JPEG or TIFF file**. One
 
 **Tasks**:
 
-| Task Name           | Description                                    |
-| ------------------- | ---------------------------------------------- |
-| `parsing`           | PDF / image → Markdown, text, HTML or JSON      |
-| `table-extraction`  | PDF / image → tables as rows                   |
+| Task Name          | Description                                |
+| ------------------ | ------------------------------------------ |
+| `parsing`          | PDF / image → Markdown, text, HTML or JSON |
+| `table-extraction` | PDF / image → tables as rows               |
 
 #### `parsing`
 
@@ -1732,11 +1737,11 @@ Convert a document into Markdown, plain text, HTML or Docling JSON, keeping the 
 
 **Parameters**
 
-| Parameter   | Type    | Required | Description                                                                   |
-| ----------- | ------- | -------- | ----------------------------------------------------------------------------- |
-| `format`    | string  | N        | `markdown` (default), `text`, `html` or `json`                                |
-| `ocr`       | boolean | N        | OCR the scanned pages and pictures (default `true`)                           |
-| `max-pages` | number  | N        | Only process the first `max-pages` pages                                      |
+| Parameter   | Type    | Required | Description                                         |
+| ----------- | ------- | -------- | --------------------------------------------------- |
+| `format`    | string  | N        | `markdown` (default), `text`, `html` or `json`      |
+| `ocr`       | boolean | N        | OCR the scanned pages and pictures (default `true`) |
+| `max-pages` | number  | N        | Only process the first `max-pages` pages            |
 
 **Example:**
 
@@ -1774,11 +1779,11 @@ Convert a document into Markdown, plain text, HTML or Docling JSON, keeping the 
 }
 ```
 
-| Property | Type   | Description                                                      |
-| -------- | ------ | ---------------------------------------------------------------- |
-| `content`| string | The document in the requested `format`                           |
-| `pages`  | number | The number of pages processed                                    |
-| `tables` | array  | The tables found, each with `page`, `columns` and `rows`         |
+| Property  | Type   | Description                                              |
+| --------- | ------ | -------------------------------------------------------- |
+| `content` | string | The document in the requested `format`                   |
+| `pages`   | number | The number of pages processed                            |
+| `tables`  | array  | The tables found, each with `page`, `columns` and `rows` |
 
 #### `table-extraction`
 
@@ -1786,10 +1791,10 @@ Extract the tables of a document as rows, without converting the rest of the doc
 
 **Parameters**
 
-| Parameter   | Type    | Required | Description                                 |
-| ----------- | ------- | -------- | ------------------------------------------- |
-| `ocr`       | boolean | N        | OCR the scanned pages (default `true`)      |
-| `max-pages` | number  | N        | Only process the first `max-pages` pages    |
+| Parameter   | Type    | Required | Description                              |
+| ----------- | ------- | -------- | ---------------------------------------- |
+| `ocr`       | boolean | N        | OCR the scanned pages (default `true`)   |
+| `max-pages` | number  | N        | Only process the first `max-pages` pages |
 
 **Example:**
 
@@ -1832,10 +1837,10 @@ Numeric and tabular tasks. The `run` step sends one `input` per row: a value, a 
 
 **Tasks**:
 
-| Task Name               | Description                                        |
-| ----------------------- | -------------------------------------------------- |
-| `anomaly-detection`     | Flag the outlier rows of a column (table-level)     |
-| `forecasting`           | Forecast each row's time series                     |
+| Task Name               | Description                                               |
+| ----------------------- | --------------------------------------------------------- |
+| `anomaly-detection`     | Flag the outlier rows of a column (table-level)           |
+| `forecasting`           | Forecast each row's time series                           |
 | `column-type-detection` | Semantic type of a column and of each value (table-level) |
 
 #### `anomaly-detection`
@@ -1844,9 +1849,9 @@ Flag the anomalous values of a column with an Isolation Forest (a robust z-score
 
 **Parameters**
 
-| Parameter      | Type           | Required | Description                                                                       |
-| -------------- | -------------- | -------- | --------------------------------------------------------------------------------- |
-| `contamination`| number \| `auto` | N      | Expected share of outliers, above `0` and up to `0.5` (default `auto`, i.e. `0.5` score threshold) |
+| Parameter       | Type             | Required | Description                                                                                        |
+| --------------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `contamination` | number \| `auto` | N        | Expected share of outliers, above `0` and up to `0.5` (default `auto`, i.e. `0.5` score threshold) |
 
 **Example:**
 
@@ -1885,9 +1890,9 @@ Forecast the future points of a time series with Amazon Chronos-2 (zero-shot).
 
 **Parameters**
 
-| Parameter   | Type     | Required | Description                                                            |
-| ----------- | -------- | -------- | ---------------------------------------------------------------------- |
-| `horizon`   | number   | Y        | Number of future points to forecast (1-366)                            |
+| Parameter   | Type     | Required | Description                                                               |
+| ----------- | -------- | -------- | ------------------------------------------------------------------------- |
+| `horizon`   | number   | Y        | Number of future points to forecast (1-366)                               |
 | `quantiles` | number[] | N        | Quantiles to return, each between `0` and `1` (default `[0.1, 0.5, 0.9]`) |
 
 `input` is one series per row: an array of numbers, a JSON array string (`"[1, 2, 3]"`) or a delimited string (`"1;2;3"`). Missing points are `null`. A series needs at least 3 non-null points.
@@ -1924,10 +1929,10 @@ Forecast the future points of a time series with Amazon Chronos-2 (zero-shot).
 }
 ```
 
-| Property    | Type     | Description                                        |
-| ----------- | -------- | -------------------------------------------------- |
-| `values`    | number[] | The median forecast, `horizon` points               |
-| `quantiles` | object   | Every requested quantile → `horizon` points         |
+| Property    | Type     | Description                                 |
+| ----------- | -------- | ------------------------------------------- |
+| `values`    | number[] | The median forecast, `horizon` points       |
+| `quantiles` | object   | Every requested quantile → `horizon` points |
 
 #### `column-type-detection`
 
@@ -1935,10 +1940,10 @@ Detect the semantic type of a column and of each of its values: deterministic ch
 
 **Parameters**
 
-| Parameter | Type     | Required | Description                                                            |
-| --------- | -------- | -------- | ---------------------------------------------------------------------- |
-| `labels`  | string[] | N        | Extra semantic types to look for, e.g. `["product", "company"]`        |
-| `sample`  | number   | N        | Number of distinct values sent to the model (1-5000, default `200`)   |
+| Parameter | Type     | Required | Description                                                         |
+| --------- | -------- | -------- | ------------------------------------------------------------------- |
+| `labels`  | string[] | N        | Extra semantic types to look for, e.g. `["product", "company"]`     |
+| `sample`  | number   | N        | Number of distinct values sent to the model (1-5000, default `200`) |
 
 **Example:**
 
@@ -1972,9 +1977,9 @@ Detect the semantic type of a column and of each of its values: deterministic ch
 }
 ```
 
-| Property | Type   | Description                                                     |
-| -------- | ------ | --------------------------------------------------------------- |
-| `column` | object | The type of the whole column: `type`, `score` and `coverage`    |
-| `value`  | object | The type of this row's value: `type` and `score`                |
+| Property | Type   | Description                                                  |
+| -------- | ------ | ------------------------------------------------------------ |
+| `column` | object | The type of the whole column: `type`, `score` and `coverage` |
+| `value`  | object | The type of this row's value: `type` and `score`             |
 
 `column` is the same for every row of the step; `coverage` is the share of non-empty values of that type.
