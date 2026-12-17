@@ -487,7 +487,7 @@ Content-Type: application/json
 #   ]
 # }
 
-## CURRENT
+## DONE:tested
 ### @name pii-detection
 POST {{caddyUrl}}:5000/text-pii-detection/run
 Content-Type: application/json
@@ -522,43 +522,69 @@ Content-Type: application/json
 }
 
 
+## BUG: tested success but what about ner and pii
+### @name entity-extraction
+
+POST {{caddyUrl}}:5000/text-entity-extraction/run
+Content-Type: application/json
+
+{
+    "input_data": [
+        "Jean Dupont — jean.dupont@example.com.",
+        "The Client ID of the customer Nicolas Tesla is 12345. He has a credit card number 1234-5678-9012-3456.",
+        "The football team leader John Cena lives in New York, 135 Main Street, won the championship after a thrilling match.",
+        "The new technology will revolutionize the way we communicate. The CEO of the company is Elon Musk, and his email is elon.musk@company.com.",
+        "The patient, Dr. Sarah Connor, has a medical record number 987654321 and her phone number is (555) 123-4567.",
+        "Harilala Rasoanaivo, un homme d'affaires local d'Antananarivo, a enregistré une nouvelle société nommée \"Rasoanaivo Enterprises\" au Lot II M 92 Antohomadinika. Son numéro est le +261 32 22 345 67, et son adresse électronique est harilala.rasoanaivo@telma.mg. Il a fourni son numéro de sécu 501-02-1234 pour l'enregistrement.",
+        "J'achète un iPhone 15 chez Apple"
+        ],
+    "params": {
+        "labels": [
+            "who",
+            "action",
+            "where",
+            "when"
+        ]
+    }
+}
+
 
 
 ##########################################
 
-### @name emotion-detection-test
-POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run
-Content-Type: application/json
+# ### @name emotion-detection-test
+# POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run
+# Content-Type: application/json
 
-{
-  "input_data": [
-    "I feel wonderful, everything is going perfectly!",
-    "I miss my family so much.",
-    "I hate you, you are the worst!",
-    "I am terrified something bad will happen.",
-    "This food tastes absolutely disgusting!",
-    "Wow, I never expected this to happen!",
-    "I am not confident with this project!",
-    "I don't understand what you are trying to explain.",
-    "I have been trying for hours and nothing works!",
-    "I completely trust your judgment.",
-    "I cannot wait for my vacation next month!",
-    "The meeting starts at 10 AM."
-  ],
-  "params": {
-    "candidate_labels": [
-      "joy",
-      "sadness",
-      "anger",
-      "fear",
-      "disgust",
-      "surprise",
-      "anxiety",
-      "confusion",
-      "frustration",
-      "trust",
-      "anticipation",
-      "neutral"
-    ]
-  }
-}
+# {
+#   "input_data": [
+#     "I feel wonderful, everything is going perfectly!",
+#     "I miss my family so much.",
+#     "I hate you, you are the worst!",
+#     "I am terrified something bad will happen.",
+#     "This food tastes absolutely disgusting!",
+#     "Wow, I never expected this to happen!",
+#     "I am not confident with this project!",
+#     "I don't understand what you are trying to explain.",
+#     "I have been trying for hours and nothing works!",
+#     "I completely trust your judgment.",
+#     "I cannot wait for my vacation next month!",
+#     "The meeting starts at 10 AM."
+#   ],
+#   "params": {
+#     "candidate_labels": [
+#       "joy",
+#       "sadness",
+#       "anger",
+#       "fear",
+#       "disgust",
+#       "surprise",
+#       "anxiety",
+#       "confusion",
+#       "frustration",
+#       "trust",
+#       "anticipation",
+#       "neutral"
+#     ]
+#   }
+# }

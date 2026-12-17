@@ -917,7 +917,7 @@ Each item of `entities` contains `label`, `text`, `start`, `end` and `score`.
 
 #### `entity-extraction`
 
-Extract entities with your own types: the labels are free text (`product`, `company`, `medication`, ...) matched by a zero-shot model (GLiNER, multilingual).
+Extract entities with your own types using free text (`product`, `company`, `medication`, ...).
 
 **Parameters**
 
@@ -938,7 +938,9 @@ Extract entities with your own types: the labels are free text (`product`, `comp
 >           task: entity-extraction
 >           input: content # "J'achète un iPhone 15 chez Apple"
 >           params:
->             labels: ["product", "company"]
+>             labels:
+>               - product
+>               - company
 >           output:
 >             first: ${{ $result.entities[0].text }}
 > ```
