@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 # Set (and pre-downloaded) by the model-gliner image
 MODEL_NAME = os.getenv("MODEL_NAME", "urchade/gliner_multi_pii-v1")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d")
 # GLiNER truncates inputs at max_len=384 *GLiNER tokens* (words + each punctuation sign), and the
 # mDeBERTa encoder sees label prompts + subwords on top of that: chunk at 200 whitespace words.
 MAX_CHUNK_WORDS = int(os.getenv("MAX_CHUNK_WORDS", "200"))
@@ -37,7 +38,7 @@ def load_model() -> Any:
                 from gliner import GLiNER
 
                 logger.info("Loading GLiNER model (model=%s)...", MODEL_NAME)
-                model = GLiNER.from_pretrained(MODEL_NAME, map_location="cpu")
+                model = GLiNER.from_pretrained(MODEL_NAME, revision=MODEL_REVISION, map_location="cpu")
                 model.eval()
                 _MODEL = model
                 logger.info("GLiNER model loaded")

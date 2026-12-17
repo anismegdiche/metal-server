@@ -29,6 +29,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "unitary/toxic-bert")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "4d6c22e74ba2fdd26bc4f7238f50766b045a0d94")
 
 
 class ToxicityRequest(BaseModel):
@@ -54,7 +56,8 @@ def load_toxicity_pipeline() -> Any:
         logger.info("Loading toxicity-detection pipeline...")
         TASK_CACHE[cache_key] = pipeline(
             task="text-classification",
-            model="unitary/toxic-bert",
+            model=MODEL_NAME,
+            revision=MODEL_REVISION,
         )
     return TASK_CACHE[cache_key]
 

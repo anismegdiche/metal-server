@@ -30,6 +30,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "Babelscape/wikineural-multilingual-ner")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "bed6ee7a45d2827b6c90a4fd7983f0241ae0a5c1")
 
 
 class TokenClassificationRequest(BaseModel):
@@ -60,7 +62,8 @@ def load_token_classification_pipeline(aggregation_strategy: str = "simple") -> 
         )
         TASK_CACHE[cache_key] = pipeline(
             task="token-classification",
-            model="Babelscape/wikineural-multilingual-ner",
+            model=MODEL_NAME,
+            revision=MODEL_REVISION,
             aggregation_strategy=aggregation_strategy,
         )
     return TASK_CACHE[cache_key]

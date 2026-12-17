@@ -11,10 +11,13 @@ RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
 # Pre-download the compressed fastText language-ID model (~1 MB) at build time, used to
-# pick YAKE stopwords per text when lang="auto".
+# pick YAKE stopwords per text when lang="auto". The URL has no version segment, so pin
+# the bytes by digest.
 ENV LID_MODEL_PATH=/app/models/lid.176.ftz
+ARG LID_SHA256=8f3472cfe8738a7b6099e8e999c3cbfaae0dcd15696aac7d7738a8039db603e83
 RUN mkdir -p /app/models && \
-    curl -fsSL -o ${LID_MODEL_PATH} https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz
+    curl -fsSL -o ${LID_MODEL_PATH} https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz && \
+    echo "${LID_SHA256}  ${LID_MODEL_PATH}" | sha256sum -c -
 
 COPY worker_common.py ./worker_common.py
 COPY text/keyword-extraction/app.py ./

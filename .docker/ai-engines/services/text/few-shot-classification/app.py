@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 TASK_CACHE: Dict[str, Any] = {}
 # Set (and pre-downloaded) by the model-sentence-transformers image
 MODEL_NAME = os.getenv("MODEL_NAME", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "e8f8c211226b894fcb81acc59f3b34ba3efd5f42")
 # Maximum number of texts to classify in one request
 MAX_INPUTS = int(os.getenv("MAX_INPUTS", "1024"))
 # Maximum number of labelled examples (all labels together) in one request
@@ -103,7 +104,7 @@ def load_model() -> SentenceTransformer:
     cache_key = "few-shot-classification"
     if cache_key not in TASK_CACHE:
         logger.info("Loading sentence-transformers model for few-shot classification (model=%s)...", MODEL_NAME)
-        TASK_CACHE[cache_key] = SentenceTransformer(MODEL_NAME)
+        TASK_CACHE[cache_key] = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
         logger.info("Few-shot classification model loaded successfully.")
     return TASK_CACHE[cache_key]
 

@@ -5,10 +5,10 @@ ENV HF_HUB_DISABLE_XET=1
 
 WORKDIR /app
 
-# Libraries (faster-whisper, soundfile, numpy) and the model weights (MODEL_SIZE / MODEL_PATH /
+# Libraries (faster-whisper, soundfile, numpy) and the model weights (MODEL_ID / MODEL_PATH /
 # COMPUTE_TYPE, pre-downloaded into /app/model) come from the model-whisper image.
 
-# The weights are baked into the image: never reach the Hub at runtime (WhisperModel('small',
+# The weights are baked into the image: never reach the Hub at runtime (WhisperModel(MODEL_ID,
 # download_root=...) otherwise queries the Hub on every start and can hang without network).
 ENV HF_HUB_OFFLINE=1
 

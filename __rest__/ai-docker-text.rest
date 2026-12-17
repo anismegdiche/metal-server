@@ -588,6 +588,120 @@ Content-Type: application/json
     }
 }
 
+### @name few-shot-classification
+POST {{caddyUrl}}:5000/text-few-shot-classification/run
+Content-Type: application/json
+
+{
+  "input_data": [
+    "My order never arrived",
+    "Please refund my purchase",
+    "Where can I change my password?"
+  ],
+  "params": {
+    "examples": {
+      "shipping": [
+        "Where is my parcel?",
+        "The delivery is late"
+      ],
+      "refund": [
+        "I want my money back",
+        "Please refund me"
+      ],
+      "account": [
+        "I forgot my password",
+        "How do I reset my login?"
+      ]
+    },
+    "threshold": 0.5
+  }
+}
+
+### @name address-parsing
+POST {{caddyUrl}}:5000/text-address-parsing/run
+Content-Type: application/json
+
+{
+  "input_data": [
+    "12 rue de la Paix, 75002 Paris",
+    "135 Main Street, New York, NY 10001",
+    "Lot II M 92 Antohomadinika, Antananarivo"
+  ],
+  "params": {
+    "language": "fr",
+    "country": "FR"
+  }
+}
+
+### @name value-normalization-date
+POST {{caddyUrl}}:5000/text-value-normalization/run
+Content-Type: application/json
+
+{
+  "input_data": [
+    "March 12, 2025",
+    "03/04/2025",
+    "next Friday"
+  ],
+  "params": {
+    "type": "date",
+    "lang": "en",
+    "date-order": "DMY",
+    "timezone": "Europe/Paris"
+  }
+}
+
+### @name value-normalization-amount
+POST {{caddyUrl}}:5000/text-value-normalization/run
+Content-Type: application/json
+
+{
+  "input_data": [
+    "1 240,50 €",
+    "$99.99",
+    "1250 EUR"
+  ],
+  "params": {
+    "type": "amount",
+    "lang": "fr",
+    "currency": "EUR"
+  }
+}
+
+### @name value-normalization-number
+POST {{caddyUrl}}:5000/text-value-normalization/run
+Content-Type: application/json
+
+{
+  "input_data": [
+    "twenty five",
+    "1,234.56",
+    "-42"
+  ],
+  "params": {
+    "type": "number",
+    "lang": "en"
+  }
+}
+
+### @name value-normalization-quantity
+POST {{caddyUrl}}:5000/text-value-normalization/run
+Content-Type: application/json
+
+{
+  "input_data": [
+    "25 kilograms",
+    "3.5 litres",
+    "12 pieces"
+  ],
+  "params": {
+    "type": "quantity",
+    "lang": "en"
+  }
+}
+
+##########################################
+
 ##########################################
 
 # ### @name emotion-detection-test

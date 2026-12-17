@@ -12,8 +12,10 @@ RUN pip install --upgrade pip && \
 
 # Pre-download model weights at build time so the image is ready offline.
 ARG MODEL_NAME=PekingU/rtdetr_r18vd
+ARG MODEL_REVISION=ac77a11ff0170a41b771c03264987f8ce2b0d753
 ENV MODEL_NAME=${MODEL_NAME}
-RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME']); print('model cached at', p)"
+ENV MODEL_REVISION=${MODEL_REVISION}
+RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model cached at', p)"
 
 # Copy application code
 COPY worker_common.py ./worker_common.py

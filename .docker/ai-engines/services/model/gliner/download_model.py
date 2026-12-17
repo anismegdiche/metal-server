@@ -7,15 +7,24 @@ import time
 from huggingface_hub import snapshot_download
 
 MODEL_NAME = os.environ["MODEL_NAME"]
+MODEL_REVISION = os.environ["MODEL_REVISION"]
 BACKBONE_NAME = os.environ.get("BACKBONE_NAME", "microsoft/mdeberta-v3-base")
+BACKBONE_REVISION = os.environ["BACKBONE_REVISION"]
 
 DOWNLOADS = [
     # GLiNER checkpoint: gliner_config.json + pytorch_model.bin (skip any ONNX/OpenVINO/TF/Flax exports)
-    (MODEL_NAME, {"ignore_patterns": ["onnx/*", "openvino/*", "*.onnx", "*.h5", "*.msgpack", "*.ot"]}),
+    (
+        MODEL_NAME,
+        {
+            "revision": MODEL_REVISION,
+            "ignore_patterns": ["onnx/*", "openvino/*", "*.onnx", "*.h5", "*.msgpack", "*.ot"],
+        },
+    ),
     # Backbone: only the config and the tokenizer (its own PyTorch/TF/generator weights are never loaded)
     (
         BACKBONE_NAME,
         {
+            "revision": BACKBONE_REVISION,
             "allow_patterns": [
                 "config.json",
                 "spm.model",

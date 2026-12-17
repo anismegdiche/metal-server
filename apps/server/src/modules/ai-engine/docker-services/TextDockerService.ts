@@ -188,18 +188,6 @@ export const TextStructuredExtractionDockerService: TAiDockerService = {
 	},
 }
 
-export const TextEmbeddingDockerService: TAiDockerService = {
-	Name: "text-embedding",
-	Port: 5000,
-	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-text-embedding:1.0.0`,
-	ImageContext: AiEngineImageContext(["text/embedding", "worker_common.py"]),
-	Dockerfile: "text/embedding/Dockerfile",
-	InternalUrl: "/text-embedding",
-	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/text:/data`]
-	},
-}
-
 export const TextFewShotClassificationDockerService: TAiDockerService = {
 	Name: "text-few-shot-classification",
 	Port: 5000,

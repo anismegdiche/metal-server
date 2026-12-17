@@ -82,6 +82,8 @@ app.add_middleware(
 router = APIRouter(prefix="/image-image-to-text")
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "Salesforce/blip-image-captioning-base")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "82a37760796d32b1411fe092ab5d4e227313294b")
 
 class ImageToTextRequest(BaseModel):
     """Request model for image-to-text tasks.
@@ -121,7 +123,8 @@ def load_pipeline() -> Any:
         logger.info("Loading image-to-text pipeline...")
         TASK_CACHE[cache_key] = pipeline(
             task="image-to-text",
-            model="Salesforce/blip-image-captioning-base"
+            model=MODEL_NAME,
+            revision=MODEL_REVISION,
         )
     return TASK_CACHE[cache_key]
 

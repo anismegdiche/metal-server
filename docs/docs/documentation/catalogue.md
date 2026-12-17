@@ -286,12 +286,6 @@ Browse, configure, and virtualize Data Sources.
     />
   
   <FeatureCard 
-    title="Embedding" 
-    image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#embedding"
-    />
-  
-  <FeatureCard 
     title="Few-Shot Classification" 
     image="/logo/ai-text.png" 
     link="/documentation/ai-engines#few-shot-classification"

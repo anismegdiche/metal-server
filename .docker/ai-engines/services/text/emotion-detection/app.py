@@ -29,6 +29,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "j-hartmann/emotion-english-distilroberta-base")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "0e1cd914e3d46199ed785853e12b57304e04178b")
 
 
 class TextTaskRequest(BaseModel):
@@ -54,7 +56,8 @@ def load_emotion_model() -> Any:
             logger.info("Loading emotion-detection model...")
             TASK_CACHE[cache_key] = pipeline(
                 task="text-classification",
-                model="j-hartmann/emotion-english-distilroberta-base",
+                model=MODEL_NAME,
+                revision=MODEL_REVISION,
             )
         except Exception as e:
             logger.error(f"Failed to load model: {str(e)}", exc_info=True)

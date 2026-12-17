@@ -453,9 +453,6 @@ export enum TEXT_TASK {
 	/** Free text + JSON template → filled JSON (NuExtract) */
 	STRUCTURED_EXTRACTION = "structured-extraction",
 
-	/** Sentence embedding vector (sentence-transformers) */
-	EMBEDDING = "embedding",
-
 	/** Classification by labelled examples (sentence-transformers) */
 	FEW_SHOT_CLASSIFICATION = "few-shot-classification",
 

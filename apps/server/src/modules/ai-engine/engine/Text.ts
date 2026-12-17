@@ -24,7 +24,6 @@ import {
 } from "../consts/TEXT"
 import {
 	TextAddressParsingDockerService,
-	TextEmbeddingDockerService,
 	TextEmotionDetectionDockerService,
 	TextEntityExtractionDockerService,
 	TextFewShotClassificationDockerService,
@@ -47,7 +46,6 @@ import type { T__ai_engines_ai_engine } from "../types/T__ai_engines_ai_engine"
 import type { TAiDockerService } from "../types/TAiDockerService"
 import type {
 	U__plans_plan_run_ai_text_address_parsing_Params,
-	U__plans_plan_run_ai_text_embedding_Params,
 	U__plans_plan_run_ai_text_emotion_detection_Params,
 	U__plans_plan_run_ai_text_entity_extraction_Params,
 	U__plans_plan_run_ai_text_few_shot_classification_Params,
@@ -99,10 +97,6 @@ const TEXT_LIST_TASKS: Partial<Record<TEXT_TASK, TTextListTask>> = {
 			max_new_tokens: p?.["max-tokens"],
 		}),
 		output: (item) => ({ extraction: item ?? null }),
-	},
-	[TEXT_TASK.EMBEDDING]: {
-		params: (p: U__plans_plan_run_ai_text_embedding_Params["params"]) => ({ normalize: p?.normalize }),
-		output: (item) => ({ embedding: item }),
 	},
 	[TEXT_TASK.FEW_SHOT_CLASSIFICATION]: {
 		params: (p: U__plans_plan_run_ai_text_few_shot_classification_Params["params"]) => ({
@@ -163,7 +157,6 @@ export class Text extends absAiEngine implements IAiEngine {
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.PII_DETECTION}`]: TextPiiDetectionDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.ENTITY_EXTRACTION}`]: TextEntityExtractionDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.STRUCTURED_EXTRACTION}`]: TextStructuredExtractionDockerService,
-			[`${AI_ENGINE.TEXT}-${TEXT_TASK.EMBEDDING}`]: TextEmbeddingDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.FEW_SHOT_CLASSIFICATION}`]: TextFewShotClassificationDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.ADDRESS_PARSING}`]: TextAddressParsingDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.VALUE_NORMALIZATION}`]: TextValueNormalizationDockerService,

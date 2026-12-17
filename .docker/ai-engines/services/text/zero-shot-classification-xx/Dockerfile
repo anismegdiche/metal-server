@@ -17,8 +17,10 @@ WORKDIR /app
 # large: knowledgator/gliclass-multilang-ultra
 
 ARG MODEL_NAME=knowledgator/gliclass-multilang-mini
+ARG MODEL_REVISION=0bd888b6c3ef9fca5f0a9d407bddfbbc7623486b
 ENV MODEL_NAME=${MODEL_NAME}
-RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME']); print('model cached at', p)"
+ENV MODEL_REVISION=${MODEL_REVISION}
+RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model cached at', p)"
 
 COPY worker_common.py ./worker_common.py
 COPY text/zero-shot-classification-xx/app.py ./

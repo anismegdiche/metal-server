@@ -279,13 +279,6 @@ plans:
 
         - run:
             ai: text
-            task: embedding
-            input: _ocr_text
-            output:
-              _embedding: ${{ $result.embedding }}
-
-        - run:
-            ai: text
             task: few-shot-classification
             input: _ocr_text
             params:

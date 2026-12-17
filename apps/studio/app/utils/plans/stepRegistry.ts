@@ -852,23 +852,6 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
-    key: 'run-text-embedding',
-    label: 'Text · Embedding',
-    icon: 'i-lucide-grid-3x3',
-    color: 'primary',
-    category: 'AI',
-    ai: 'text',
-    task: 'embedding',
-    supportsOnError: true,
-    supportsScopeRow: true,
-    defaultParams: { input: '', output: {} },
-    formFields: [
-      RUN_INPUT,
-      { name: 'params.normalize', label: 'Normalize', type: 'switch', expression: true, hint: 'Unit-length vectors (default on), cosine = dot product', group: 'Text' },
-      RUN_OUTPUT
-    ]
-  },
-  {
     key: 'run-text-few-shot-classification',
     label: 'Text · Few-shot classification',
     icon: 'i-lucide-list-checks',

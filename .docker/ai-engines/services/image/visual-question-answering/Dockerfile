@@ -14,8 +14,10 @@ RUN pip install --upgrade pip && \
 
 # Pre-download model weights at build time so the image is ready offline.
 ARG MODEL_NAME=dandelin/vilt-b32-finetuned-vqa
+ARG MODEL_REVISION=d0a1f6ab88522427a7ae76ceb6e1e1e7b68a1d08
 ENV MODEL_NAME=${MODEL_NAME}
-RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME']); print('model cached at', p)"
+ENV MODEL_REVISION=${MODEL_REVISION}
+RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model cached at', p)"
 
 COPY worker_common.py ./worker_common.py
 COPY image/visual-question-answering/app.py .

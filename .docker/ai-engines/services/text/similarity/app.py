@@ -61,6 +61,7 @@ router = APIRouter(prefix="/text-similarity")
 TASK_CACHE: Dict[str, Any] = {}
 # Set (and pre-downloaded) by the model-sentence-transformers image
 MODEL_NAME = os.getenv("MODEL_NAME", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "e8f8c211226b894fcb81acc59f3b34ba3efd5f42")
 
 class SimilarityInput(BaseModel):
     source_sentence: str = Field(..., description="The source sentence to compare against")
@@ -76,7 +77,7 @@ def load_similarity_model() -> Any:
     cache_key = "similarity"
     if cache_key not in TASK_CACHE:
         logger.info("Loading sentence-transformers model for similarity (model=%s)...", MODEL_NAME)
-        TASK_CACHE[cache_key] = SentenceTransformer(MODEL_NAME)
+        TASK_CACHE[cache_key] = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION)
     return TASK_CACHE[cache_key]
 
 @router.get("/health", response_class=PlainTextResponse)

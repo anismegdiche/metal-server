@@ -24,17 +24,22 @@ RUN pip install --upgrade pip && \
 # and loads its tokenizer, so only config.json + spm.model + tokenizer_config.json of
 # microsoft/mdeberta-v3-base are fetched (its own ~3.4 GB of PyTorch/TF/generator weights are never loaded).
 ARG MODEL_NAME=urchade/gliner_multi_pii-v1
+ARG MODEL_REVISION=1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d
 ARG BACKBONE_NAME=microsoft/mdeberta-v3-base
+ARG BACKBONE_REVISION=a0484667b22365f84929a935b5e50a51f71f159d
 ENV MODEL_NAME=${MODEL_NAME}
+ENV MODEL_REVISION=${MODEL_REVISION}
+ENV BACKBONE_NAME=${BACKBONE_NAME}
+ENV BACKBONE_REVISION=${BACKBONE_REVISION}
 COPY model/gliner/download_model.py /tmp/download_model.py
-RUN BACKBONE_NAME=${BACKBONE_NAME} python /tmp/download_model.py && rm /tmp/download_model.py
+RUN python /tmp/download_model.py && rm /tmp/download_model.py
 
 # The mDeBERTa tokenizer is converted from spm.model at load time through sentencepiece's
 # bundled sentencepiece_model_pb2, which (sentencepiece<0.2, base-text pin) only works with protobuf 3.20.x.
 RUN pip install --no-cache-dir "protobuf>=3.20.0,<3.21.0"
 
 # Images run offline: fail the build now if loading needs anything that was not cached above.
-RUN HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -c "import os; from gliner import GLiNER; m=GLiNER.from_pretrained(os.environ['MODEL_NAME'], map_location='cpu'); print(m.predict_entities('Jean Dupont habite à Paris.', ['person', 'city']))" && \
+RUN HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -c "import os; from gliner import GLiNER; m=GLiNER.from_pretrained(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION'], map_location='cpu'); print(m.predict_entities('Jean Dupont habite à Paris.', ['person', 'city']))" && \
     du -sh /data/models
 
 ENV HF_HUB_OFFLINE=1

@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
 MODEL_NAME = os.getenv("MODEL_NAME", "google/siglip-base-patch16-256-multilingual")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "8952a4eafcde3cb7ab46b1dd629b33f8784ca9c6")
 # SigLIP was trained on (lowercased) web captions: a short caption-like template works best.
 DEFAULT_TEMPLATE = os.getenv("DEFAULT_TEMPLATE", "a photo of {}.")
 MAX_LABELS = int(os.getenv("MAX_LABELS", "100"))
@@ -146,7 +147,9 @@ def load_pipeline() -> Any:
     cache_key = "zero-shot-image-classification"
     if cache_key not in TASK_CACHE:
         logger.info("Loading zero-shot-image-classification pipeline (model=%s)...", MODEL_NAME)
-        TASK_CACHE[cache_key] = pipeline(task="zero-shot-image-classification", model=MODEL_NAME)
+        TASK_CACHE[cache_key] = pipeline(
+            task="zero-shot-image-classification", model=MODEL_NAME, revision=MODEL_REVISION
+        )
         logger.info("Zero-shot-image-classification pipeline loaded successfully.")
     return TASK_CACHE[cache_key]
 

@@ -39,10 +39,7 @@ const DEPENDENTS: [TAiDockerService, string[]][] = [
 		GliClassDockerService,
 		["text/zero-shot-classification-xx/Dockerfile", "text/zero-shot-classification-en/Dockerfile"],
 	],
-	[
-		SentenceTransformersDockerService,
-		["text/similarity/Dockerfile", "text/embedding/Dockerfile", "text/few-shot-classification/Dockerfile"],
-	],
+	[SentenceTransformersDockerService, ["text/similarity/Dockerfile", "text/few-shot-classification/Dockerfile"]],
 	[
 		GlinerDockerService,
 		["text/pii-detection/Dockerfile", "text/entity-extraction/Dockerfile", "data/column-type-detection/Dockerfile"],
@@ -125,7 +122,6 @@ describe("ModelDockerService", () => {
 			expect(
 				ModelDockerServicesFor([
 					"audio-speaker-diarization",
-					"text-embedding",
 					"text-similarity",
 					"text-translation",
 					"audio-automatic-speech-recognition",

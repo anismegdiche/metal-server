@@ -22,5 +22,9 @@ RUN pip install --upgrade pip && \
 # Only model.safetensors + config/tokenizer files are needed: the repo also ships ONNX,
 # OpenVINO, TensorFlow and a duplicate pytorch_model.bin (~3.6 GB that is never loaded).
 ARG MODEL_NAME=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+ARG MODEL_REVISION=e8f8c211226b894fcb81acc59f3b34ba3efd5f42
 ENV MODEL_NAME=${MODEL_NAME}
-RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], ignore_patterns=['onnx/*', 'openvino/*', '*.h5', '*.msgpack', '*.ot', 'pytorch_model.bin']); print('model cached at', p)"
+ENV MODEL_REVISION=${MODEL_REVISION}
+RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION'], ignore_patterns=['onnx/*', 'openvino/*', '*.h5', '*.msgpack', '*.ot', 'pytorch_model.bin']); print('model cached at', p)"
+ENV HF_HUB_OFFLINE=1
+RUN python -c "import os; from sentence_transformers import SentenceTransformer; SentenceTransformer(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model ready offline')"

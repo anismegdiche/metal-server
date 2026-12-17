@@ -68,6 +68,8 @@ app.add_middleware(
 router = APIRouter(prefix="/image-image-classification")
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "google/vit-base-patch16-224")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3")
 
 class ImageClassificationRequest(BaseModel):
     """Request model for image classification.
@@ -107,7 +109,8 @@ def load_pipeline() -> Any:
         logger.info("Loading image classification pipeline...")
         TASK_CACHE[cache_key] = pipeline(
             task="image-classification",
-            model="google/vit-base-patch16-224"
+            model=MODEL_NAME,
+            revision=MODEL_REVISION,
         )
     return TASK_CACHE[cache_key]
 

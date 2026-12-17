@@ -84,8 +84,9 @@ router = APIRouter(prefix="/audio-audio-classification")
 # Model cache
 PIPELINE_CACHE: Dict[str, Any] = {}
 
-# Default model configuration
-DEFAULT_MODEL = "superb/wav2vec2-base-superb-er"
+# Default model configuration (pre-downloaded at build time at this exact revision)
+DEFAULT_MODEL = os.getenv("MODEL_NAME", "superb/wav2vec2-base-superb-er")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "441a7599c3b22107314dcbd9166621c5c83f2cc5")
 
 class AudioTaskRequest(BaseModel):
     """Request model for audio classification."""
@@ -129,10 +130,12 @@ def load_pipeline(model_name: Optional[str] = None) -> Any:
         logger.info(f"Loading audio classification pipeline with model: {model_to_use}")
         try:
             from transformers import pipeline
-            PIPELINE_CACHE[model_to_use] = pipeline(
-                task="audio-classification",
-                model=model_to_use
-            )
+            # A request may override the model: pin only the baked-in default, whose
+            # cache was downloaded at MODEL_REVISION, so overrides keep working.
+            pipeline_kwargs: Dict[str, Any] = {"model": model_to_use}
+            if model_to_use == DEFAULT_MODEL:
+                pipeline_kwargs["revision"] = MODEL_REVISION
+            PIPELINE_CACHE[model_to_use] = pipeline(task="audio-classification", **pipeline_kwargs)
         except Exception as e:
             logger.error(f"Error loading pipeline: {str(e)}")
             raise HTTPException(

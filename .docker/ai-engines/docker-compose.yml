@@ -524,33 +524,6 @@ services:
       caddy.14_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.14_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-embedding:
-    build:
-      context: ./services
-      dockerfile: text/embedding/Dockerfile
-    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    environment:
-      - ALLOWED_ORIGINS=*
-      - ALLOWED_METHODS=GET,POST,OPTIONS
-      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
-    labels:
-      service: text-embedding
-      scaled: "true"
-      caddy_ingress_network: ai-engines_default
-      # Caddy site
-      caddy: ":5000"
-      caddy.15_route: "/text-embedding*"
-      caddy.15_route.1_reverse_proxy: '{{upstreams 5000}}'
-      # Passive health checks
-      caddy.15_route.1_reverse_proxy.unhealthy_status: "429"
-      caddy.15_route.1_reverse_proxy.max_fails: "3"
-      caddy.15_route.1_reverse_proxy.fail_duration: 2s
-      # Load balancing
-      caddy.15_route.1_reverse_proxy.lb_policy: least_conn
-      caddy.15_route.1_reverse_proxy.lb_retries: "3"
-      caddy.15_route.1_reverse_proxy.lb_try_duration: 5s
-      caddy.15_route.1_reverse_proxy.lb_try_interval: 250ms
-
   text-few-shot-classification:
     build:
       context: ./services

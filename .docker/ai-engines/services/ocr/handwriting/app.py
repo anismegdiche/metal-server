@@ -40,6 +40,7 @@ logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
 MODEL_NAME = os.getenv("MODEL_NAME", "microsoft/trocr-base-handwritten")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "eaacaf452b06415df8f10bb6fad3a4c11e609406")
 # Segmentation runs on a copy whose longest side is at most SEG_MAX_SIDE px; boxes are mapped back.
 SEG_MAX_SIDE = int(os.getenv("SEG_MAX_SIDE", "2000"))
 MAX_LINES = int(os.getenv("MAX_LINES", "200"))
@@ -119,8 +120,8 @@ def load_pipeline() -> Tuple[Any, Any]:
     cache_key = "handwriting"
     if cache_key not in TASK_CACHE:
         logger.info("Loading handwriting OCR model (model=%s)...", MODEL_NAME)
-        processor = TrOCRProcessor.from_pretrained(MODEL_NAME)
-        model = VisionEncoderDecoderModel.from_pretrained(MODEL_NAME)
+        processor = TrOCRProcessor.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
+        model = VisionEncoderDecoderModel.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
         model.eval()
         TASK_CACHE[cache_key] = (processor, model)
         logger.info("Handwriting OCR model loaded successfully.")

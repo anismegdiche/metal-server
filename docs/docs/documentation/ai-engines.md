@@ -34,6 +34,12 @@ To manually pre-build these images before starting the server, execute the follo
 npm run prod:build-ai-images
 ```
 
+### Pinned model revisions
+
+Every HuggingFace model is pinned to a commit SHA at both build and load time: each service Dockerfile declares `ARG MODEL_REVISION=<sha>` (plus `SPEAKER_MODEL_REVISION` / `BACKBONE_REVISION` where a second model is loaded) for `snapshot_download`, and the service exports it into `pipeline` / `from_pretrained` / `SentenceTransformer` / `GLiNER` / `FetchConfig`. Overriding a model name at build time therefore requires a matching revision.
+
+Artifacts that do not come from HuggingFace are pinned differently: fastText `lid.176` (language detection and keyword extraction) and the OpenCV YuNet ONNX detector are verified by SHA-256 in their Dockerfiles, YuNet is fetched from a commit-pinned URL, and Docling's layout / TableFormer / RapidOCR weights are fixed by the exact `docling[rapidocr]==2.158.0` pin in its requirements (Docling resolves those HF repos at the revisions baked into that release).
+
 ## Engines
 
 Metal supports multiple AI engines (text, image, audio, ocr, document, data) that can be run as separate services.
@@ -197,7 +203,6 @@ In the plan, `run.input` is expected to be a string.
 | `pii-detection`               | Find and mask personal data           |
 | `entity-extraction`           | Extract entities with your own types  |
 | `structured-extraction`       | Fill a JSON template from free text   |
-| `embedding`                   | Sentence embedding vector             |
 | `few-shot-classification`     | Classify by labelled examples         |
 | `address-parsing`             | Split a postal address into parts     |
 | `value-normalization`         | Messy dates, amounts, numbers → typed |
@@ -1001,41 +1006,6 @@ Fill a JSON template from free text with NuExtract (multilingual). Every leaf of
 ```
 
 `extraction` is the filled template, or `null` when nothing could be extracted.
-
-#### `embedding`
-
-Compute the multilingual sentence embedding of the input text (384 dimensions). Two texts can be compared with a cosine similarity for clustering, deduplication or a vector search.
-
-**Parameters**
-
-| Parameter   | Type    | Required | Description                                          |
-| ----------- | ------- | -------- | ---------------------------------------------------- |
-| `normalize` | boolean | N        | Normalize the vector to unit length (default `true`) |
-
-**Example:**
-
-> ```yaml
-> plans:
->   my-plan:
->     steps:
->       ...
->       - run:
->           ai: text
->           task: embedding
->           input: content
->           output:
->             vector: ${{ $result.embedding }}
-> ```
-
-**Output**
-
-```json
-{
-  "embedding": [0.0123, -0.0456, 0.0789]
-}
-```
-
-`embedding` is the vector of the input text (384 numbers).
 
 #### `few-shot-classification`
 

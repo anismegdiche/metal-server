@@ -442,12 +442,6 @@ describe("U__plans_plan_run_ai new tasks", () => {
 			ko({ task: TEXT_TASK.STRUCTURED_EXTRACTION, params: { template: {}, "max-tokens": 0 } })
 		})
 
-		it("embedding: params optional", () => {
-			ok({ task: TEXT_TASK.EMBEDDING })
-			ok({ task: TEXT_TASK.EMBEDDING, params: { normalize: false } })
-			ko({ task: TEXT_TASK.EMBEDDING, params: { normalize: "yes" } })
-		})
-
 		it("few-shot-classification: examples per label required", () => {
 			ok({ task: TEXT_TASK.FEW_SHOT_CLASSIFICATION, params: { examples: { billing: ["refund please"] }, threshold: 0.4 } })
 			ko({ task: TEXT_TASK.FEW_SHOT_CLASSIFICATION, params: { examples: {} } })

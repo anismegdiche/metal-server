@@ -14,8 +14,10 @@ RUN pip install --upgrade pip && \
 
 # Pre-download model weights at build time so the image is ready offline.
 ARG MODEL_NAME=sshleifer/distilbart-cnn-12-6
+ARG MODEL_REVISION=a4f8f3ea906ed274767e9906dbaede7531d660ff
 ENV MODEL_NAME=${MODEL_NAME}
-RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME']); print('model cached at', p)"
+ENV MODEL_REVISION=${MODEL_REVISION}
+RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model cached at', p)"
 
 COPY worker_common.py ./worker_common.py
 COPY text/summarization/app.py ./

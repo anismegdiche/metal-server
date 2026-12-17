@@ -26,6 +26,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "tabularisai/multilingual-sentiment-analysis")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "eea032081f8d247b4303ef3565e7cec1b6f201c9")
 _pipe = None
 
 
@@ -33,7 +35,7 @@ def _load_pipe_sync() -> None:
     global _pipe
     if _pipe is None:
         logger.info("Loading text-classification pipeline...")
-        _pipe = pipeline(task="text-classification", model="tabularisai/multilingual-sentiment-analysis")
+        _pipe = pipeline(task="text-classification", model=MODEL_NAME, revision=MODEL_REVISION)
     TASK_CACHE["sentiment-analysis"] = _pipe
 
 

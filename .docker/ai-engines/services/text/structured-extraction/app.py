@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
 MODEL_NAME = os.getenv("MODEL_NAME", "numind/NuExtract-1.5-tiny")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "63e2e80c804d9c97f3f19a4aa25613e7beca83c9")
 # Max number of tokens of the input text kept in the prompt (longer texts are truncated).
 MAX_INPUT_TOKENS = int(os.getenv("MAX_INPUT_TOKENS", "4000"))
 DEFAULT_MAX_NEW_TOKENS = int(os.getenv("DEFAULT_MAX_NEW_TOKENS", "512"))
@@ -97,11 +98,11 @@ def load_model() -> Any:
     """Load and cache the tokenizer + causal LM."""
     if "model" not in TASK_CACHE:
         logger.info("Loading structured-extraction model (model=%s)...", MODEL_NAME)
-        tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+        tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
         tokenizer.padding_side = "left"
         if tokenizer.pad_token is None:
             tokenizer.pad_token = tokenizer.eos_token
-        model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, torch_dtype=torch.float32)
+        model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, revision=MODEL_REVISION, torch_dtype=torch.float32)
         model.eval()
         eos_ids = [tokenizer.eos_token_id]
         end_id = tokenizer.convert_tokens_to_ids(END_OUTPUT)

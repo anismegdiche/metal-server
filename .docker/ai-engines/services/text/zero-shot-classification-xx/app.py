@@ -39,6 +39,7 @@ logger = logging.getLogger(__name__)
 TASK_CACHE: Dict[str, Any] = {}
 
 MODEL_NAME = os.getenv("MODEL_NAME", "knowledgator/gliclass-multilang-mini")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "0bd888b6c3ef9fca5f0a9d407bddfbbc7623486b")
 MODEL_MAX_LENGTH = int(os.getenv("MODEL_MAX_LENGTH", "1024"))
 DEFAULT_CLASSIFICATION_TYPE = "single-label"
 DEFAULT_THRESHOLD = 0.5
@@ -114,8 +115,8 @@ def load_zero_shot_pipeline() -> Any:
         device = _resolve_device()
         dtype = _resolve_dtype(device)
         logger.info("Loading zero-shot-classification-xx pipeline (model=%s, device=%s, dtype=%s)...", MODEL_NAME, device, dtype)
-        model = GLiClassModel.from_pretrained(MODEL_NAME, dtype=dtype)
-        tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+        model = GLiClassModel.from_pretrained(MODEL_NAME, revision=MODEL_REVISION, dtype=dtype)
+        tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
         TASK_CACHE[cache_key] = ZeroShotClassificationPipeline(
             model,
             tokenizer,

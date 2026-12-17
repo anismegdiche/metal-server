@@ -47,11 +47,12 @@ logger = logging.getLogger(__name__)
 TASK_CACHE: Dict[str, Any] = {}
 
 # Set (and pre-downloaded) by the model-whisper image
-MODEL_SIZE = os.getenv("MODEL_SIZE", "small")
+MODEL_ID = os.getenv("MODEL_ID", "Systran/faster-whisper-small")
 MODEL_PATH = os.getenv("MODEL_PATH", "/app/model")
 COMPUTE_TYPE = os.getenv("COMPUTE_TYPE", "int8")
 # Set (and pre-downloaded) by this image
 SPEAKER_MODEL_NAME = os.getenv("SPEAKER_MODEL_NAME", "speechbrain/spkrec-ecapa-voxceleb")
+SPEAKER_MODEL_REVISION = os.getenv("SPEAKER_MODEL_REVISION", "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286")
 SPEAKER_MODEL_PATH = os.getenv("SPEAKER_MODEL_PATH", "/app/pretrained/spkrec-ecapa-voxceleb")
 
 SAMPLE_RATE = 16000
@@ -80,17 +81,21 @@ def load_pipeline() -> Tuple[Any, Any]:
     if cache_key not in TASK_CACHE:
         from faster_whisper import WhisperModel
         from speechbrain.inference.speaker import EncoderClassifier
+        from speechbrain.utils.fetching import FetchConfig
 
         logger.info(
-            "Loading faster-whisper model (size=%s, path=%s, compute_type=%s)...", MODEL_SIZE, MODEL_PATH, COMPUTE_TYPE
+            "Loading faster-whisper model (model=%s, path=%s, compute_type=%s)...", MODEL_ID, MODEL_PATH, COMPUTE_TYPE
         )
         if os.path.isfile(os.path.join(MODEL_PATH, "model.bin")):
             whisper = WhisperModel(MODEL_PATH, device="cpu", compute_type=COMPUTE_TYPE)
         else:
-            whisper = WhisperModel(MODEL_SIZE, device="cpu", compute_type=COMPUTE_TYPE, download_root=MODEL_PATH)
+            whisper = WhisperModel(MODEL_ID, device="cpu", compute_type=COMPUTE_TYPE, download_root=MODEL_PATH)
         logger.info("Loading speaker encoder (model=%s, path=%s)...", SPEAKER_MODEL_NAME, SPEAKER_MODEL_PATH)
         encoder = EncoderClassifier.from_hparams(
-            source=SPEAKER_MODEL_NAME, savedir=SPEAKER_MODEL_PATH, run_opts={"device": "cpu"}
+            source=SPEAKER_MODEL_NAME,
+            savedir=SPEAKER_MODEL_PATH,
+            run_opts={"device": "cpu"},
+            fetch_config=FetchConfig(revision=SPEAKER_MODEL_REVISION),
         )
         encoder.eval()
         TASK_CACHE[cache_key] = (whisper, encoder)

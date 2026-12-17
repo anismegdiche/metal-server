@@ -14,8 +14,10 @@ RUN pip install --upgrade pip && \
 
 # Pre-download model weights at build time so the image is ready offline.
 ARG MODEL_NAME=Salesforce/blip-image-captioning-base
+ARG MODEL_REVISION=82a37760796d32b1411fe092ab5d4e227313294b
 ENV MODEL_NAME=${MODEL_NAME}
-RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME']); print('model cached at', p)"
+ENV MODEL_REVISION=${MODEL_REVISION}
+RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model cached at', p)"
 
 COPY worker_common.py ./worker_common.py
 COPY image/image-to-text/app.py .

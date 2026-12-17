@@ -42,7 +42,6 @@ describe("new AI tasks", () => {
 				TEXT_TASK.PII_DETECTION,
 				TEXT_TASK.ENTITY_EXTRACTION,
 				TEXT_TASK.STRUCTURED_EXTRACTION,
-				TEXT_TASK.EMBEDDING,
 				TEXT_TASK.FEW_SHOT_CLASSIFICATION,
 				TEXT_TASK.ADDRESS_PARSING,
 				TEXT_TASK.VALUE_NORMALIZATION,
@@ -100,15 +99,6 @@ describe("new AI tasks", () => {
 			expect(out).toEqual([{ extraction: { total: "12 EUR" } }, { extraction: null }])
 		})
 
-		it("embedding: default params are not sent", async () => {
-			respond([[0.1, 0.2, 0.3]])
-
-			const out = await text.RunListTask(TEXT_TASK.EMBEDDING, [args({ task: TEXT_TASK.EMBEDDING, data: "hello" })])
-
-			expect(body().params).toEqual({})
-			expect(out).toEqual([{ embedding: [0.1, 0.2, 0.3] }])
-		})
-
 		it("few-shot-classification: returns label, score and scores", async () => {
 			const result = { label: "billing", score: 0.7, scores: { billing: 0.7, delivery: 0.2 } }
 			respond([result])
@@ -147,18 +137,21 @@ describe("new AI tasks", () => {
 		})
 
 		it("throws when the service returns fewer results than inputs", async () => {
-			respond([[0.1]])
+			respond([{ label: "billing", score: 0.9 }])
 
+			const examples = { billing: ["refund"] }
 			await expect(
-				text.RunListTask(TEXT_TASK.EMBEDDING, [
-					args({ task: TEXT_TASK.EMBEDDING, data: "a" }),
-					args({ task: TEXT_TASK.EMBEDDING, data: "b" }),
+				text.RunListTask(TEXT_TASK.FEW_SHOT_CLASSIFICATION, [
+					args({ task: TEXT_TASK.FEW_SHOT_CLASSIFICATION, data: "a", params: { examples } }),
+					args({ task: TEXT_TASK.FEW_SHOT_CLASSIFICATION, data: "b", params: { examples } }),
 				]),
 			).rejects.toThrow(/length mismatch/)
 		})
 
 		it("throws when data is missing", async () => {
-			await expect(text.RunListTask(TEXT_TASK.EMBEDDING, [args({ task: TEXT_TASK.EMBEDDING })])).rejects.toThrow()
+			await expect(
+				text.RunListTask(TEXT_TASK.FEW_SHOT_CLASSIFICATION, [args({ task: TEXT_TASK.FEW_SHOT_CLASSIFICATION })]),
+			).rejects.toThrow()
 		})
 	})
 

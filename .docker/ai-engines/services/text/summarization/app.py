@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
 MODEL_NAME = os.getenv("MODEL_NAME", "sshleifer/distilbart-cnn-12-6")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "a4f8f3ea906ed274767e9906dbaede7531d660ff")
 
 # distilbart-cnn-12-6 generation defaults, used when the request gives no length
 DEFAULT_MAX_LENGTH = int(os.getenv("DEFAULT_MAX_LENGTH", "142"))
@@ -82,6 +83,7 @@ def load_summarization_pipeline() -> Any:
         TASK_CACHE[cache_key] = pipeline(
             task="summarization",
             model=MODEL_NAME,
+            revision=MODEL_REVISION,
         )
         logger.info("Summarization pipeline loaded successfully.")
     return TASK_CACHE[cache_key]

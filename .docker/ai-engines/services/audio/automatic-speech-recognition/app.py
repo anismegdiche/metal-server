@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
 
-MODEL_SIZE = os.getenv("MODEL_SIZE", "small")
+MODEL_ID = os.getenv("MODEL_ID", "Systran/faster-whisper-small")
 MODEL_PATH = os.getenv("MODEL_PATH", "/app/model")
 COMPUTE_TYPE = os.getenv("COMPUTE_TYPE", "int8")
 
@@ -70,8 +70,8 @@ def load_pipeline() -> WhisperModel:
     cache_key = "automatic-speech-recognition"
     if cache_key not in TASK_CACHE:
         logger.info(
-            "Loading faster-whisper model (size=%s, path=%s, compute_type=%s)...",
-            MODEL_SIZE,
+            "Loading faster-whisper model (model=%s, path=%s, compute_type=%s)...",
+            MODEL_ID,
             MODEL_PATH,
             COMPUTE_TYPE,
         )
@@ -82,7 +82,7 @@ def load_pipeline() -> WhisperModel:
             model_source = MODEL_PATH
             kwargs: Dict[str, Any] = {}
         else:
-            model_source = MODEL_SIZE
+            model_source = MODEL_ID
             kwargs = {"download_root": MODEL_PATH}
         TASK_CACHE[cache_key] = WhisperModel(
             model_source,

@@ -145,15 +145,6 @@ export const z_U__plans_plan_run_ai_text_structured_extraction_Params = z.object
 	}),
 })
 
-export const z_U__plans_plan_run_ai_text_embedding_Params = z.object({
-	task: z.literal(TEXT_TASK.EMBEDDING),
-	params: z
-		.object({
-			normalize: z.boolean().optional(),
-		})
-		.optional(),
-})
-
 export const z_U__plans_plan_run_ai_text_few_shot_classification_Params = z.object({
 	task: z.literal(TEXT_TASK.FEW_SHOT_CLASSIFICATION),
 	params: z.object({
@@ -203,7 +194,6 @@ export const z_U__plans_plan_run_ai_text_Params = z.discriminatedUnion("task", [
 	z_U__plans_plan_run_ai_text_pii_detection_Params,
 	z_U__plans_plan_run_ai_text_entity_extraction_Params,
 	z_U__plans_plan_run_ai_text_structured_extraction_Params,
-	z_U__plans_plan_run_ai_text_embedding_Params,
 	z_U__plans_plan_run_ai_text_few_shot_classification_Params,
 	z_U__plans_plan_run_ai_text_address_parsing_Params,
 	z_U__plans_plan_run_ai_text_value_normalization_Params,
@@ -249,7 +239,6 @@ export type U__plans_plan_run_ai_text_entity_extraction_Params = z.infer<
 export type U__plans_plan_run_ai_text_structured_extraction_Params = z.infer<
 	typeof z_U__plans_plan_run_ai_text_structured_extraction_Params
 >
-export type U__plans_plan_run_ai_text_embedding_Params = z.infer<typeof z_U__plans_plan_run_ai_text_embedding_Params>
 export type U__plans_plan_run_ai_text_few_shot_classification_Params = z.infer<
 	typeof z_U__plans_plan_run_ai_text_few_shot_classification_Params
 >

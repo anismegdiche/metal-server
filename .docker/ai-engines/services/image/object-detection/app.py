@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
 MODEL_NAME = os.getenv("MODEL_NAME", "PekingU/rtdetr_r18vd")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "ac77a11ff0170a41b771c03264987f8ce2b0d753")
 
 
 @asynccontextmanager
@@ -103,7 +104,7 @@ def load_pipeline() -> Any:
     cache_key = "object-detection"
     if cache_key not in TASK_CACHE:
         logger.info("Loading object-detection pipeline (model=%s)...", MODEL_NAME)
-        TASK_CACHE[cache_key] = pipeline(task="object-detection", model=MODEL_NAME)
+        TASK_CACHE[cache_key] = pipeline(task="object-detection", model=MODEL_NAME, revision=MODEL_REVISION)
         logger.info("Object-detection pipeline loaded successfully.")
     return TASK_CACHE[cache_key]
 

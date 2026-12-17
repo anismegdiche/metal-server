@@ -13,7 +13,6 @@ describe("T__ai_engines schema validation", () => {
 			"ocr-handwriting-to-string",
 			"text-translation",
 			"text-pii-detection",
-			"text-embedding",
 			"image-zero-shot-classification",
 			"audio-speaker-diarization",
 			"document-parsing",

@@ -68,7 +68,6 @@ export const MODEL_IMAGE_BY_AI_TASK: Readonly<Record<string, TAiDockerService>> 
 	[`${AI_ENGINE.TEXT}-${TEXT_TASK.ZERO_SHOT_CLASSIFICATION_XX}`]: GliClassDockerService,
 	[`${AI_ENGINE.TEXT}-${TEXT_TASK.ZERO_SHOT_CLASSIFICATION_EN}`]: GliClassDockerService,
 	[`${AI_ENGINE.TEXT}-${TEXT_TASK.SIMILARITY}`]: SentenceTransformersDockerService,
-	[`${AI_ENGINE.TEXT}-${TEXT_TASK.EMBEDDING}`]: SentenceTransformersDockerService,
 	[`${AI_ENGINE.TEXT}-${TEXT_TASK.FEW_SHOT_CLASSIFICATION}`]: SentenceTransformersDockerService,
 	[`${AI_ENGINE.TEXT}-${TEXT_TASK.PII_DETECTION}`]: GlinerDockerService,
 	[`${AI_ENGINE.TEXT}-${TEXT_TASK.ENTITY_EXTRACTION}`]: GlinerDockerService,

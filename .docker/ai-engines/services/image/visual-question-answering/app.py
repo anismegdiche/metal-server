@@ -83,6 +83,8 @@ app.add_middleware(
 router = APIRouter(prefix="/image-visual-question-answering")
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "dandelin/vilt-b32-finetuned-vqa")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "d0a1f6ab88522427a7ae76ceb6e1e1e7b68a1d08")
 
 class VisualQuestionAnsweringRequest(BaseModel):
     """Request model for visual question answering.
@@ -125,7 +127,8 @@ def load_pipeline() -> Any:
         logger.info("Loading visual question answering pipeline...")
         TASK_CACHE[cache_key] = pipeline(
             task="visual-question-answering",
-            model="dandelin/vilt-b32-finetuned-vqa"
+            model=MODEL_NAME,
+            revision=MODEL_REVISION,
         )
     return TASK_CACHE[cache_key]
 

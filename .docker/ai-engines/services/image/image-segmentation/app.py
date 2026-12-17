@@ -82,6 +82,8 @@ app.add_middleware(
 router = APIRouter(prefix="/image-image-segmentation")
 
 TASK_CACHE: Dict[str, Any] = {}
+MODEL_NAME = os.getenv("MODEL_NAME", "nvidia/segformer-b0-finetuned-ade-512-512")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "489d5cd81a0b59fab9b7ea758d3548ebe99677da")
 
 class ImageSegmentationRequest(BaseModel):
     """Request model for image segmentation.
@@ -185,12 +187,14 @@ def load_pipeline() -> Any:
     if cache_key not in TASK_CACHE:
         logger.info("Loading SegFormer model and processor...")
         try:
-            model_name = "nvidia/segformer-b0-finetuned-ade-512-512"
+            model_name = MODEL_NAME
             device = "cuda" if torch.cuda.is_available() else "cpu"
             
             # Load model and processor
-            processor = SegformerImageProcessor.from_pretrained(model_name)
-            model = SegformerForSemanticSegmentation.from_pretrained(model_name).to(device)
+            processor = SegformerImageProcessor.from_pretrained(model_name, revision=MODEL_REVISION)
+            model = SegformerForSemanticSegmentation.from_pretrained(
+                model_name, revision=MODEL_REVISION
+            ).to(device)
             model.eval()
             
             TASK_CACHE[cache_key] = {
