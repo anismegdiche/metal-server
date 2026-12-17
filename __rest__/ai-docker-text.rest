@@ -549,6 +549,44 @@ Content-Type: application/json
 }
 
 
+## DONE:tested
+### @name structured-extraction
+POST {{caddyUrl}}:5000/text-structured-extraction/run
+Content-Type: application/json
+
+{
+    "input_data": [
+        "Invoice INV-2025-0042 from ACME Corporation, dated March 12, 2025. Customer: Jean Dupont. Total due: 1250 EUR.",
+        "La réunion aura lieu à Paris le 24 juin 2025 avec Marie Martin. Le projet concerne le lancement d'un nouveau produit.",
+        "Order number unknown. The customer is a local company in Antananarivo. The requested quantity is 25 units."
+    ],
+    "params": {
+        "template": {
+            "invoice_number": "",
+            "date": "",
+            "company": "",
+            "customer": "",
+            "location": null,
+            "total": "",
+            "currency": ""
+        },
+        "examples": [
+            {
+                "input": "Invoice 123 was issued to Nicolas Tesla on January 5, 2024 for 99 USD.",
+                "output": {
+                    "invoice_number": "123",
+                    "date": "January 5, 2024",
+                    "company": null,
+                    "customer": "Nicolas Tesla",
+                    "location": null,
+                    "total": "99",
+                    "currency": "USD"
+                }
+            }
+        ],
+        "max-tokens": 512
+    }
+}
 
 ##########################################
 
