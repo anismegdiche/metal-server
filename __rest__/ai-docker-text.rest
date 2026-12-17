@@ -588,6 +588,7 @@ Content-Type: application/json
     }
 }
 
+# DONE:tested
 ### @name few-shot-classification
 POST {{caddyUrl}}:5000/text-few-shot-classification/run
 Content-Type: application/json
@@ -596,13 +597,21 @@ Content-Type: application/json
   "input_data": [
     "My order never arrived",
     "Please refund my purchase",
-    "Where can I change my password?"
+    "Where can I change my password?",
+    "I want to cancel my subscription",
+    "The delivery is late",
+    "I forgot my login credentials",
+    "I want to return my item",
+    "How do I update my account information?"
   ],
   "params": {
     "examples": {
       "shipping": [
         "Where is my parcel?",
-        "The delivery is late"
+        "The delivery is late",
+        "I haven't received my order yet",
+        "My package is missing",
+        "My delivery never arrived"
       ],
       "refund": [
         "I want my money back",
@@ -612,8 +621,7 @@ Content-Type: application/json
         "I forgot my password",
         "How do I reset my login?"
       ]
-    },
-    "threshold": 0.5
+    }
   }
 }
 
