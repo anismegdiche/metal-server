@@ -9,10 +9,6 @@ services:
       - CADDY_DOCKER_SCAN_INTERVAL=5s
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    labels:
-      caddy: ":5000"
-      caddy.handle:
-      caddy.handle.respond: '"Not Found" 404'
 
   #
   # Base Image (Build this first: docker-compose build base)

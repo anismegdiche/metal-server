@@ -625,6 +625,7 @@ Content-Type: application/json
   }
 }
 
+# BUG: to align with country codes
 ### @name address-parsing
 POST {{caddyUrl}}:5000/text-address-parsing/run
 Content-Type: application/json
@@ -633,7 +634,10 @@ Content-Type: application/json
   "input_data": [
     "12 rue de la Paix, 75002 Paris",
     "135 Main Street, New York, NY 10001",
-    "Lot II M 92 Antohomadinika, Antananarivo"
+    "Lot II M 92 Antohomadinika, Antananarivo",
+    "221B Baker Street, London NW1 6XE",
+    "1600 Amphitheatre Parkway, Mountain View, CA 94043",
+    "123 Example Street, Somewhere, ST 12345"
   ],
   "params": {
     "language": "fr",
@@ -641,6 +645,7 @@ Content-Type: application/json
   }
 }
 
+# BUG: to align with country codes
 ### @name value-normalization-date
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json
@@ -659,6 +664,7 @@ Content-Type: application/json
   }
 }
 
+# BUG: to align with country codes
 ### @name value-normalization-amount
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json
@@ -676,6 +682,7 @@ Content-Type: application/json
   }
 }
 
+# BUG: to align with country codes
 ### @name value-normalization-number
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json
@@ -692,6 +699,7 @@ Content-Type: application/json
   }
 }
 
+# BUG: to align with country codes
 ### @name value-normalization-quantity
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json
