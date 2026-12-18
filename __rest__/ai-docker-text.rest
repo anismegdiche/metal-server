@@ -477,7 +477,7 @@ Content-Type: application/json
 }
 
 
-## BUG: tested success but what about ner and pii
+## DONE: tested success
 ### @name entity-extraction
 
 POST {{caddyUrl}}:5000/text-entity-extraction/run

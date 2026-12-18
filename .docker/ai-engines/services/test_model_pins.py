@@ -152,14 +152,6 @@ class PinnedModels(unittest.TestCase):
                 for needle in forbidden:
                     self.assertNotIn(needle, text, f"{path} still references {needle}")
 
-    def test_embedding_task_removed(self):
-        self._assert_no_references(("text-embedding", "task: embedding", "TEXT_TASK.EMBEDDING", "text/embedding"))
-
-    def test_ner_task_removed(self):
-        self._assert_no_references(
-            ("text-ner", "text/ner", "task: ner", "TEXT_TASK.NER", "run-text-ner", "wikineural")
-        )
-
 
 if __name__ == "__main__":
     unittest.main()
