@@ -162,15 +162,6 @@ plans:
 
         - run:
             ai: text
-            task: ner
-            params:
-              grouped: true
-            input: _ocr_text
-            output:
-        #       _token_class: entities
-
-        - run:
-            ai: text
             task: toxicity-detection
             input: _ocr_text
             output:

@@ -55,15 +55,6 @@ export const z_U__plans_plan_run_ai_text_zero_shot_classification_Params = z.obj
 	}),
 })
 
-export const z_U__plans_plan_run_ai_text_ner_Params = z.object({
-	task: z.literal(TEXT_TASK.NER),
-	params: z
-		.object({
-			grouped: z.boolean().optional(),
-		})
-		.optional(),
-})
-
 export const z_U__plans_plan_run_ai_text_toxicity_detection_Params = z.object({
 	task: z.literal(TEXT_TASK.TOXICITY_DETECTION),
 	params: z
@@ -185,7 +176,6 @@ export const z_U__plans_plan_run_ai_text_Params = z.discriminatedUnion("task", [
 	z_U__plans_plan_run_ai_text_question_answering_Params,
 	z_U__plans_plan_run_ai_text_summarization_Params,
 	z_U__plans_plan_run_ai_text_zero_shot_classification_Params,
-	z_U__plans_plan_run_ai_text_ner_Params,
 	z_U__plans_plan_run_ai_text_toxicity_detection_Params,
 	z_U__plans_plan_run_ai_text_keyword_extraction_Params,
 	z_U__plans_plan_run_ai_text_language_detection_Params,
@@ -216,7 +206,6 @@ export type U__plans_plan_run_ai_text_summarization_Params = z.infer<
 export type U__plans_plan_run_ai_text_zero_shot_classification_Params = z.infer<
 	typeof z_U__plans_plan_run_ai_text_zero_shot_classification_Params
 >
-export type U__plans_plan_run_ai_text_ner_Params = z.infer<typeof z_U__plans_plan_run_ai_text_ner_Params>
 export type U__plans_plan_run_ai_text_toxicity_detection_Params = z.infer<
 	typeof z_U__plans_plan_run_ai_text_toxicity_detection_Params
 >

@@ -142,7 +142,7 @@ describe("ModelDockerService", () => {
 			[["ocr-handwriting-to-string"], ["base-image"]],
 			[["ocr-image-to-string"], []],
 			[
-				["audio-speaker-diarization", "text-ner", "image-barcode-reading"],
+				["audio-speaker-diarization", "text-translation", "image-barcode-reading"],
 				["base-text", "base-image", "base-audio"],
 			],
 		])("%j → %j", (aiTasks, expected) => {

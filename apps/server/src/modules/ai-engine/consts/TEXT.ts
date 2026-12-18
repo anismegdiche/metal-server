@@ -428,9 +428,6 @@ export enum TEXT_TASK {
 	/** Text summarization */
 	SUMMARIZATION = "summarization",
 
-	/** Named Entity Recognition (NER) */
-	NER = "ner",
-
 	/** Toxicity detection */
 	TOXICITY_DETECTION = "toxicity-detection",
 

@@ -711,23 +711,6 @@ export const STEP_REGISTRY: StepMeta[] = [
     ]
   },
   {
-    key: 'run-text-ner',
-    label: 'Text · Named entity recognition',
-    icon: 'i-lucide-person-standing',
-    color: 'primary',
-    category: 'AI',
-    ai: 'text',
-    task: 'ner',
-    supportsOnError: true,
-    supportsScopeRow: true,
-    defaultParams: { input: '', output: {}, params: { grouped: true } },
-    formFields: [
-      RUN_INPUT,
-      { name: 'params.grouped', label: 'Grouped', type: 'switch', expression: true, hint: 'Group entities of the same token', group: 'Text' },
-      RUN_OUTPUT
-    ]
-  },
-  {
     key: 'run-text-toxicity-detection',
     label: 'Text · Toxicity detection',
     icon: 'i-lucide-biohazard',

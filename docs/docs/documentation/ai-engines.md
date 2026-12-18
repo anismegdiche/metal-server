@@ -10,7 +10,7 @@ This section outlines the AI engines and their supported tasks in the Metal plat
 
 To enable AI capabilities in your Metal server, configure the following in your server configuration file:
 
-**Exmaple:**
+**Example:**
 
 ```yaml
 server:
@@ -33,12 +33,6 @@ To manually pre-build these images before starting the server, execute the follo
 ```bash
 npm run prod:build-ai-images
 ```
-
-### Pinned model revisions
-
-Every HuggingFace model is pinned to a commit SHA at both build and load time: each service Dockerfile declares `ARG MODEL_REVISION=<sha>` (plus `SPEAKER_MODEL_REVISION` / `BACKBONE_REVISION` where a second model is loaded) for `snapshot_download`, and the service exports it into `pipeline` / `from_pretrained` / `SentenceTransformer` / `GLiNER` / `FetchConfig`. Overriding a model name at build time therefore requires a matching revision.
-
-Artifacts that do not come from HuggingFace are pinned differently: fastText `lid.176` (language detection and keyword extraction) and the OpenCV YuNet ONNX detector are verified by SHA-256 in their Dockerfiles, YuNet is fetched from a commit-pinned URL, and Docling's layout / TableFormer / RapidOCR weights are fixed by the exact `docling[rapidocr]==2.158.0` pin in its requirements (Docling resolves those HF repos at the revisions baked into that release).
 
 ## Engines
 
@@ -91,9 +85,9 @@ Extract text from images with support for multiple languages.
 
 **Parameters**:
 
-| Parameter | Type   | Required | Description                        | Default Value |
-| --------- | ------ | -------- | ---------------------------------- | ------------- |
-| `lang`    | string | Y        | Language to use for OCR processing | `en_EN`       |
+| Parameter | Type   | Required | Description                                          |
+| --------- | ------ | -------- | ---------------------------------------------------- |
+| `lang`    | string | N        | Language to use for OCR processing. Default: `en_EN` |
 
 **Example:**
 
@@ -195,7 +189,6 @@ In the plan, `run.input` is expected to be a string.
 | `similarity`                  | Semantic similarity, paraphrases      |
 | `sentiment-analysis`          | Analyze sentiment in text             |
 | `summarization`               | Generate text summaries (English)     |
-| `ner`                         | Named entity recognition              |
 | `toxicity-detection`          | Detect toxic content                  |
 | `translation`                 | Text translation                      |
 | `zero-shot-classification-xx` | Zero-shot classification (Multilang)  |
@@ -326,7 +319,7 @@ Detect the language of the text.
 >           task: language-detection
 >           input: content # "Hallo, wie geht es dir?"
 >           output:
->             lang_code: ${{ result.language.code }}
+>             lang_code: ${{ $result.language.code }}
 > ```
 
 **Output**
@@ -423,7 +416,7 @@ A context longer than 50,000 characters is refused per row with an `error` while
 >       - run:
 >           ai: ocr
 >           task: image-to-string
->           input: content # /data/scans/order-1234.png
+>           input: content # <Order image in Base64>
 >           params:
 >             lang: en_EN
 >           output:
@@ -606,92 +599,6 @@ Generate text summaries.
 | ------ | ------ | -------------------------- |
 | `text` | string | The generated summary text |
 
-#### `ner`
-
-Multilingual Named Entity Recognition (NER) identifies and classifies specific entities within text.
-
-**Supported languages**: German, English, Spanish, French, Italian, Dutch, Polish, Portuguese, Russian.
-
-**Parameters**
-
-| Parameter | Type    | Description                                               |
-| --------- | ------- | --------------------------------------------------------- |
-| `grouped` | boolean | Whether to group entities that are part of the same token |
-
-**Example:**
-
-> ```yaml
-> plans:
->   my-plan:
->     steps:
->       ...
->       - run:
->           ai: text
->           task: ner
->           params:
->             grouped: true
->           input: content # "My name is John and I work at Google in New York."
->           output:
->             entities: entities
-> ```
-
-**Output**
-
-```json
-[
-  {
-    "group": "PER",
-    "score": 0.998,
-    "word": "John",
-    "start": 11,
-    "end": 15
-  },
-  {
-    "group": "ORG",
-    "score": 0.995,
-    "word": "Google",
-    "start": 30,
-    "end": 36
-  },
-  {
-    "group": "LOC",
-    "score": 0.999,
-    "word": "New York",
-    "start": 40,
-    "end": 48
-  }
-]
-```
-
-**Output Data**
-
-| Key     | Type   | Description                           |
-| ------- | ------ | ------------------------------------- |
-| `group` | string | The entity type (e.g., PER, ORG, LOC) |
-| `score` | number | Confidence score of the prediction    |
-| `word`  | string | The extracted entity text             |
-| `start` | number | Start position in the original text   |
-| `end`   | number | End position in the original text     |
-
-`group` tags can be :
-
-- if `grouped` = `true`
-  - `PER`: Person
-  - `ORG`: Organization
-  - `LOC`: Geographical location
-  - `MISC`: Miscellaneous
-
-- if `grouped` = `false`
-  - `B-PER`: Beginning of a person name
-  - `I-PER`: Inside (continuation) of a person name
-  - `B-ORG`: Beginning of an organization name
-  - `I-ORG`: Inside an organization name
-  - `B-LOC`: Beginning of a location name
-  - `I-LOC`: Inside a location name
-  - `B-MISC`: Beginning of a miscellaneous entity
-  - `I-MISC`: Inside a miscellaneous entity
-  - `O`: Outside any named entity
-
 #### `toxicity-detection`
 
 Detect toxic content in text with the following types of toxicity:
@@ -841,7 +748,8 @@ Use:
 >             classification-type: single-label
 >           input: content # "I have a problem with my order"
 >           output:
->             category: text_category
+>             category: ${{ Object.keys($result.zeroshot)[0] }}
+>             score: ${{ Object.values($result.zeroshot)[0] }}
 > ```
 
 **Output**
@@ -860,9 +768,9 @@ Use:
 
 `zeroshot` object contains the labels and the scores sorted by score:
 
-| Key       | Type   | Description           |
-| --------- | ------ | --------------------- |
-| `<label>` | number | The probability score |
+| Key         | Type   | Description           |
+| ----------- | ------ | --------------------- |
+| _`<label>`_ | number | The probability score |
 
 #### `pii-detection`
 
@@ -873,10 +781,10 @@ This task is capable of recognizing various types of personally identifiable inf
 
 **Parameters**
 
-| Parameter   | Type     | Required | Description                                                                                                                                                                                                                                                |
-| ----------- | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parameter   | Type     | Required | Description                                                                                                                                                                                                                                                  |
+| ----------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `labels`    | string[] | N        | PII types to look for. Defaults to [`person`, `email`, `phone number`, `address`, `date of birth`, `iban`, `credit card number`, `social security number`, `passport number`, `identity card number`, `tax identification number`, `ip address`, `username`] |
-| `threshold` | number   | N        | Model score threshold between `0` and `1` (default `0.5`)                                                                                                                                                                                                  |
+| `threshold` | number   | N        | Model score threshold between `0` and `1` (default `0.5`)                                                                                                                                                                                                    |
 
 **Example:**
 

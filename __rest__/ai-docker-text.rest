@@ -148,7 +148,8 @@ Content-Type: application/json
         "question": "What is the capital of this country?",
         "context": [
             "Paris is the capital of France. It is known for its beautiful architecture and rich history.",
-            "Monaco is a small country located on the French Riviera, known for its luxurious casinos and beautiful coastline.","Berlin is the capital of Germany. It is known for its vibrant culture and historical landmarks. Munich is a city in Germany famous for its beer gardens and Oktoberfest celebrations."
+            "Monaco is a small country located on the French Riviera, known for its luxurious casinos and beautiful coastline.",
+            "Berlin is the capital of Germany. It is known for its vibrant culture and historical landmarks. Munich is a city in Germany famous for its beer gardens and Oktoberfest celebrations."
         ]
     }
 }
@@ -272,53 +273,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# TODO: test with a long text, check if it is truncated to max_length (142) and if min_length is respected (56)
-### @name ner
-POST {{caddyUrl}}:5000/text-ner/run
-Content-Type: application/json
-
-{
-    "input_data": [
-        "My name is John and I work at Google in New York.",
-        "Alice is a software engineer at Microsoft, based in Seattle.",
-        "Bob is a data scientist at Amazon, located in San Francisco.",
-        "Charlie is a product manager at Facebook, working in Menlo Park.",
-        "David is a UX designer at Apple, based in Cupertino."
-    ],
-    "params": {
-        "grouped": true
-    }
-}
-
-# Response
-# {
-#   "result": [
-#     [
-#       {
-#         "entity_group": "PER",
-#         "score": 0.7927860021591187,
-#         "word": "John",
-#         "start": 11,
-#         "end": 15
-#       },
-#       {
-#         "entity_group": "ORG",
-#         "score": 0.9791768193244934,
-#         "word": "Google",
-#         "start": 30,
-#         "end": 36
-#       },
-#       {
-#         "entity_group": "LOC",
-#         "score": 0.9997129440307617,
-#         "word": "New York",
-#         "start": 40,
-#         "end": 48
-#       }
-#     ]
-#   ]
-# }
-
+# BUG: test with a long text, check if it is truncated to max_length (142) and if min_length is respected (56)
 # DONE:tested
 ### @name toxicity-detection
 POST {{caddyUrl}}:5000/text-toxicity-detection/run

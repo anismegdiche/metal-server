@@ -35,7 +35,6 @@ import {
 	TextSimilarityDockerService,
 	TextStructuredExtractionDockerService,
 	TextSummarizationDockerService,
-	TextTokenClassificationDockerService,
 	TextToxicityDetectionDockerService,
 	TextTranslationDockerService,
 	TextValueNormalizationDockerService,
@@ -50,7 +49,6 @@ import type {
 	U__plans_plan_run_ai_text_entity_extraction_Params,
 	U__plans_plan_run_ai_text_few_shot_classification_Params,
 	U__plans_plan_run_ai_text_keyword_extraction_Params,
-	U__plans_plan_run_ai_text_ner_Params,
 	U__plans_plan_run_ai_text_Params,
 	U__plans_plan_run_ai_text_pii_detection_Params,
 	U__plans_plan_run_ai_text_question_answering_Params,
@@ -145,7 +143,6 @@ export class Text extends absAiEngine implements IAiEngine {
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.EMOTION_DETECTION}`]: TextEmotionDetectionDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.KEYWORD_EXTRACTION}`]: TextKeywordExtractionDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.LANGUAGE_DETECTION}`]: TextLanguageDetectionDockerService,
-			[`${AI_ENGINE.TEXT}-${TEXT_TASK.NER}`]: TextTokenClassificationDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.QUESTION_ANSWERING}`]: TextQuestionAnsweringDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.SIMILARITY}`]: TextSimilarityDockerService,
 			[`${AI_ENGINE.TEXT}-${TEXT_TASK.SENTIMENT_ANALYSIS}`]: TextSentimentAnalysisDockerService,
@@ -170,7 +167,6 @@ export class Text extends absAiEngine implements IAiEngine {
 			[TEXT_TASK.SIMILARITY]: async (args: TAiArguments) => await this.Similarity(args),
 			[TEXT_TASK.SENTIMENT_ANALYSIS]: async (args: TAiArguments) => await this.SentimentAnalysis(args),
 			[TEXT_TASK.SUMMARIZATION]: async (args: TAiArguments) => await this.Summarization(args),
-			[TEXT_TASK.NER]: async (args: TAiArguments) => await this.Ner(args),
 			[TEXT_TASK.TOXICITY_DETECTION]: async (args: TAiArguments) => await this.ToxicityDetection(args),
 			[TEXT_TASK.TRANSLATION]: async (args: TAiArguments) => await this.Translation(args),
 			[TEXT_TASK.ZERO_SHOT_CLASSIFICATION_XX]: async (args: TAiArguments) => await this.ZeroShotClassification(args),
@@ -526,39 +522,6 @@ export class Text extends absAiEngine implements IAiEngine {
 
 			return {
 				summary,
-			}
-		})
-	}
-
-	@Logger.LogFunction(true)
-	async Ner(args: TAiArguments): Promise<TAiOutput> {
-		const { data } = args
-		const { params } = args as U__plans_plan_run_ai_text_ner_Params
-
-		const DEFAULT = {
-			grouped: true,
-		}
-
-		Assert.Var(data, "data is required")
-
-		const _params = merge(DEFAULT, params)
-
-		return this._postData(data, _params).then((response) => {
-			const result = response.data.result[0]
-
-			const entities = result.reduce((acc: any, item: any) => {
-				acc.push({
-					group: item.entity_group,
-					score: item.score,
-					word: item.word,
-					start: item.start,
-					end: item.end,
-				})
-				return acc
-			}, [])
-
-			return {
-				entities,
 			}
 		})
 	}

@@ -87,7 +87,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.0_route: "/text-emotion-detection*"
+      caddy.0_route: "/text-emotion-detection/*"
       caddy.0_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.0_route.1_reverse_proxy.unhealthy_status: "429"
@@ -118,7 +118,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.1_route: "/text-keyword-extraction*"
+      caddy.1_route: "/text-keyword-extraction/*"
       caddy.1_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.1_route.1_reverse_proxy.unhealthy_status: "429"
@@ -149,7 +149,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.2_route: "/text-language-detection*"
+      caddy.2_route: "/text-language-detection/*"
       caddy.2_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.2_route.1_reverse_proxy.unhealthy_status: "429"
@@ -181,7 +181,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.3_route: "/text-question-answering*"
+      caddy.3_route: "/text-question-answering/*"
       caddy.3_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.3_route.1_reverse_proxy.unhealthy_status: "429"
@@ -212,7 +212,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.4_route: "/text-similarity*"
+      caddy.4_route: "/text-similarity/*"
       caddy.4_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.4_route.1_reverse_proxy.unhealthy_status: "429"
@@ -243,7 +243,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.5_route: "/text-sentiment-analysis*"
+      caddy.5_route: "/text-sentiment-analysis/*"
       caddy.5_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.5_route.1_reverse_proxy.unhealthy_status: "429"
@@ -274,7 +274,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.6_route: "/text-summarization*"
+      caddy.6_route: "/text-summarization/*"
       caddy.6_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.6_route.1_reverse_proxy.unhealthy_status: "429"
@@ -285,37 +285,6 @@ services:
       caddy.6_route.1_reverse_proxy.lb_retries: "3"
       caddy.6_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.6_route.1_reverse_proxy.lb_try_interval: 250ms
-
-  text-ner:
-    build:
-      context: ./services
-      dockerfile: text/ner/Dockerfile
-    command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
-      # - ./services/worker_common.py:/app/worker_common.py
-      # - ./services/text/ner:/app
-      # - metal-model-cache:/data/models
-    environment:
-      - ALLOWED_ORIGINS=*
-      - ALLOWED_METHODS=GET,POST,OPTIONS
-      - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
-    labels:
-      service: text-ner
-      scaled: "true"
-      caddy_ingress_network: ai-engines_default
-      # Caddy site
-      caddy: ":5000"
-      caddy.7_route: "/text-ner*"
-      caddy.7_route.1_reverse_proxy: '{{upstreams 5000}}'
-      # Passive health checks
-      caddy.7_route.1_reverse_proxy.unhealthy_status: "429"
-      caddy.7_route.1_reverse_proxy.max_fails: "3"
-      caddy.7_route.1_reverse_proxy.fail_duration: 2s
-      # Load balancing
-      caddy.7_route.1_reverse_proxy.lb_policy: least_conn
-      caddy.7_route.1_reverse_proxy.lb_retries: "3"
-      caddy.7_route.1_reverse_proxy.lb_try_duration: 5s
-      caddy.7_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-toxicity-detection:
     build:
@@ -336,7 +305,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.8_route: "/text-toxicity-detection*"
+      caddy.8_route: "/text-toxicity-detection/*"
       caddy.8_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.8_route.1_reverse_proxy.unhealthy_status: "429"
@@ -367,7 +336,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.9_route: "/text-translation*"
+      caddy.9_route: "/text-translation/*"
       caddy.9_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.9_route.1_reverse_proxy.unhealthy_status: "429"
@@ -399,7 +368,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.10_route: "/text-zero-shot-classification-xx*"
+      caddy.10_route: "/text-zero-shot-classification-xx/*"
       caddy.10_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.10_route.1_reverse_proxy.unhealthy_status: "429"
@@ -431,7 +400,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.11_route: "/text-zero-shot-classification-en*"
+      caddy.11_route: "/text-zero-shot-classification-en/*"
       caddy.11_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.11_route.1_reverse_proxy.unhealthy_status: "429"
@@ -458,7 +427,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.12_route: "/text-pii-detection*"
+      caddy.12_route: "/text-pii-detection/*"
       caddy.12_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.12_route.1_reverse_proxy.unhealthy_status: "429"
@@ -485,7 +454,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.13_route: "/text-entity-extraction*"
+      caddy.13_route: "/text-entity-extraction/*"
       caddy.13_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.13_route.1_reverse_proxy.unhealthy_status: "429"
@@ -512,7 +481,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.14_route: "/text-structured-extraction*"
+      caddy.14_route: "/text-structured-extraction/*"
       caddy.14_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.14_route.1_reverse_proxy.unhealthy_status: "429"
@@ -539,7 +508,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.16_route: "/text-few-shot-classification*"
+      caddy.16_route: "/text-few-shot-classification/*"
       caddy.16_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.16_route.1_reverse_proxy.unhealthy_status: "429"
@@ -566,7 +535,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.17_route: "/text-address-parsing*"
+      caddy.17_route: "/text-address-parsing/*"
       caddy.17_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.17_route.1_reverse_proxy.unhealthy_status: "429"
@@ -593,7 +562,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.18_route: "/text-value-normalization*"
+      caddy.18_route: "/text-value-normalization/*"
       caddy.18_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.18_route.1_reverse_proxy.unhealthy_status: "429"
@@ -628,7 +597,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.20_route: "/ocr*"
+      caddy.20_route: "/ocr/*"
       caddy.20_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.20_route.1_reverse_proxy.unhealthy_status: "429"
@@ -655,7 +624,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.19_route: "/ocr-handwriting*"
+      caddy.19_route: "/ocr-handwriting/*"
       caddy.19_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.19_route.1_reverse_proxy.unhealthy_status: "429"
@@ -690,7 +659,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.21_route: "/image-image-classification*"
+      caddy.21_route: "/image-image-classification/*"
       caddy.21_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.21_route.1_reverse_proxy.unhealthy_status: "429"
@@ -721,7 +690,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.22_route: "/image-image-segmentation*"
+      caddy.22_route: "/image-image-segmentation/*"
       caddy.22_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.22_route.1_reverse_proxy.unhealthy_status: "429"
@@ -752,7 +721,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.23_route: "/image-image-to-text*"
+      caddy.23_route: "/image-image-to-text/*"
       caddy.23_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.23_route.1_reverse_proxy.unhealthy_status: "429"
@@ -783,7 +752,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.24_route: "/image-object-detection*"
+      caddy.24_route: "/image-object-detection/*"
       caddy.24_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.24_route.1_reverse_proxy.unhealthy_status: "429"
@@ -814,7 +783,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.25_route: "/image-visual-question-answering*"
+      caddy.25_route: "/image-visual-question-answering/*"
       caddy.25_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.25_route.1_reverse_proxy.unhealthy_status: "429"
@@ -841,7 +810,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.26_route: "/image-zero-shot-classification*"
+      caddy.26_route: "/image-zero-shot-classification/*"
       caddy.26_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.26_route.1_reverse_proxy.unhealthy_status: "429"
@@ -868,7 +837,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.27_route: "/image-barcode-reading*"
+      caddy.27_route: "/image-barcode-reading/*"
       caddy.27_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.27_route.1_reverse_proxy.unhealthy_status: "429"
@@ -895,7 +864,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.28_route: "/image-anonymization*"
+      caddy.28_route: "/image-anonymization/*"
       caddy.28_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.28_route.1_reverse_proxy.unhealthy_status: "429"
@@ -930,7 +899,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.29_route: "/audio-audio-classification*"
+      caddy.29_route: "/audio-audio-classification/*"
       caddy.29_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.29_route.1_reverse_proxy.unhealthy_status: "429"
@@ -961,7 +930,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.30_route: "/audio-automatic-speech-recognition*"
+      caddy.30_route: "/audio-automatic-speech-recognition/*"
       caddy.30_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.30_route.1_reverse_proxy.unhealthy_status: "429"
@@ -988,7 +957,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.31_route: "/audio-speaker-diarization*"
+      caddy.31_route: "/audio-speaker-diarization/*"
       caddy.31_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.31_route.1_reverse_proxy.unhealthy_status: "429"
@@ -1019,7 +988,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.32_route: "/document-parsing*"
+      caddy.32_route: "/document-parsing/*"
       caddy.32_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.32_route.1_reverse_proxy.unhealthy_status: "429"
@@ -1046,7 +1015,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.33_route: "/document-table-extraction*"
+      caddy.33_route: "/document-table-extraction/*"
       caddy.33_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.33_route.1_reverse_proxy.unhealthy_status: "429"
@@ -1077,7 +1046,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.34_route: "/data-anomaly-detection*"
+      caddy.34_route: "/data-anomaly-detection/*"
       caddy.34_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.34_route.1_reverse_proxy.unhealthy_status: "429"
@@ -1104,7 +1073,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.35_route: "/data-forecasting*"
+      caddy.35_route: "/data-forecasting/*"
       caddy.35_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.35_route.1_reverse_proxy.unhealthy_status: "429"
@@ -1131,7 +1100,7 @@ services:
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.36_route: "/data-column-type-detection*"
+      caddy.36_route: "/data-column-type-detection/*"
       caddy.36_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.36_route.1_reverse_proxy.unhealthy_status: "429"

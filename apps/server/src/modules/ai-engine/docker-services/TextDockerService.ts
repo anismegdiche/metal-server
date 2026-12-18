@@ -92,18 +92,6 @@ export const TextSummarizationDockerService: TAiDockerService = {
 	},
 }
 
-export const TextTokenClassificationDockerService: TAiDockerService = {
-	Name: "text-ner",
-	Port: 5000,
-	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-text-ner:1.0.0`,
-	ImageContext: AiEngineImageContext(["text/ner", "worker_common.py"]),
-	Dockerfile: "text/ner/Dockerfile",
-	InternalUrl: "/text-ner",
-	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/text:/data`]
-	},
-}
-
 export const TextToxicityDetectionDockerService: TAiDockerService = {
 	Name: "text-toxicity-detection",
 	Port: 5000,

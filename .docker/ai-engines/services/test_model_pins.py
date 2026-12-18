@@ -9,6 +9,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO = ROOT.parents[2]
+SKIP_DIRS = {".git", "node_modules", ".nuxt", ".yarn", "dist", "build", "data", ".cache"}
+SCANNED_SUFFIXES = {".ts", ".vue", ".yml", ".yaml", ".md", ".py", ".rest"}
 
 # Dockerfile -> revision used for its HuggingFace weights.
 HF_DOCKERFILES = {
@@ -25,7 +28,6 @@ HF_DOCKERFILES = {
     "model/whisper/Dockerfile": "536b0662742c02347bc0e980a01041f333bce120",
     "ocr/handwriting/Dockerfile": "eaacaf452b06415df8f10bb6fad3a4c11e609406",
     "text/emotion-detection/Dockerfile": "0e1cd914e3d46199ed785853e12b57304e04178b",
-    "text/ner/Dockerfile": "bed6ee7a45d2827b6c90a4fd7983f0241ae0a5c1",
     "text/question-answering/Dockerfile": "a5fab9908c8d856e8c583fd41ba6d92444e46477",
     "text/sentiment-analysis/Dockerfile": "eea032081f8d247b4303ef3565e7cec1b6f201c9",
     "text/structured-extraction/Dockerfile": "63e2e80c804d9c97f3f19a4aa25613e7beca83c9",
@@ -50,7 +52,6 @@ HF_LOADERS = {
     "ocr/handwriting/app.py": "eaacaf452b06415df8f10bb6fad3a4c11e609406",
     "text/emotion-detection/app.py": "0e1cd914e3d46199ed785853e12b57304e04178b",
     "text/few-shot-classification/app.py": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
-    "text/ner/app.py": "bed6ee7a45d2827b6c90a4fd7983f0241ae0a5c1",
     "text/question-answering/app.py": "a5fab9908c8d856e8c583fd41ba6d92444e46477",
     "text/sentiment-analysis/app.py": "eea032081f8d247b4303ef3565e7cec1b6f201c9",
     "text/similarity/app.py": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
@@ -131,13 +132,10 @@ class PinnedModels(unittest.TestCase):
                 with self.subTest(path=path):
                     self.assertIsNotNone(SHA40.fullmatch(revision))
 
-    def test_embedding_task_removed(self):
-        repo = ROOT.parents[2]
-        forbidden = ("text-embedding", "task: embedding", "TEXT_TASK.EMBEDDING", "text/embedding")
+    def _assert_no_references(self, forbidden):
         self_file = Path(__file__).resolve()
-        skip_dirs = {".git", "node_modules", ".nuxt", ".yarn", "dist", "data", ".cache"}
-        for current, dirnames, filenames in os.walk(repo):
-            dirnames[:] = [d for d in dirnames if d not in skip_dirs]
+        for current, dirnames, filenames in os.walk(REPO):
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
             if Path(current).parts[-2:] == (".dev", "discussions"):
                 dirnames[:] = []
                 continue
@@ -145,7 +143,7 @@ class PinnedModels(unittest.TestCase):
                 path = Path(current) / filename
                 if path.resolve() == self_file:
                     continue
-                if path.suffix not in {".ts", ".vue", ".yml", ".yaml", ".md", ".py", ".rest"} and filename != "Dockerfile":
+                if path.suffix not in SCANNED_SUFFIXES and filename != "Dockerfile":
                     continue
                 try:
                     text = path.read_text(encoding="utf-8")
@@ -153,6 +151,14 @@ class PinnedModels(unittest.TestCase):
                     continue
                 for needle in forbidden:
                     self.assertNotIn(needle, text, f"{path} still references {needle}")
+
+    def test_embedding_task_removed(self):
+        self._assert_no_references(("text-embedding", "task: embedding", "TEXT_TASK.EMBEDDING", "text/embedding"))
+
+    def test_ner_task_removed(self):
+        self._assert_no_references(
+            ("text-ner", "text/ner", "task: ner", "TEXT_TASK.NER", "run-text-ner", "wikineural")
+        )
 
 
 if __name__ == "__main__":

@@ -369,59 +369,6 @@ describe("Text", () => {
 		})
 	})
 
-	describe("Ner", () => {
-		it("should perform ner", async () => {
-			spyAxios.mockImplementationOnce(() => {
-				return Promise.resolve({
-					data: {
-						result: [
-							[
-								{
-									entity_group: "PER",
-									score: 0.7927860021591187,
-									word: "John",
-									start: 11,
-									end: 15,
-								},
-								{
-									entity_group: "ORG",
-									score: 0.9791768193244934,
-									word: "Google",
-									start: 30,
-									end: 36,
-								},
-								{
-									entity_group: "LOC",
-									score: 0.9997129440307617,
-									word: "New York",
-									start: 40,
-									end: 48,
-								},
-							],
-						],
-					},
-				})
-			})
-
-			const result = await text.Ner(<TAiArguments>{
-				data: "My name is John and I work at Google in New York.",
-				params: { grouped: true },
-			})
-
-			expect(result).toEqual({
-				entities: expect.arrayContaining([
-					expect.objectContaining({
-						group: expect.any(String),
-						score: expect.any(Number),
-						word: expect.any(String),
-						start: expect.any(Number),
-						end: expect.any(Number),
-					}),
-				]),
-			})
-		})
-	})
-
 	describe("ToxicityDetection", () => {
 		it("should perform toxicity detection", async () => {
 			spyAxios.mockImplementationOnce(() => {

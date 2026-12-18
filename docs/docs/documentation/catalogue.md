@@ -238,12 +238,6 @@ Browse, configure, and virtualize Data Sources.
     />
   
   <FeatureCard 
-    title="Named Entity Recognition" 
-    image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#ner"
-    />
-  
-  <FeatureCard 
     title="Toxicity Detection" 
     image="/logo/ai-text.png" 
     link="/documentation/ai-engines#toxicity-detection"
