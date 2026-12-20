@@ -110,7 +110,7 @@ export class ServerCore {
 	static async Shutdown(): Promise<void> {
 		Logger.Info("Server shutdown initiated")
 
-		// TODO: Add proper cleanup for other components
+		// TODO Add proper cleanup for other components
 
 		Logger.Info("Server shutdown completed")
 	}

@@ -74,7 +74,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# DONE:tested
+# DONE tested
 ### @name keyword-extraction
 POST {{caddyUrl}}:5000/text-keyword-extraction/run
 Content-Type: application/json
@@ -112,7 +112,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# DONE:tested
+# DONE tested
 ### @name language-detection
 POST {{caddyUrl}}:5000/text-language-detection/run
 Content-Type: application/json
@@ -138,7 +138,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# BUG: do not take an array of contexts, server error 500
+# BUG: should take an array of contexts, server error 500
 ### @name question-answering
 POST {{caddyUrl}}:5000/text-question-answering/run
 Content-Type: application/json
@@ -164,7 +164,7 @@ Content-Type: application/json
 #   }
 # }
 
-# BUG: do not take an array of questions, server error 500
+# BUG: should take an array of source_sentence, server error 500
 ### @name similarity
 POST {{caddyUrl}}:5000/text-similarity/run
 Content-Type: application/json
@@ -211,7 +211,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# TODO model to switch
+# DONE tested
 ### @name sentiment-analysis
 POST {{caddyUrl}}:5000/text-sentiment-analysis/run
 Content-Type: application/json
@@ -230,13 +230,29 @@ Content-Type: application/json
 # {
 #   "result": [
 #     {
-#       "label": "Positive",              ### "Very Negative","Negative","Neutral","Positive","Very Positive"
-#       "score": 0.6533908843994141
+#       "label": "positive",
+#       "score": 0.9854055643081665
+#     },
+#     {
+#       "label": "negative",
+#       "score": 0.9698840975761414
+#     },
+#     {
+#       "label": "positive",
+#       "score": 0.48247936367988586
+#     },
+#     {
+#       "label": "neutral",
+#       "score": 0.42873454093933105
+#     },
+#     {
+#       "label": "positive",
+#       "score": 0.9808643460273743
 #     }
 #   ]
 # }
 
-# DONE:tested
+# DONE tested
 ### @name summarization
 POST {{caddyUrl}}:5000/text-summarization/run
 Content-Type: application/json
@@ -273,8 +289,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# BUG: test with a long text, check if it is truncated to max_length (142) and if min_length is respected (56)
-# DONE:tested
+# DONE tested
 ### @name toxicity-detection
 POST {{caddyUrl}}:5000/text-toxicity-detection/run
 Content-Type: application/json
@@ -285,7 +300,7 @@ Content-Type: application/json
         "you are a very nice person, i love you so much! you are the best",
         "fuck you, you are a piece of shit! i will destroy you",
         "you think you are so smart, but you are actually very stupid and dumb",
-        "muslim people are so lazy and stupid."
+        "fat people are so lazy and stupid."
     ],
     "params": {
         "top_k": null
@@ -477,7 +492,7 @@ Content-Type: application/json
 }
 
 
-## DONE  tested success
+## DONE tested
 ### @name entity-extraction
 
 POST {{caddyUrl}}:5000/text-entity-extraction/run
@@ -543,7 +558,7 @@ Content-Type: application/json
     }
 }
 
-# DONE:tested
+# DONE tested
 ### @name few-shot-classification
 POST {{caddyUrl}}:5000/text-few-shot-classification/run
 Content-Type: application/json
@@ -600,6 +615,54 @@ Content-Type: application/json
   }
 }
 
+# Response
+# {
+#   "result": [
+#     {
+#       "house_number": "12",
+#       "road": "rue de la paix",
+#       "postcode": "75002",
+#       "city": "paris",
+#       "normalized": "12 rue de la paix 75002 paris"
+#     },
+#     {
+#       "house_number": "135",
+#       "road": "main street",
+#       "city": "new york",
+#       "state": "ny",
+#       "postcode": "10001",
+#       "normalized": "135 main street new york ny 10001"
+#     },
+#     {
+#       "unit": "lot ii m 92",
+#       "suburb": "antohomadinika",
+#       "city": "antananarivo",
+#       "normalized": "lotissement ii monsieur 92 antohomadinika antananarivo"
+#     },
+#     {
+#       "house_number": "221b",
+#       "road": "baker street",
+#       "city": "london",
+#       "postcode": "nw1 6xe",
+#       "normalized": "221b baker street london nw1 6xe"
+#     },
+#     {
+#       "house_number": "1600",
+#       "road": "amphitheatre parkway",
+#       "city": "mountain view",
+#       "state": "ca",
+#       "postcode": "94043",
+#       "normalized": "1600 amphitheatre parkway mountain view ca 94043"
+#     },
+#     {
+#       "house_number": "123",
+#       "road": "example street somewhere st",
+#       "postcode": "12345",
+#       "normalized": "123 example street somewhere saint 12345"
+#     }
+#   ]
+# }
+
 # BUG: to align with country codes
 ### @name value-normalization-date
 POST {{caddyUrl}}:5000/text-value-normalization/run
@@ -619,6 +682,27 @@ Content-Type: application/json
   }
 }
 
+# Response
+# {
+#   "result": [
+#     {
+#       "type": "date",
+#       "value": "2025-03-12",
+#       "text": "March 12, 2025"
+#     },
+#     {
+#       "type": "date",
+#       "value": "2025-03-04",
+#       "text": "03/04/2025"
+#     },
+#     {
+#       "type": "date",
+#       "value": "2026-12-25",
+#       "text": "next Friday"
+#     }
+#   ]
+# }
+
 # BUG: to align with country codes
 ### @name value-normalization-amount
 POST {{caddyUrl}}:5000/text-value-normalization/run
@@ -637,6 +721,30 @@ Content-Type: application/json
   }
 }
 
+# Response
+# {
+#   "result": [
+#     {
+#       "type": "amount",
+#       "value": 1240.5,
+#       "currency": "EUR",
+#       "text": "1 240,50 €"
+#     },
+#     {
+#       "type": "amount",
+#       "value": 99.99,
+#       "currency": "USD",
+#       "text": "$99.99"
+#     },
+#     {
+#       "type": "amount",
+#       "value": 1250.0,
+#       "currency": "EUR",
+#       "text": "1250 EUR"
+#     }
+#   ]
+# }
+
 # BUG: to align with country codes
 ### @name value-normalization-number
 POST {{caddyUrl}}:5000/text-value-normalization/run
@@ -654,6 +762,27 @@ Content-Type: application/json
   }
 }
 
+# Response
+# {
+#   "result": [
+#     {
+#       "type": "number",
+#       "value": 25.0,
+#       "text": "twenty five"
+#     },
+#     {
+#       "type": "number",
+#       "value": 1234.56,
+#       "text": "1,234.56"
+#     },
+#     {
+#       "type": "number",
+#       "value": -42.0,
+#       "text": "-42"
+#     }
+#   ]
+# }
+
 # BUG: to align with country codes
 ### @name value-normalization-quantity
 POST {{caddyUrl}}:5000/text-value-normalization/run
@@ -670,6 +799,30 @@ Content-Type: application/json
     "lang": "en"
   }
 }
+
+# Response
+# {
+#   "result": [
+#     {
+#       "type": "quantity",
+#       "value": 25.0,
+#       "unit": "kilogram",
+#       "text": "25 kilograms"
+#     },
+#     {
+#       "type": "quantity",
+#       "value": 3.5,
+#       "unit": "litre",
+#       "text": "3.5 litres"
+#     },
+#     {
+#       "type": "quantity",
+#       "value": 12.0,
+#       "unit": "set",
+#       "text": "12 pieces"
+#     }
+#   ]
+# }
 
 ##########################################
 

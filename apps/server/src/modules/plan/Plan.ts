@@ -177,7 +177,7 @@ export class Plan {
 				Logger.Info(`${Logger.In} Plan.Process '${$context.$plan.name}', step ${stepIndex}: ${JsonUtils.Stringify(_step)}`)
 
 				// check loop detection
-				// TODO: recheck
+				// TODO recheck
 				const { schema: _stepParamSchema, entity: _stepParamEntity } = $context.$plan.currentStep
 					.params as TSchemaRequestBase
 

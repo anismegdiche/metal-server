@@ -12,7 +12,7 @@ import { ScheduleResponse } from "../response/ScheduleResponse"
 export const ScheduleRouter: Router = Router()
 
 
-//ROADMAP
+//ROADMAP /:jobName
 ScheduleRouter.route("/:jobName")
 	.all(UserResponse.IsAuthenticated)
 	.get(ResponseHandler.ResponseNotImplemented)

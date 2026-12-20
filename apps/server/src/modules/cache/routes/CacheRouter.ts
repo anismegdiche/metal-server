@@ -25,7 +25,7 @@ CacheRouter.route("/purge")
     .all(UserResponse.IsAuthenticated)
     .post(CacheResponse.Purge)
 
-//ROADMAP
+//ROADMAP /info
 CacheRouter.route("/info")
     .all(UserResponse.IsAuthenticated)
     .get(ResponseHandler.ResponseNotImplemented)

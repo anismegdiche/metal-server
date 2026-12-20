@@ -12,7 +12,7 @@ import { PlanResponse } from "../response/PlanResponse"
 export const PlanRouter: Router = Router()
 
 
-//ROADMAP
+//ROADMAP /:plan
 PlanRouter.route("/:plan")
 	.all(UserResponse.IsAuthenticated)
 	.get(ResponseHandler.ResponseNotImplemented)

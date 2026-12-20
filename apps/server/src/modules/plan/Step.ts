@@ -593,7 +593,7 @@ export class Step {
 		)
 
 		Logger.Warn(`Plan '${planName}', step ${currentStep?.index} skipped row after ${attempt} attempt(s)`)
-		return row!
+		return row as TRow
 	}
 
 	static async _onErrorRowSink({
@@ -607,7 +607,7 @@ export class Step {
 
 		const { "include-error": includeError, "error-field": errorField, schema, entity } = sink
 
-		// TODO: row add err
+		// TODO row add err
 		Assert.Var<TRow>(row, "row is undefined")
 
 		const errorDetails = Step._errorToJson(error, attempt, $context)

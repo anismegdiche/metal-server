@@ -38,9 +38,10 @@ export class MongoDbHelper {
 			mongoParsedQuery.aggregate.push({ $sort: mongoParsedQuery.sort })
 		}
 
-		// ROADMAP if (mongoParsedQuery.limit) {
-		// ROADMAP     mongoParsedQuery.aggregate.push({ $limit: mongoParsedQuery.limit })
-		// ROADMAP }
+		// ROADMAP mongoParsedQuery.limit
+		// if (mongoParsedQuery.limit) {
+		//     mongoParsedQuery.aggregate.push({ $limit: mongoParsedQuery.limit })
+		// }
 
 		if (mongoParsedQuery.aggregate.length === 0) {
 			delete mongoParsedQuery.aggregate
