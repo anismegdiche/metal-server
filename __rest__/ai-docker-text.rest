@@ -595,7 +595,7 @@ Content-Type: application/json
   }
 }
 
-# BUG: to align with country codes
+# DONE tested
 ### @name address-parsing
 POST {{caddyUrl}}:5000/text-address-parsing/run
 Content-Type: application/json
@@ -663,7 +663,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# BUG: to align with country codes
+# DONE tested
 ### @name value-normalization-date
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json
@@ -703,7 +703,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# BUG: to align with country codes
+# DONE tested
 ### @name value-normalization-amount
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json
@@ -745,7 +745,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# BUG: to align with country codes
+# DONE tested
 ### @name value-normalization-number
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json
@@ -783,7 +783,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# BUG: to align with country codes
+# DONE tested
 ### @name value-normalization-quantity
 POST {{caddyUrl}}:5000/text-value-normalization/run
 Content-Type: application/json

@@ -18,6 +18,8 @@ import {
 	TEXT_KEYWORD_EXTRACTION_ISO,
 	TEXT_LANGUAGE_DETECTION,
 	TEXT_LANGUAGE_DETECTION_ISO,
+	TEXT_LANGUAGE_HINT,
+	TEXT_LANGUAGE_HINT_ISO,
 	TEXT_TASK,
 	TEXT_TRANSLATION,
 	TEXT_TRANSLATION_ISO,
@@ -104,10 +106,10 @@ const TEXT_LIST_TASKS: Partial<Record<TEXT_TASK, TTextListTask>> = {
 		output: (item) => ({ classification: item }),
 	},
 	[TEXT_TASK.ADDRESS_PARSING]: {
-		params: (p: U__plans_plan_run_ai_text_address_parsing_Params["params"]) => ({
-			language: p?.language,
-			country: p?.country,
-		}),
+		params: (p: U__plans_plan_run_ai_text_address_parsing_Params["params"]) => {
+			const [language, country] = p?.language?.split("_") ?? []
+			return { language: language?.toLowerCase(), country }
+		},
 		output: (item) => ({ address: item ?? null }),
 	},
 	[TEXT_TASK.VALUE_NORMALIZATION]: {
@@ -557,7 +559,7 @@ export class Text extends absAiEngine implements IAiEngine {
 		const { data } = args
 		const { params } = args as U__plans_plan_run_ai_text_translation_Params
 
-		// M2M100 uses short ISO-like codes (en/fr/zh...) ï¿½ kept internal to the service.
+		// M2M100 uses short ISO-like codes (en/fr/zh...) — kept internal to the service.
 		const DEFAULT = {
 			src_lang: TEXT_TRANSLATION.en_XX,
 			tgt_lang: TEXT_TRANSLATION.fr_XX,

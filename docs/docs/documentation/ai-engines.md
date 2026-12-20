@@ -970,8 +970,9 @@ Split a postal address into its components with libpostal (OpenStreetMap / OpenA
 
 | Parameter  | Type   | Required | Description                        |
 | ---------- | ------ | -------- | ---------------------------------- |
-| `language` | string | N        | ISO 639-1 hint, e.g. `fr`          |
-| `country`  | string | N        | ISO 3166-1 alpha-2 hint, e.g. `FR` |
+| `language` | string | N        | LANG_ISO country code, e.g. `fr_FR` (split into language `fr` and country `FR` for the service) |
+
+**Supported Languages:** Afrikaans (`af_ZA`), Amharic (`am_ET`), Aragonese (`an_ES`), Arabic (`ar_AR`), Assamese (`as_IN`), Avaric (`av_RU`), Azerbaijani (`az_AZ`), Bashkir (`ba_RU`), Belarusian (`be_BY`), Bulgarian (`bg_BG`), Bhojpuri (`bh_IN`), Bangla (`bn_IN`), Tibetan (`bo_CN`), Breton (`br_FR`), Bosnian (`bs_BA`), Catalan (`ca_ES`), Chechen (`ce_RU`), Corsican (`co_FR`), Czech (`cs_CZ`), Chuvash (`cv_RU`), Welsh (`cy_GB`), Danish (`da_DK`), German (`de_DE`), Divehi (`dv_MV`), Greek (`el_GR`), English (`en_EN`), Esperanto (`eo_XX`), Spanish (`es_ES`), Estonian (`et_EE`), Basque (`eu_ES`), Persian (`fa_IR`), Fula (`ff_SN`), Finnish (`fi_FI`), French (`fr_FR`), Western Frisian (`fy_NL`), Irish (`ga_IE`), Scottish Gaelic (`gd_GB`), Galician (`gl_ES`), Guarani (`gn_PY`), Gujarati (`gu_IN`), Manx (`gv_IM`), Hausa (`ha_NG`), Hebrew (`he_IL`), Hindi (`hi_IN`), Croatian (`hr_HR`), Haitian Creole (`ht_HT`), Hungarian (`hu_HU`), Armenian (`hy_AM`), Interlingua (`ia_XX`), Indonesian (`id_ID`), Interlingue (`ie_XX`), Igbo (`ig_NG`), Ido (`io_XX`), Icelandic (`is_IS`), Italian (`it_IT`), Japanese (`ja_JP`), Javanese (`jv_ID`), Georgian (`ka_GE`), Kazakh (`kk_KZ`), Khmer (`km_KH`), Kannada (`kn_IN`), Korean (`ko_KR`), Kurdish (`ku_TR`), Komi (`kv_RU`), Cornish (`kw_GB`), Kyrgyz (`ky_KG`), Latin (`la_VA`), Luxembourgish (`lb_LU`), Ganda (`lg_UG`), Limburgish (`li_NL`), Lingala (`ln_CD`), Lao (`lo_LA`), Lithuanian (`lt_LT`), Latvian (`lv_LV`), Malagasy (`mg_MG`), Macedonian (`mk_MK`), Malayalam (`ml_IN`), Mongolian (`mn_MN`), Marathi (`mr_IN`), Malay (`ms_MY`), Maltese (`mt_MT`), Burmese (`my_MM`), Nepali (`ne_NP`), Dutch (`nl_NL`), Norwegian Nynorsk (`nn_NO`), Norwegian (`no_NO`), Northern Sotho (`ns_ZA`), Occitan (`oc_FR`), Odia (`or_IN`), Ossetic (`os_RU`), Punjabi (`pa_IN`), Polish (`pl_PL`), Pashto (`ps_AF`), Portuguese (`pt_PT`), Quechua (`qu_PE`), Romansh (`rm_CH`), Romanian (`ro_RO`), Russian (`ru_RU`), Sanskrit (`sa_IN`), Sardinian (`sc_IT`), Sindhi (`sd_PK`), Serbo-Croatian (`sh_HR`), Sinhala (`si_LK`), Slovak (`sk_SK`), Slovenian (`sl_SI`), Somali (`so_SO`), Albanian (`sq_AL`), Serbian (`sr_RS`), Swati (`ss_SZ`), Sundanese (`su_ID`), Swedish (`sv_SE`), Swahili (`sw_KE`), Tamil (`ta_IN`), Telugu (`te_IN`), Tajik (`tg_TJ`), Thai (`th_TH`), Turkmen (`tk_TM`), Tagalog (`tl_XX`), Tswana (`tn_ZA`), Turkish (`tr_TR`), Tatar (`tt_RU`), Uyghur (`ug_CN`), Ukrainian (`uk_UA`), Urdu (`ur_PK`), Uzbek (`uz_UZ`), Vietnamese (`vi_VN`), Volap�k (`vo_XX`), Walloon (`wa_BE`), Wolof (`wo_SN`), Xhosa (`xh_ZA`), Yiddish (`yi_IL`), Yoruba (`yo_NG`), Chinese (`zh_CN`), Zulu (`zu_ZA`)
 
 **Example:**
 
@@ -985,8 +986,7 @@ Split a postal address into its components with libpostal (OpenStreetMap / OpenA
 >           task: address-parsing
 >           input: content # "12 rue de la Paix, 75002 Paris"
 >           params:
->             language: fr
->             country: FR
+>             language: fr_FR
 >           output:
 >             city: ${{ $result.address.city }}
 >             postcode: ${{ $result.address.postcode }}

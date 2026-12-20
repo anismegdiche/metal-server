@@ -449,17 +449,22 @@ describe("U__plans_plan_run_ai new tasks", () => {
 			ko({ task: TEXT_TASK.FEW_SHOT_CLASSIFICATION })
 		})
 
-		it("address-parsing: optional 2-letter language / country", () => {
+		it("address-parsing: language is a LANG_ISO country code", () => {
 			ok({ task: TEXT_TASK.ADDRESS_PARSING })
-			ok({ task: TEXT_TASK.ADDRESS_PARSING, params: { language: "fr", country: "FR" } })
-			ko({ task: TEXT_TASK.ADDRESS_PARSING, params: { country: "France" } })
+			ok({ task: TEXT_TASK.ADDRESS_PARSING, params: { language: LANG_ISO.fr_FR } })
+			ok({ task: TEXT_TASK.ADDRESS_PARSING, params: { language: LANG_ISO.en_EN } })
+			ko({ task: TEXT_TASK.ADDRESS_PARSING, params: { language: "fr" } })
 		})
 
-		it("value-normalization: type required", () => {
-			ok({ task: TEXT_TASK.VALUE_NORMALIZATION, params: { type: "date", lang: "fr", "date-order": "DMY" } })
+		it("value-normalization: type required, lang is a LANG_ISO country code", () => {
+			ok({
+				task: TEXT_TASK.VALUE_NORMALIZATION,
+				params: { type: "date", lang: LANG_ISO.fr_FR, "date-order": "DMY" },
+			})
 			ok({ task: TEXT_TASK.VALUE_NORMALIZATION, params: { type: "amount", currency: "EUR" } })
 			ko({ task: TEXT_TASK.VALUE_NORMALIZATION })
 			ko({ task: TEXT_TASK.VALUE_NORMALIZATION, params: { type: "color" } })
+			ko({ task: TEXT_TASK.VALUE_NORMALIZATION, params: { type: "date", lang: "fr" } })
 			ko({ task: TEXT_TASK.VALUE_NORMALIZATION, params: { type: "date", "date-order": "DDMMYY" } })
 		})
 	})

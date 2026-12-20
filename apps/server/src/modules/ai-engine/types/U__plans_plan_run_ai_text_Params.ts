@@ -6,7 +6,7 @@ import { z_T_IntPositive } from "@metal/types"
 import { z } from "zod"
 import { LANG_ISO } from "../consts/LANG"
 //
-import { TEXT_KEYWORD_EXTRACTION_ISO, TEXT_TASK, TEXT_VALUE_TYPE } from "../consts/TEXT"
+import { TEXT_KEYWORD_EXTRACTION_ISO, TEXT_LANGUAGE_HINT_ISO, TEXT_TASK, TEXT_VALUE_TYPE } from "../consts/TEXT"
 
 //
 export const z_T_AiText_param_top = z_T_IntPositive.nullable()
@@ -152,9 +152,8 @@ export const z_U__plans_plan_run_ai_text_address_parsing_Params = z.object({
 	task: z.literal(TEXT_TASK.ADDRESS_PARSING),
 	params: z
 		.object({
-			// ISO 639-1 / ISO 3166-1 alpha-2 hints
-			language: z.string().length(2).optional(),
-			country: z.string().length(2).optional(),
+			// LANG_ISO country code (split into language and country for the service)
+			language: z.enum(TEXT_LANGUAGE_HINT_ISO).optional(),
 		})
 		.optional(),
 })

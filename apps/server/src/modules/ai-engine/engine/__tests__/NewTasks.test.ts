@@ -4,6 +4,7 @@ import { AUDIO_TASK } from "../../consts/AUDIO"
 import { DATA_TASK } from "../../consts/DATA"
 import { DOCUMENT_TASK } from "../../consts/DOCUMENT"
 import { IMAGE_TASK } from "../../consts/IMAGE"
+import { LANG_ISO } from "../../consts/LANG"
 import { OCR_TASK } from "../../consts/OCR"
 import { TEXT_TASK } from "../../consts/TEXT"
 import { Audio } from "../Audio"
@@ -112,20 +113,24 @@ describe("new AI tasks", () => {
 			expect(out).toEqual([{ classification: result }])
 		})
 
-		it("address-parsing: language / country hints", async () => {
+		it("address-parsing: LANG_ISO language is converted for the service", async () => {
 			respond([{ house_number: "10", road: "rue de la paix", postcode: "75002", city: "paris" }])
 
 			const out = await text.RunListTask(TEXT_TASK.ADDRESS_PARSING, [
-				args({ task: TEXT_TASK.ADDRESS_PARSING, data: "10 rue de la Paix 75002 Paris", params: { country: "FR" } }),
+				args({
+					task: TEXT_TASK.ADDRESS_PARSING,
+					data: "10 rue de la Paix 75002 Paris",
+					params: { language: LANG_ISO.fr_FR },
+				}),
 			])
 
-			expect(body().params).toEqual({ country: "FR" })
+			expect(body().params).toEqual({ language: "fr", country: "FR" })
 			expect(out).toEqual([{ address: { house_number: "10", road: "rue de la paix", postcode: "75002", city: "paris" } }])
 		})
 
 		it("value-normalization: kebab-case params become snake_case, unparsable → null", async () => {
 			respond([{ type: "date", value: "2026-03-12", text: "12/03/2026" }, null])
-			const params = { type: "date", lang: "fr", "date-order": "DMY" }
+			const params = { type: "date", lang: LANG_ISO.fr_FR, "date-order": "DMY" }
 
 			const out = await text.RunListTask(TEXT_TASK.VALUE_NORMALIZATION, [
 				args({ task: TEXT_TASK.VALUE_NORMALIZATION, data: "12/03/2026", params }),

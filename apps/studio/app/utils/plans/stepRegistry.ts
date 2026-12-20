@@ -865,8 +865,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     defaultParams: { input: '', output: {} },
     formFields: [
       RUN_INPUT,
-      { name: 'params.language', label: 'Language', type: 'text', expression: true, hint: 'Optional ISO 639-1 hint, e.g. fr', group: 'Text' },
-      { name: 'params.country', label: 'Country', type: 'text', expression: true, hint: 'Optional ISO 3166-1 alpha-2 hint, e.g. FR', group: 'Text' },
+      { name: 'params.language', label: 'Language', type: 'text', expression: true, hint: 'LANG_ISO country code, e.g. fr_FR', group: 'Text' },
       RUN_OUTPUT
     ]
   },
@@ -884,7 +883,7 @@ export const STEP_REGISTRY: StepMeta[] = [
     formFields: [
       RUN_INPUT,
       { name: 'params.type', label: 'Value type', type: 'select', options: VALUE_TYPES, required: true, expression: true, group: 'Text' },
-      { name: 'params.lang', label: 'Language', type: 'text', expression: true, hint: 'Optional ISO 639-1 hint, e.g. fr', group: 'Text' },
+      { name: 'params.lang', label: 'Language', type: 'text', expression: true, hint: 'LANG_ISO country code, e.g. fr_FR', group: 'Text' },
       { name: 'params.date-order', label: 'Date order', type: 'select', options: DATE_ORDERS, expression: true, hint: 'For ambiguous dates like 03/04/2026', group: 'Text' },
       { name: 'params.currency', label: 'Default currency', type: 'text', expression: true, hint: 'ISO 4217 code used when the text has none, e.g. EUR', group: 'Text' },
       { name: 'params.timezone', label: 'Timezone', type: 'text', expression: true, hint: 'Optional, e.g. Europe/Paris', group: 'Text' },
