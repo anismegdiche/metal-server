@@ -1018,7 +1018,7 @@ Turn a messy text value into a typed value: a date, an amount, a number or a qua
 | Parameter    | Type   | Required | Description                                                                |
 | ------------ | ------ | -------- | -------------------------------------------------------------------------- |
 | `type`       | string | Y        | `date`, `amount`, `number` or `quantity`                                   |
-| `lang`       | string | N        | ISO 639-1 hint for the input language, e.g. `fr`                           |
+| `lang`       | string | N        | LANG_ISO country code, e.g. `fr_FR` (converted to ISO 639-1 for the service) |
 | `date-order` | string | N        | `DMY`, `MDY` or `YMD` — how to read an ambiguous date such as `03/04/2025` |
 | `currency`   | string | N        | ISO 4217 default currency (3 letters), used when the text has no symbol    |
 | `timezone`   | string | N        | IANA timezone used to resolve relative dates, e.g. `Europe/Paris`          |
@@ -1036,6 +1036,7 @@ Turn a messy text value into a typed value: a date, an amount, a number or a qua
 >           input: content # "1 240,50 €"
 >           params:
 >             type: amount
+>             lang: fr_FR
 >           output:
 >             amount: ${{ $result.value.value }}
 >             currency: ${{ $result.value.currency }}

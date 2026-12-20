@@ -113,7 +113,7 @@ const TEXT_LIST_TASKS: Partial<Record<TEXT_TASK, TTextListTask>> = {
 	[TEXT_TASK.VALUE_NORMALIZATION]: {
 		params: (p: U__plans_plan_run_ai_text_value_normalization_Params["params"]) => ({
 			type: p?.type,
-			lang: p?.lang,
+			lang: LangUtils.Convert(p?.lang, TEXT_LANGUAGE_HINT_ISO, TEXT_LANGUAGE_HINT),
 			date_order: p?.["date-order"],
 			currency: p?.currency,
 			timezone: p?.timezone,
@@ -557,7 +557,7 @@ export class Text extends absAiEngine implements IAiEngine {
 		const { data } = args
 		const { params } = args as U__plans_plan_run_ai_text_translation_Params
 
-		// M2M100 uses short ISO-like codes (en/fr/zh...) — kept internal to the service.
+		// M2M100 uses short ISO-like codes (en/fr/zh...) ï¿½ kept internal to the service.
 		const DEFAULT = {
 			src_lang: TEXT_TRANSLATION.en_XX,
 			tgt_lang: TEXT_TRANSLATION.fr_XX,

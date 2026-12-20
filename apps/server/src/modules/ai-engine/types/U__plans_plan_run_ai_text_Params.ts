@@ -163,7 +163,8 @@ export const z_U__plans_plan_run_ai_text_value_normalization_Params = z.object({
 	task: z.literal(TEXT_TASK.VALUE_NORMALIZATION),
 	params: z.object({
 		type: z.enum(TEXT_VALUE_TYPE),
-		lang: z.string().length(2).optional(),
+		// LANG_ISO country code (converted to ISO 639-1 for the service)
+		lang: z.enum(TEXT_LANGUAGE_HINT_ISO).optional(),
 		"date-order": z.enum(["DMY", "MDY", "YMD"]).optional(),
 		currency: z.string().length(3).optional(),
 		timezone: z.string().min(1).optional(),
