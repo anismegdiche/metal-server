@@ -1,6 +1,6 @@
 {
 	"name": "@metal/utils",
-	"version": "0.0.1",
+	"version": "0.0.2",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -8,7 +8,8 @@
 		"./string-utils": "./src/StringUtils.ts",
 		"./json-utils": "./src/JsonUtils.ts",
 		"./json-utils/stringify": "./src/JsonUtils/Stringify.ts",
-		"./json-utils/to-text-list": "./src/JsonUtils/ToTextList.ts"
+		"./json-utils/to-text-list": "./src/JsonUtils/ToTextList.ts",
+		"./xml-utils": "./src/XmlUtils.ts"
 	},
 	"scripts": {
 		"build": "tsc",
