@@ -26,8 +26,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
-MODEL_NAME = os.getenv("MODEL_NAME", "tabularisai/multilingual-sentiment-analysis")
-MODEL_REVISION = os.getenv("MODEL_REVISION", "eea032081f8d247b4303ef3565e7cec1b6f201c9")
+MODEL_NAME = os.getenv("MODEL_NAME", "lxyuan/distilbert-base-multilingual-cased-sentiments-student")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "cf991100d706c13c0a080c097134c05b7f436c45")
 _pipe = None
 
 

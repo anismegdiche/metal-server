@@ -18,8 +18,8 @@ RUN pip install --upgrade pip && \
 # Copy application code
 
 # Pre-download model weights at build time so the image is ready offline.
-ARG MODEL_NAME=j-hartmann/emotion-english-distilroberta-base
-ARG MODEL_REVISION=0e1cd914e3d46199ed785853e12b57304e04178b
+ARG MODEL_NAME=bhadresh-savani/distilbert-base-uncased-emotion
+ARG MODEL_REVISION=98864ce5bb9cb58a41e882e62f1d8e55173b5ac6
 ENV MODEL_NAME=${MODEL_NAME}
 ENV MODEL_REVISION=${MODEL_REVISION}
 RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model cached at', p)"

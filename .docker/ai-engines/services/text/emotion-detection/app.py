@@ -29,8 +29,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
-MODEL_NAME = os.getenv("MODEL_NAME", "j-hartmann/emotion-english-distilroberta-base")
-MODEL_REVISION = os.getenv("MODEL_REVISION", "0e1cd914e3d46199ed785853e12b57304e04178b")
+MODEL_NAME = os.getenv("MODEL_NAME", "bhadresh-savani/distilbert-base-uncased-emotion")
+MODEL_REVISION = os.getenv("MODEL_REVISION", "98864ce5bb9cb58a41e882e62f1d8e55173b5ac6")
 
 
 class TextTaskRequest(BaseModel):

@@ -4,7 +4,7 @@
 
 ###
 
-# DONE:tested
+# DONE tested
 ### @name emotion-detection
 POST {{caddyUrl}}:5000/text-emotion-detection/run
 Content-Type: application/json
@@ -32,44 +32,44 @@ Content-Type: application/json
 # {
 #   "result": [
 #     {
-#       "label": "fear",
-#       "score": 0.9481773972511292
+#       "label": "joy",
+#       "score": 0.9979822635650635
 #     },
 #     {
 #       "label": "joy",
-#       "score": 0.9896580576896667
+#       "score": 0.9990535378456116
 #     },
 #     {
 #       "label": "sadness",
-#       "score": 0.9808014035224915
+#       "score": 0.9981387853622437
 #     },
 #     {
 #       "label": "anger",
-#       "score": 0.9847220778465271
+#       "score": 0.9979840517044067
 #     },
 #     {
 #       "label": "fear",
-#       "score": 0.9930893778800964
-#     },
-#     {
-#       "label": "disgust",
-#       "score": 0.9879586696624756
-#     },
-#     {
-#       "label": "surprise",
-#       "score": 0.985418438911438
-#     },
-#     {
-#       "label": "joy",
-#       "score": 0.4236890375614166
-#     },
-#     {
-#       "label": "joy",
-#       "score": 0.9771687984466553
+#       "score": 0.9973334074020386
 #     },
 #     {
 #       "label": "anger",
-#       "score": 0.6189565062522888
+#       "score": 0.990619421005249
+#     },
+#     {
+#       "label": "surprise",
+#       "score": 0.9893017411231995
+#     },
+#     {
+#       "label": "joy",
+#       "score": 0.9975345134735107
+#     },
+#     {
+#       "label": "joy",
+#       "score": 0.6401281952857971
+#     },
+#     {
+#       "label": "anger",
+#       "score": 0.975964367389679
 #     }
 #   ]
 # }
@@ -88,7 +88,7 @@ Content-Type: application/json
     "La biodiversité est la variété des formes de vie sur Terre, englobant les écosystèmes, les espèces et la diversité génétique. Elle joue un rôle crucial dans le maintien de l'équilibre écologique, la fourniture de services écosystémiques et le soutien à la vie humaine. La perte de biodiversité, souvent causée par des activités humaines telles que la déforestation, la pollution et le changement climatique, représente une menace sérieuse pour la santé de la planète et le bien-être des générations futures.\r\rLa conservation de la biodiversité nécessite    des efforts concertés à l'échelle mondiale, y compris la protection des habitats naturels, la promotion de pratiques agricoles durables et la sensibilisation du public à l'importance de la diversité biologique. En préservant la biodiversité, nous contribuons à assurer un avenir durable pour toutes les formes de vie sur Terre."
   ],
   "params": {
-    "top_k": 10,
+    "top_k": 5,
     "lang": "auto"
   }
 }
@@ -211,7 +211,7 @@ Content-Type: application/json
 #   ]
 # }
 
-# DONE:tested
+# TODO model to switch
 ### @name sentiment-analysis
 POST {{caddyUrl}}:5000/text-sentiment-analysis/run
 Content-Type: application/json
@@ -324,7 +324,7 @@ Content-Type: application/json
 #   ]
 # }
 
-## DONE:tested
+## DONE tested
 ### @name translation
 POST {{caddyUrl}}:5000/text-translation/run
 Content-Type: application/json
@@ -335,8 +335,8 @@ Content-Type: application/json
         "I am fine, thank you!"
     ],
     "params": {
-        "src_lang": "eng_Latn",
-        "tgt_lang": "arb_Arab"
+        "src_lang": "en",
+        "tgt_lang": "ar"
     }
 }
 
@@ -345,19 +345,19 @@ Content-Type: application/json
 #   "result": [
 #     {
 #       "translation_text": "مرحباً، كيف حالك؟",
-#       "src_lang": "eng_Latn",
-#       "tgt_lang": "arb_Arab"
+#       "src_lang": "en",
+#       "tgt_lang": "ar"
 #     },
 #     {
 #       "translation_text": "أنا بخير، شكراً!",
-#       "src_lang": "eng_Latn",
-#       "tgt_lang": "arb_Arab"
+#       "src_lang": "en",
+#       "tgt_lang": "ar"
 #     }
 #   ]
 # }
 
 
-## DONE:tested
+## DONE tested
 ### @name zero-shot-classification-xx
 POST {{caddyUrl}}:5000/text-zero-shot-classification-xx/run
 Content-Type: application/json
@@ -402,7 +402,7 @@ Content-Type: application/json
 # "prompt" task description, e.g. "Classify the topic of this text:".
 
 
-## DONE:tested
+## DONE tested
 ### @name zero-shot-classification-en
 POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run
 Content-Type: application/json
@@ -442,7 +442,7 @@ Content-Type: application/json
 #   ]
 # }
 
-## DONE:tested
+## DONE tested
 ### @name pii-detection
 POST {{caddyUrl}}:5000/text-pii-detection/run
 Content-Type: application/json
@@ -477,7 +477,7 @@ Content-Type: application/json
 }
 
 
-## DONE: tested success
+## DONE  tested success
 ### @name entity-extraction
 
 POST {{caddyUrl}}:5000/text-entity-extraction/run
@@ -504,7 +504,7 @@ Content-Type: application/json
 }
 
 
-## DONE:tested
+## DONE tested
 ### @name structured-extraction
 POST {{caddyUrl}}:5000/text-structured-extraction/run
 Content-Type: application/json

@@ -38,6 +38,11 @@ RUN python /tmp/download_model.py && rm /tmp/download_model.py
 # bundled sentencepiece_model_pb2, which (sentencepiece<0.2, base-text pin) only works with protobuf 3.20.x.
 RUN pip install --no-cache-dir "protobuf>=3.20.0,<3.21.0"
 
+
+# transformers 4.57.x uses @torch.jit.script in deberta_v2, but the base CPU torch build may not
+# expose torch.jit.script; remove the decorator (no-op for eager inference) before the offline probe.
+RUN python -c "p='/usr/local/lib/python3.11/site-packages/transformers/models/deberta_v2/modeling_deberta_v2.py'; s=open(p).read(); s2=s.replace('@torch.jit.script\n',''); open(p,'w').write(s2); print('patched', s.count('@torch.jit.script'))"
+
 # Images run offline: fail the build now if loading needs anything that was not cached above.
 RUN HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -c "import os; from gliner import GLiNER; m=GLiNER.from_pretrained(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION'], map_location='cpu'); print(m.predict_entities('Jean Dupont habite à Paris.', ['person', 'city']))" && \
     du -sh /data/models

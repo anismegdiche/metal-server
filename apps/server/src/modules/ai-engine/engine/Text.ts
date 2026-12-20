@@ -261,7 +261,8 @@ export class Text extends absAiEngine implements IAiEngine {
 			if (!Array.isArray(list) || list.length !== inputs.length) {
 				throw new Error(`Emotion batch length mismatch: expected ${inputs.length}, got ${list?.length}`)
 			}
-			const DEFAULT_EMO = { joy: 0, surprise: 0, neutral: 0, anger: 0, sadness: 0, fear: 0, disgust: 0 }
+			// labels follow the configured emotion model (default: bhadresh-savani/distilbert-base-uncased-emotion)
+	const DEFAULT_EMO = { sadness: 0, joy: 0, love: 0, anger: 0, fear: 0, surprise: 0 }
 			return list.map((row: any) => {
 				let emotion: any = {}
 				if (!Array.isArray(row)) {
@@ -334,14 +335,14 @@ export class Text extends absAiEngine implements IAiEngine {
 
 		Assert.Var(data, "data is required")
 
+		// labels follow the configured emotion model (default: bhadresh-savani/distilbert-base-uncased-emotion)
 		const DEFAULT = {
-			joy: 0,
-			surprise: 0,
-			neutral: 0,
-			anger: 0,
 			sadness: 0,
+			joy: 0,
+			love: 0,
+			anger: 0,
 			fear: 0,
-			disgust: 0,
+			surprise: 0,
 		}
 
 		return this._postData(data, _params).then((response) => {
@@ -556,6 +557,7 @@ export class Text extends absAiEngine implements IAiEngine {
 		const { data } = args
 		const { params } = args as U__plans_plan_run_ai_text_translation_Params
 
+		// M2M100 uses short ISO-like codes (en/fr/zh...) — kept internal to the service.
 		const DEFAULT = {
 			src_lang: TEXT_TRANSLATION.en_XX,
 			tgt_lang: TEXT_TRANSLATION.fr_XX,

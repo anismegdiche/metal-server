@@ -37,6 +37,7 @@ npm run prod:build-ai-images
 ## Engines
 
 Metal supports multiple AI engines (text, image, audio, ocr, document, data) that can be run as separate services.
+> **Model licenses:** default models are selected for commercial-use compatibility (this project may become paid). See [THIRD_PARTY_MODELS.md](../../../THIRD_PARTY_MODELS.md) for verified licenses, pinned revisions, and attribution/share-alike obligations. Do not ship non-commercial (CC-BY-NC*) or no-license models as defaults.
 When using `run` command in plans, you can specify the AI engine using `ai` parameter.
 
 Available AI engines:
@@ -208,7 +209,7 @@ Detect emotions in text.
 
 | Parameter | Type         | Default value | Required | Description                      |
 | --------- | ------------ | ------------- | -------- | -------------------------------- |
-| `top`     | number (1-7) | `7`           | N        | Number of top emotions to return |
+| `top`     | number (1-6) | `6`           | N        | Number of top emotions to return |
 
 **Example:**
 
@@ -221,7 +222,7 @@ Detect emotions in text.
 >           ai: text
 >           task: emotion-detection
 >           params:
->             top: 7
+>             top: 6
 >           input: content # "I'm not confident with this project!"
 >           output:
 >             positive: ${{ $result.emotion.joy ?? 0 }}
@@ -233,28 +234,26 @@ Detect emotions in text.
 ```json
 {
   "emotion": {
-    "joy": 0,
-    "surprise": 0,
-    "neutral": 0,
-    "anger": 0,
-    "sadness": 0,
-    "fear": 0.9481773972511292,
-    "disgust": 0
+    "sadness": 0.0012,
+    "joy": 0.0,
+    "love": 0.0,
+    "anger": 0.0017,
+    "fear": 0.9764,
+    "surprise": 0.0207
   }
 }
 ```
 
-`emotion` object contains the following properties:
+`emotion` object contains the following properties (default model: `bhadresh-savani/distilbert-base-uncased-emotion`, Apache-2.0, English):
 
 | Property   | Type   | Description                    |
 | ---------- | ------ | ------------------------------ |
-| `joy`      | number | Probability score for joy      |
-| `surprise` | number | Probability score for surprise |
-| `neutral`  | number | Probability score for neutral  |
-| `anger`    | number | Probability score for anger    |
 | `sadness`  | number | Probability score for sadness  |
+| `joy`      | number | Probability score for joy      |
+| `love`     | number | Probability score for love     |
+| `anger`    | number | Probability score for anger    |
 | `fear`     | number | Probability score for fear     |
-| `disgust`  | number | Probability score for disgust  |
+| `surprise` | number | Probability score for surprise |
 
 #### `keyword-extraction`
 
@@ -545,12 +544,12 @@ Analyze sentiment in text.
 
 **Output Data**
 
-`sentiment` object contains the following properties:
+`sentiment` object contains the following properties (default model: `lxyuan/distilbert-base-multilingual-cased-sentiments-student`, Apache-2.0):
 
-| Key     | Type   | Description                                                                           |
-| ------- | ------ | ------------------------------------------------------------------------------------- |
-| `label` | string | The sentiment label (`very negative`,`negative`,`neutral`,`positive`,`very positive`) |
-| `score` | number | Confidence score of the sentiment                                                     |
+| Key     | Type   | Description                                                                   |
+| ------- | ------ | ----------------------------------------------------------------------------- |
+| `label` | string | The sentiment label (`positive`, `neutral`, `negative`)                       |
+| `score` | number | Confidence score of the sentiment                                             |
 
 #### `summarization`
 
@@ -663,9 +662,9 @@ Detect toxic content in text with the following types of toxicity:
 
 #### `translation`
 
-Translate text between languages.
+Translate text between languages (M2M100, 100 languages).
 
-**Supported Languages**: Arabic (`ar_AR`), Bulgarian (`bg_BG`), Chinese (Simplified) (`zh_CN`), Chinese (Traditional) (`zh_TW`), German (`de_DE`), English (`en_EN`), French (`fr_FR`), Japanese (`ja_JP`), Korean (`ko_KR`), Portuguese (`pt_PT`), Russian (`ru_RU`), Spanish (`es_ES`)
+**Supported Languages**: Afrikaans (`af_ZA`), Amharic (`am_ET`), Arabic (`ar_AR`), Asturian (`ast_ES`), Azerbaijani (`az_AZ`), Bashkir (`ba_RU`), Belarusian (`be_BY`), Bulgarian (`bg_BG`), Bengali (`bn_IN`), Breton (`br_FR`), Bosnian (`bs_BA`), Catalan (`ca_ES`), Cebuano (`ceb_PH`), Czech (`cs_CZ`), Welsh (`cy_GB`), Danish (`da_DK`), German (`de_DE`), Greek (`el_GR`), English (`en_EN`), Spanish (`es_ES`), Estonian (`et_EE`), Persian (`fa_IR`), Fulah (`ff_SN`), Finnish (`fi_FI`), French (`fr_FR`), Western Frisian (`fy_NL`), Irish (`ga_IE`), Scottish Gaelic (`gd_GB`), Galician (`gl_ES`), Gujarati (`gu_IN`), Hausa (`ha_NG`), Hebrew (`he_IL`), Hindi (`hi_IN`), Croatian (`hr_HR`), Haitian Creole (`ht_HT`), Hungarian (`hu_HU`), Armenian (`hy_AM`), Indonesian (`id_ID`), Igbo (`ig_NG`), Iloko (`ilo_PH`), Icelandic (`is_IS`), Italian (`it_IT`), Japanese (`ja_JP`), Javanese (`jv_ID`), Georgian (`ka_GE`), Kazakh (`kk_KZ`), Khmer (`km_KH`), Kannada (`kn_IN`), Korean (`ko_KR`), Luxembourgish (`lb_LU`), Ganda (`lg_UG`), Lingala (`ln_CD`), Lao (`lo_LA`), Lithuanian (`lt_LT`), Latvian (`lv_LV`), Malagasy (`mg_MG`), Macedonian (`mk_MK`), Malayalam (`ml_IN`), Mongolian (`mn_MN`), Marathi (`mr_IN`), Malay (`ms_MY`), Burmese (`my_MM`), Nepali (`ne_NP`), Dutch (`nl_NL`), Norwegian (`no_NO`), Northern Sotho (`ns_ZA`), Occitan (`oc_FR`), Odia (`or_IN`), Punjabi (`pa_IN`), Polish (`pl_PL`), Pashto (`ps_AF`), Portuguese (`pt_PT`), Romanian (`ro_RO`), Russian (`ru_RU`), Sindhi (`sd_PK`), Sinhala (`si_LK`), Slovak (`sk_SK`), Slovenian (`sl_SI`), Somali (`so_SO`), Albanian (`sq_AL`), Serbian (`sr_RS`), Swati (`ss_SZ`), Sundanese (`su_ID`), Swedish (`sv_SE`), Swahili (`sw_KE`), Tamil (`ta_IN`), Thai (`th_TH`), Tagalog (`tl_XX`), Tswana (`tn_ZA`), Turkish (`tr_TR`), Ukrainian (`uk_UA`), Urdu (`ur_PK`), Uzbek (`uz_UZ`), Vietnamese (`vi_VN`), Wolof (`wo_SN`), Xhosa (`xh_ZA`), Yiddish (`yi_IL`), Yoruba (`yo_NG`), Chinese (`zh_CN` / `zh_TW`), Zulu (`zu_ZA`)
 
 **Parameters**
 

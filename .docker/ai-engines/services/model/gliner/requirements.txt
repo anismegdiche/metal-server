@@ -5,7 +5,7 @@ pydantic>=1.10.7,<2.0.0
 # GLiNER 0.2.x accepts transformers>=4.51.3,<5.23, any numpy and has no pydantic dependency,
 # so the base-text pins (transformers<5, numpy<2, pydantic<2, torch CPU) are kept.
 gliner>=0.2.30,<0.3.0
-transformers>=4.51.3,<5.0.0
+transformers>=4.51.3,<4.57.0
 torch>=2.0.0,<3.0.0
 numpy>=1.23.5,<2.0.0
 sentencepiece>=0.1.98,<0.2.0

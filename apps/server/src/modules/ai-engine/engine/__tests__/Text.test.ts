@@ -57,13 +57,12 @@ describe("Text", () => {
 
 			expect(result).toEqual({
 				emotion: expect.objectContaining({
-					joy: expect.any(Number),
-					surprise: expect.any(Number),
-					neutral: expect.any(Number),
-					anger: expect.any(Number),
 					sadness: expect.any(Number),
+					joy: expect.any(Number),
+					love: expect.any(Number),
+					anger: expect.any(Number),
 					fear: expect.any(Number),
-					disgust: expect.any(Number),
+					surprise: expect.any(Number),
 				}),
 			})
 		})
@@ -206,6 +205,7 @@ describe("Text", () => {
 						score: expect.any(Number),
 						start: expect.any(Number),
 						end: expect.any(Number),
+						found: expect.any(Boolean),
 					},
 				}),
 			)
@@ -434,13 +434,13 @@ describe("Text", () => {
 						result: [
 							{
 								translation_text: "مرحباً، كيف حالك؟",
-								src_lang: "eng_Latn",
-								tgt_lang: "arb_Arab",
+								src_lang: "en",
+								tgt_lang: "ar",
 							},
 							{
 								translation_text: "أنا بخير، شكراً!",
-								src_lang: "eng_Latn",
-								tgt_lang: "arb_Arab",
+								src_lang: "en",
+								tgt_lang: "ar",
 							},
 						],
 					},
@@ -462,6 +462,15 @@ describe("Text", () => {
 					target: expect.stringMatching(new RegExp(`^(${Object.values(TEXT_LANGUAGE_DETECTION_ISO).join("|")})$`)),
 				},
 			})
+			// M2M100 expects short codes; the engine must convert public LANG_ISO values.
+			expect(spyAxios).toHaveBeenCalledWith(
+				expect.stringContaining("run"),
+				{
+					input_data: ["Hello, how are you?", "I am fine, thank you!"],
+					params: { src_lang: "en", tgt_lang: "ar" },
+				},
+				expect.anything(),
+			)
 		})
 	})
 

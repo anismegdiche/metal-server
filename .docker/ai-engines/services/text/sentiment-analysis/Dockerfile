@@ -12,8 +12,8 @@ RUN pip install --upgrade pip && \
 COPY text/sentiment-analysis/app.py ./
 
 # Pre-download model weights at build time so the image is ready offline.
-ARG MODEL_NAME=tabularisai/multilingual-sentiment-analysis
-ARG MODEL_REVISION=eea032081f8d247b4303ef3565e7cec1b6f201c9
+ARG MODEL_NAME=lxyuan/distilbert-base-multilingual-cased-sentiments-student
+ARG MODEL_REVISION=cf991100d706c13c0a080c097134c05b7f436c45
 ENV MODEL_NAME=${MODEL_NAME}
 ENV MODEL_REVISION=${MODEL_REVISION}
 RUN python -c "import os; from huggingface_hub import snapshot_download; p=snapshot_download(os.environ['MODEL_NAME'], revision=os.environ['MODEL_REVISION']); print('model cached at', p)"

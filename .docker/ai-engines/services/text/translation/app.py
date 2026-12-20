@@ -1,7 +1,7 @@
 """
 HuggingFace Translation Service
 
-This module provides a FastAPI-based service for running translation with NLLB
+This module provides a FastAPI-based service for running translation with M2M100
 via CTranslate2 (int8) for fast CPU inference.
 """
 
@@ -18,7 +18,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
-from transformers import AutoTokenizer
+from transformers import M2M100Tokenizer
 
 import worker_common
 
@@ -32,13 +32,13 @@ logger = logging.getLogger(__name__)
 
 TASK_CACHE: Dict[str, Any] = {}
 
-MODEL_NAME = os.getenv("MODEL_NAME", "facebook/nllb-200-distilled-600M")
+MODEL_NAME = os.getenv("MODEL_NAME", "facebook/m2m100_418M")
 MODEL_PATH = os.getenv("MODEL_PATH", "/app/model")
 
 
 class TranslationParams(BaseModel):
-    src_lang: str = Field(..., description="Source language code (e.g., 'eng_Latn')")
-    tgt_lang: str = Field(..., description="Target language code (e.g., 'fra_Latn')")
+    src_lang: str = Field(..., description="Source language code (e.g., 'en')")
+    tgt_lang: str = Field(..., description="Target language code (e.g., 'fr')")
 
 
 class TranslationRequest(BaseModel):
@@ -63,7 +63,7 @@ def load_translation_model() -> Dict[str, Any]:
     cache_key = "translation"
     if cache_key not in TASK_CACHE:
         logger.info("Loading translation model (name=%s, path=%s)...", MODEL_NAME, MODEL_PATH)
-        tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
+        tokenizer = M2M100Tokenizer.from_pretrained(MODEL_PATH)
         translator = ctranslate2.Translator(MODEL_PATH, device="cpu", compute_type="int8")
         TASK_CACHE[cache_key] = {"translator": translator, "tokenizer": tokenizer}
         logger.info("Translation model loaded successfully.")
@@ -106,34 +106,46 @@ app.add_middleware(
 router = APIRouter(prefix="/text-translation")
 
 
+def _lang_token(tokenizer: M2M100Tokenizer, lang: str) -> str:
+    token = tokenizer.lang_code_to_token.get(lang)
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported language code: {lang}",
+        )
+    return token
+
+
 def _infer(inputs: List[str], src_lang: str, tgt_lang: str) -> List[Any]:
     bundle = load_translation_model()
     translator: ctranslate2.Translator = bundle["translator"]
-    tokenizer = bundle["tokenizer"]
+    tokenizer: M2M100Tokenizer = bundle["tokenizer"]
+
+    src_token = _lang_token(tokenizer, src_lang)
+    tgt_token = _lang_token(tokenizer, tgt_lang)
 
     _, batch_size = worker_common.get_gate_limits()
     order, sorted_inputs = worker_common.prepare_batch_inputs(inputs)
 
     tokenizer.src_lang = src_lang
     source_tokens = [tokenizer.convert_ids_to_tokens(tokenizer.encode(text)) for text in sorted_inputs]
-    target_prefix = [[tgt_lang]] * len(source_tokens)
+    # M2M100 expects the target language token as the decoder prefix (e.g. "__fr__").
+    target_prefix = [[tgt_token]] * len(source_tokens)
 
     results = translator.translate_batch(
         source_tokens,
         target_prefix=target_prefix,
         max_batch_size=batch_size,
-        max_decoding_length=400,
+        max_decoding_length=256,
         beam_size=4,
     )
 
     outputs: List[Dict[str, str]] = []
     for result in results:
         tokens = list(result.hypotheses[0])
-        if tokens and tokens[0] == tgt_lang:
+        if tokens and tokens[0] == tgt_token:
             tokens = tokens[1:]
-        if tokens and tokens[-1] in {"</s>", "<pad>"}:
-            tokens = tokens[:-1]
-        text = tokenizer.convert_tokens_to_string(tokens).strip()
+        text = tokenizer.decode(tokenizer.convert_tokens_to_ids(tokens), skip_special_tokens=True).strip()
         outputs.append({"translation_text": text})
 
     return worker_common.restore_batch_order(outputs, order)
@@ -179,41 +191,19 @@ async def run_translation(request: Union[TranslationRequest, Dict[str, Any]]) ->
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Input data, src_lang, and tgt_lang are required",
                 )
-            inputs = [input_data] if isinstance(input_data, str) else list(input_data)
+
+            if isinstance(input_data, str):
+                inputs = [input_data]
+            else:
+                inputs = list(input_data)
             try:
                 result = await asyncio.to_thread(_infer, inputs, src_lang, tgt_lang)
-            except Exception as e:
-                logger.error(f"Error processing translation: {str(e)}", exc_info=True)
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="An unexpected error occurred",
-                )
+            except Exception as exc:
+                logger.exception("Error during translation")
+                raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
             return TranslationResponse(result=_with_language(result, src_lang, tgt_lang))
     finally:
         worker_common.release_waiting_slot()
 
 
 app.include_router(router)
-
-
-if __name__ == "__main__":
-    import argparse
-    import sys
-
-    parser = argparse.ArgumentParser(description="Translation service utility")
-    parser.add_argument("--load-pipe", action="store_true", help="Load the translation pipeline and exit")
-    args = parser.parse_args()
-    worker_common.apply_torch_threads()
-
-    if args.load_pipe:
-        try:
-            load_translation_model()
-            print("Pipeline loaded successfully.")
-            sys.exit(0)
-        except Exception as e:
-            print(f"Failed to load pipeline: {str(e)}")
-            sys.exit(1)
-
-    import uvicorn
-
-    uvicorn.run(app, host="0.0.0.0", port=5000)
