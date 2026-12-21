@@ -916,7 +916,7 @@ Steps that can be configured inside a plan are:
 | `remove-duplicates`   | Remove duplicated rows                                                                            | <Badge type="default" text="v0.3+" /> |
 | `pick`                | Fields to keep from actual data                                                                   | <Badge type="info" text="v0.5+" />    |
 | `omit`                | Remove fields from actual data                                                                    | <Badge type="info" text="v0.5+" />    |
-| `map`                 | Rransform data using custom JavaScript code                                                       | <Badge type="info" text="v0.5+" />    |
+| `map`                 | Transform data using custom JavaScript code                                                       | <Badge type="info" text="v0.5+" />    |
 | `set-var`             | Set persistent variables in the execution context                                                 | <Badge type="info" text="v0.5+" />    |
 | `clear`               | Clear plan data, variables and reset execution context                                            | <Badge type="info" text="v0.5+" />    |
 | `remove-empty-fields` | Remove fields with empty values (null, undefined, empty string, etc.)                             | <Badge type="info" text="v0.5+" />    |

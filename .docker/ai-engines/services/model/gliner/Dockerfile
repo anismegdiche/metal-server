@@ -16,7 +16,7 @@ RUN pip install --upgrade pip && \
     --extra-index-url https://download.pytorch.org/whl/cpu \
     -r requirements.txt
 
-# Used by text-pii-detection, text-entity-extraction and data-column-type-detection: the
+# Used by text-pii-detection-xx, text-entity-extraction-xx and data-column-type-detection: the
 # weights are pre-downloaded here into HF_HOME (/data/models, from the base image) so the
 # service images reuse this layer and run offline.
 # urchade/gliner_multi_pii-v1 (Apache-2.0, mDeBERTa-v3-base backbone, ~1.16 GB) only ships

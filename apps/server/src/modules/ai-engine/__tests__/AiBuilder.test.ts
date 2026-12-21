@@ -14,7 +14,7 @@ function engineMock(serviceName: string) {
 }
 
 vi.mock("../engine/Ocr", () => ({ Ocr: engineMock("ocr") }))
-vi.mock("../engine/Text", () => ({ Text: engineMock("text-translation") }))
+vi.mock("../engine/Text", () => ({ Text: engineMock("text-translation-xx") }))
 vi.mock("../engine/Image", () => ({ Image: engineMock("image-object-detection") }))
 vi.mock("../engine/Audio", () => ({ Audio: engineMock("audio-speaker-diarization") }))
 vi.mock("../engine/Document", () => ({ Document: engineMock("document-parsing") }))
@@ -32,7 +32,7 @@ describe("AiBuilder", () => {
 		const built = vi.mocked(AiDocker.BuildServiceImage).mock.calls.map(([service]) => service.Name)
 		for (const name of [
 			"ocr",
-			"text-translation",
+			"text-translation-xx",
 			"image-object-detection",
 			"audio-speaker-diarization",
 			"document-parsing",
@@ -46,7 +46,7 @@ describe("AiBuilder", () => {
 		[
 			"base-text",
 			["model-gliclass", "model-sentence-transformers", "model-gliner"],
-			["text-translation", "data-forecasting"],
+			["text-translation-xx", "data-forecasting"],
 		],
 		["base-image", ["model-docling"], ["image-object-detection", "document-parsing", "ocr"]],
 		["base-audio", ["model-whisper"], ["audio-speaker-diarization"]],

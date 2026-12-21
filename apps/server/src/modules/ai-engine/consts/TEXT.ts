@@ -866,31 +866,31 @@ export enum TEXT_LANGUAGE_HINT {
  */
 export enum TEXT_TASK {
 	/** Emotion detection */
-	EMOTION_DETECTION = "emotion-detection",
+	EMOTION_DETECTION = "emotion-detection-en",
 
 	/** Keyword extraction */
-	KEYWORD_EXTRACTION = "keyword-extraction",
+	KEYWORD_EXTRACTION = "keyword-extraction-xx",
 
 	/** Language detection */
-	LANGUAGE_DETECTION = "language-detection",
+	LANGUAGE_DETECTION = "language-detection-xx",
 
 	/** Question answering */
-	QUESTION_ANSWERING = "question-answering",
+	QUESTION_ANSWERING = "question-answering-xx",
 
 	/** Semantic similarity with candidate sentences (paraphrase detection via `threshold`) */
-	SIMILARITY = "similarity",
+	SIMILARITY = "similarity-xx",
 
 	/** Sentiment analysis of text */
-	SENTIMENT_ANALYSIS = "sentiment-analysis",
+	SENTIMENT_ANALYSIS = "sentiment-analysis-xx",
 
 	/** Text summarization */
-	SUMMARIZATION = "summarization",
+	SUMMARIZATION = "summarization-en",
 
 	/** Toxicity detection */
-	TOXICITY_DETECTION = "toxicity-detection",
+	TOXICITY_DETECTION = "toxicity-detection-en",
 
 	/** Text translation */
-	TRANSLATION = "translation",
+	TRANSLATION = "translation-xx",
 
 	/** Zero-shot classification (multilang) */
 	ZERO_SHOT_CLASSIFICATION_XX = "zero-shot-classification-xx",
@@ -900,22 +900,22 @@ export enum TEXT_TASK {
 	SUMMARIZE = "summarize",
 
 	/** PII detection + masking (GLiNER) */
-	PII_DETECTION = "pii-detection",
+	PII_DETECTION = "pii-detection-xx",
 
 	/** Zero-shot entity extraction with custom labels (GLiNER) */
-	ENTITY_EXTRACTION = "entity-extraction",
+	ENTITY_EXTRACTION = "entity-extraction-xx",
 
 	/** Free text + JSON template → filled JSON (NuExtract) */
-	STRUCTURED_EXTRACTION = "structured-extraction",
+	STRUCTURED_EXTRACTION = "structured-extraction-xx",
 
 	/** Classification by labelled examples (sentence-transformers) */
-	FEW_SHOT_CLASSIFICATION = "few-shot-classification",
+	FEW_SHOT_CLASSIFICATION = "few-shot-classification-xx",
 
 	/** Postal address parsing (libpostal) */
-	ADDRESS_PARSING = "address-parsing",
+	ADDRESS_PARSING = "address-parsing-xx",
 
 	/** Dates, amounts, numbers and quantities → typed values */
-	VALUE_NORMALIZATION = "value-normalization",
+	VALUE_NORMALIZATION = "value-normalization-xx",
 }
 
 /** `value-normalization` value types */

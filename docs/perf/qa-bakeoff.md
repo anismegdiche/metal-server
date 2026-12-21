@@ -11,7 +11,7 @@ It is the only candidate that both reaches the best answerable accuracy and stay
 ## Method
 
 - **Hardware:** Intel i5-1145G7, 4 cores / 8 threads, CPU only (no GPU).
-- **Runtime:** `ai-engines-text-question-answering` image — transformers 4.57.6, torch 2.15.0+cpu.
+- **Runtime:** `ai-engines-text-question-answering-xx` image — transformers 4.57.6, torch 2.15.0+cpu.
 - **Pipeline settings:** `handle_impossible_answer=True`, `top_k=1`, `max_seq_len=384`, `doc_stride=128`, batch 16; inputs sorted by context length then restored to eval order.
 - **Throughput:** best of 3 whole-pipeline passes over the 50 rows (tokenizer + forward + post-process), model already loaded.
 - **Scoring:** predicted span must contain the expected span after case/accent/quote/whitespace normalisation; exact match reported separately. Every expected span was verified to appear literally in its context.
@@ -83,7 +83,7 @@ On the winning model, the false-positive scores overlap the correct-answer score
 docker run --rm \
   -v "$PWD/docs/perf:/work" -v "$PWD/qa-cache:/hf-cache" \
   -e HF_HOME=/hf-cache -e HF_HUB_DISABLE_XET=1 \
-  ai-engines-text-question-answering:latest \
+  ai-engines-text-question-answering-xx:latest \
   sh -c "pip install -q 'protobuf==3.20.3' && python /work/qa_bakeoff.py --eval /work/qa-eval.json --out /work/qa-bakeoff.json"
 
 # re-run a single candidate

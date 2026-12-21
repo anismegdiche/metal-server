@@ -5,8 +5,8 @@
 ###
 
 # DONE tested
-### @name emotion-detection
-POST {{caddyUrl}}:5000/text-emotion-detection/run
+### @name emotion-detection-en
+POST {{caddyUrl}}:5000/text-emotion-detection-en/run
 Content-Type: application/json
 
 {
@@ -75,8 +75,8 @@ Content-Type: application/json
 # }
 
 # DONE tested
-### @name keyword-extraction
-POST {{caddyUrl}}:5000/text-keyword-extraction/run
+### @name keyword-extraction-xx
+POST {{caddyUrl}}:5000/text-keyword-extraction-xx/run
 Content-Type: application/json
 
 {
@@ -113,8 +113,8 @@ Content-Type: application/json
 # }
 
 # DONE tested
-### @name language-detection
-POST {{caddyUrl}}:5000/text-language-detection/run
+### @name language-detection-xx
+POST {{caddyUrl}}:5000/text-language-detection-xx/run
 Content-Type: application/json
 
 {
@@ -139,8 +139,8 @@ Content-Type: application/json
 # }
 
 # BUG: should take an array of contexts, server error 500
-### @name question-answering
-POST {{caddyUrl}}:5000/text-question-answering/run
+### @name question-answering-xx
+POST {{caddyUrl}}:5000/text-question-answering-xx/run
 Content-Type: application/json
 
 {
@@ -165,8 +165,8 @@ Content-Type: application/json
 # }
 
 # BUG: should take an array of source_sentence, server error 500
-### @name similarity
-POST {{caddyUrl}}:5000/text-similarity/run
+### @name similarity-xx
+POST {{caddyUrl}}:5000/text-similarity-xx/run
 Content-Type: application/json
 
 {
@@ -212,8 +212,8 @@ Content-Type: application/json
 # }
 
 # DONE tested
-### @name sentiment-analysis
-POST {{caddyUrl}}:5000/text-sentiment-analysis/run
+### @name sentiment-analysis-xx
+POST {{caddyUrl}}:5000/text-sentiment-analysis-xx/run
 Content-Type: application/json
 
 {
@@ -253,8 +253,8 @@ Content-Type: application/json
 # }
 
 # DONE tested
-### @name summarization
-POST {{caddyUrl}}:5000/text-summarization/run
+### @name summarization-en
+POST {{caddyUrl}}:5000/text-summarization-en/run
 Content-Type: application/json
 
 {
@@ -290,8 +290,8 @@ Content-Type: application/json
 # }
 
 # DONE tested
-### @name toxicity-detection
-POST {{caddyUrl}}:5000/text-toxicity-detection/run
+### @name toxicity-detection-en
+POST {{caddyUrl}}:5000/text-toxicity-detection-en/run
 Content-Type: application/json
 
 {
@@ -340,8 +340,8 @@ Content-Type: application/json
 # }
 
 ## DONE tested
-### @name translation
-POST {{caddyUrl}}:5000/text-translation/run
+### @name translation-xx
+POST {{caddyUrl}}:5000/text-translation-xx/run
 Content-Type: application/json
 
 {
@@ -458,8 +458,8 @@ Content-Type: application/json
 # }
 
 ## DONE tested
-### @name pii-detection
-POST {{caddyUrl}}:5000/text-pii-detection/run
+### @name pii-detection-xx
+POST {{caddyUrl}}:5000/text-pii-detection-xx/run
 Content-Type: application/json
 
 {
@@ -493,9 +493,9 @@ Content-Type: application/json
 
 
 ## DONE tested
-### @name entity-extraction
+### @name entity-extraction-xx
 
-POST {{caddyUrl}}:5000/text-entity-extraction/run
+POST {{caddyUrl}}:5000/text-entity-extraction-xx/run
 Content-Type: application/json
 
 {
@@ -520,8 +520,8 @@ Content-Type: application/json
 
 
 ## DONE tested
-### @name structured-extraction
-POST {{caddyUrl}}:5000/text-structured-extraction/run
+### @name structured-extraction-xx
+POST {{caddyUrl}}:5000/text-structured-extraction-xx/run
 Content-Type: application/json
 
 {
@@ -559,8 +559,8 @@ Content-Type: application/json
 }
 
 # DONE tested
-### @name few-shot-classification
-POST {{caddyUrl}}:5000/text-few-shot-classification/run
+### @name few-shot-classification-xx
+POST {{caddyUrl}}:5000/text-few-shot-classification-xx/run
 Content-Type: application/json
 
 {
@@ -596,8 +596,8 @@ Content-Type: application/json
 }
 
 # DONE tested
-### @name address-parsing
-POST {{caddyUrl}}:5000/text-address-parsing/run
+### @name address-parsing-xx
+POST {{caddyUrl}}:5000/text-address-parsing-xx/run
 Content-Type: application/json
 
 {
@@ -665,7 +665,7 @@ Content-Type: application/json
 
 # DONE tested
 ### @name value-normalization-date
-POST {{caddyUrl}}:5000/text-value-normalization/run
+POST {{caddyUrl}}:5000/text-value-normalization-xx/run
 Content-Type: application/json
 
 {
@@ -705,7 +705,7 @@ Content-Type: application/json
 
 # DONE tested
 ### @name value-normalization-amount
-POST {{caddyUrl}}:5000/text-value-normalization/run
+POST {{caddyUrl}}:5000/text-value-normalization-xx/run
 Content-Type: application/json
 
 {
@@ -747,7 +747,7 @@ Content-Type: application/json
 
 # DONE tested
 ### @name value-normalization-number
-POST {{caddyUrl}}:5000/text-value-normalization/run
+POST {{caddyUrl}}:5000/text-value-normalization-xx/run
 Content-Type: application/json
 
 {
@@ -785,7 +785,7 @@ Content-Type: application/json
 
 # DONE tested
 ### @name value-normalization-quantity
-POST {{caddyUrl}}:5000/text-value-normalization/run
+POST {{caddyUrl}}:5000/text-value-normalization-xx/run
 Content-Type: application/json
 
 {
@@ -828,7 +828,7 @@ Content-Type: application/json
 
 ##########################################
 
-# ### @name emotion-detection-test
+# ### @name emotion-detection-en-test
 # POST {{caddyUrl}}:5000/text-zero-shot-classification-en/run
 # Content-Type: application/json
 

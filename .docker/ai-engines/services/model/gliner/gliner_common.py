@@ -1,6 +1,6 @@
 """
 Shared GLiNER helpers for the Metal AI Engine services built FROM metal-ai-engine-model-gliner
-(text-pii-detection, text-entity-extraction, data-column-type-detection).
+(text-pii-detection-xx, text-entity-extraction-xx, data-column-type-detection).
 
 Each service Dockerfile copies this file next to its app.py.
 """

@@ -59,7 +59,7 @@ describe("Run", () => {
 		const stepParams = <U__plans_plan_run_Params>{
 			ai: AI_ENGINE.TEXT,
 			input: "name",
-			task: "language-detection",
+			task: "language-detection-xx",
 		}
 
 		await Run(stepParams, $context)
@@ -71,7 +71,7 @@ describe("Run", () => {
 				name: "David",
 				age: 28,
 				content: "Process data",
-				"text-language-detection": { result: "default output" },
+				"text-language-detection-xx": { result: "default output" },
 			}),
 		)
 	})
@@ -107,7 +107,7 @@ describe("Run", () => {
 			ai: AI_ENGINE.TEXT,
 			input: "name",
 			output: "summary",
-			task: "sentiment-analysis",
+			task: "sentiment-analysis-xx",
 		}
 
 		const result = await Run(stepParams, $context)
@@ -116,7 +116,7 @@ describe("Run", () => {
 			ai: AI_ENGINE.TEXT,
 			input: "name",
 			output: "summary",
-			task: "sentiment-analysis",
+			task: "sentiment-analysis-xx",
 		})
 		expect(result).toBeInstanceOf(DataTable)
 	})
@@ -178,7 +178,7 @@ describe("Run", () => {
 			ai: AI_ENGINE.TEXT,
 			input: "name",
 			output: "sentiment_result",
-			task: "sentiment-analysis",
+			task: "sentiment-analysis-xx",
 		}
 
 		await Run(stepParams, $context)
@@ -245,7 +245,7 @@ describe("Run", () => {
 				sentiment_score: "sentiment",
 				confidence_level: "confidence",
 			},
-			task: "sentiment-analysis",
+			task: "sentiment-analysis-xx",
 		}
 
 		await Run(stepParams, $context)
@@ -294,7 +294,7 @@ describe("Run", () => {
 			ai: AI_ENGINE.TEXT,
 			input: "name",
 			output: "result",
-			task: "language-detection",
+			task: "language-detection-xx",
 		}
 
 		await Run(stepParams, $context)
@@ -333,7 +333,7 @@ describe("Run", () => {
 			// biome-ignore lint/suspicious/noTemplateCurlyInString: ntal
 			input: "${{ $row.name + ' - ' + $row.age }}",
 			output: "result",
-			task: "language-detection",
+			task: "language-detection-xx",
 		}
 
 		await Run(stepParams, $context)
@@ -343,7 +343,7 @@ describe("Run", () => {
 			ai: AI_ENGINE.TEXT,
 			input: "David - 28",
 			output: "result",
-			task: "language-detection",
+			task: "language-detection-xx",
 		})
 	})
 
@@ -386,7 +386,7 @@ describe("Run", () => {
 			// biome-ignore lint/suspicious/noTemplateCurlyInString: intentional
 			input: "${{ $row.name }}",
 			output: "out",
-			task: "language-detection",
+			task: "language-detection-xx",
 		}
 
 		await Run(stepParams, $context)
@@ -425,7 +425,7 @@ describe("Run", () => {
 			ai: AI_ENGINE.TEXT,
 			input: "name",
 			output: "out",
-			task: "sentiment-analysis",
+			task: "sentiment-analysis-xx",
 		}
 
 		await Run(stepParams, $context)
@@ -466,7 +466,7 @@ describe("Run", () => {
 			ai: AI_ENGINE.TEXT,
 			input: "name",
 			output: "out",
-			task: "sentiment-analysis",
+			task: "sentiment-analysis-xx",
 		}
 
 		await Run(stepParams, $context)

@@ -67,7 +67,7 @@ describe("AiEngineImageContext", () => {
 		expect(audio.AudioAudioClassificationDockerService.Name).toBe("audio-audio-classification")
 		expect(image.ImageImageClassificationDockerService.Name).toBe("image-image-classification")
 		expect(ocr.OcrDockerService.Name).toBe("ocr")
-		expect(text.TextEmotionDetectionDockerService.Name).toBe("text-emotion-detection")
+		expect(text.TextEmotionDetectionDockerService.Name).toBe("text-emotion-detection-en")
 		expect(base.BaseTextDockerService.ImageContext?.context).toBe("C:/workspace/.docker/ai-engines/services")
 	})
 

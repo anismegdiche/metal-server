@@ -83,7 +83,7 @@ plans:
 
         - run:
             ai: text
-            task: emotion-detection
+            task: emotion-detection-en
             params:
               top: 7
             input: _ocr_text
@@ -93,21 +93,21 @@ plans:
 
         - run:
             ai: text
-            task: keyword-extraction
+            task: keyword-extraction-xx
             input: _ocr_text
             output:
               _keyword_extraction: ${{ $result.keywords.join(',') }}
 
         - run:
             ai: text
-            task: language-detection
+            task: language-detection-xx
             input: _ocr_text
             output:
               _languagedetection_code: ${{ $result.language.code }}
 
         - run:
             ai: text
-            task: similarity
+            task: similarity-xx
             input: _ocr_text
             params:
               sentences:
@@ -119,7 +119,7 @@ plans:
 
         - run:
             ai: text
-            task: question-answering
+            task: question-answering-xx
             input: _ocr_text
             params:
               question: What is the subject?
@@ -129,7 +129,7 @@ plans:
 
         - run:
             ai: text
-            task: similarity
+            task: similarity-xx
             input: _ocr_text
             params:
               sentences:
@@ -142,7 +142,7 @@ plans:
 
         - run:
             ai: text
-            task: sentiment-analysis
+            task: sentiment-analysis-xx
             input: _ocr_text
             params:
               top:
@@ -152,7 +152,7 @@ plans:
 
         - run:
             ai: text
-            task: summarization
+            task: summarization-en
             input: _ocr_text
             params:
               min-length: 5
@@ -162,14 +162,14 @@ plans:
 
         - run:
             ai: text
-            task: toxicity-detection
+            task: toxicity-detection-en
             input: _ocr_text
             output:
               _toxicity: toxicity
 
         - run:
             ai: text
-            task: translation
+            task: translation-xx
             params:
               source: en_EN
               target: ar_AR
@@ -236,7 +236,7 @@ plans:
 
         - run:
             ai: text
-            task: pii-detection
+            task: pii-detection-xx
             input: _ocr_text
             params:
               threshold: 0.5
@@ -246,7 +246,7 @@ plans:
 
         - run:
             ai: text
-            task: entity-extraction
+            task: entity-extraction-xx
             input: _ocr_text
             params:
               labels:
@@ -258,7 +258,7 @@ plans:
 
         - run:
             ai: text
-            task: structured-extraction
+            task: structured-extraction-xx
             input: _ocr_text
             params:
               template:
@@ -270,7 +270,7 @@ plans:
 
         - run:
             ai: text
-            task: few-shot-classification
+            task: few-shot-classification-xx
             input: _ocr_text
             params:
               examples:
@@ -287,7 +287,7 @@ plans:
 
         - run:
             ai: text
-            task: address-parsing
+            task: address-parsing-xx
             input: _ocr_text
             output:
               _city: ${{ $result.address.city }}
@@ -295,7 +295,7 @@ plans:
 
         - run:
             ai: text
-            task: value-normalization
+            task: value-normalization-xx
             input: _ocr_text
             params:
               type: date

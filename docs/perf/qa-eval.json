@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created": "2026-12-12",
-  "purpose": "Phase 0 bake-off set for text question-answering: extractive field extraction on emails, tickets and OCR-like text. 35 answerable rows (70%) and 15 unanswerable rows (30%), 25 English and 25 French.",
+  "purpose": "Phase 0 bake-off set for text question-answering-xx: extractive field extraction on emails, tickets and OCR-like text. 35 answerable rows (70%) and 15 unanswerable rows (30%), 25 English and 25 French.",
   "rules": {
     "answerable": "expected is the minimal literal span that answers the question, as it appears in the context",
     "unanswerable": "expected is null; the question is plausible but the answer is genuinely absent from the context",

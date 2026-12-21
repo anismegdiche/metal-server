@@ -198,55 +198,55 @@ Browse, configure, and virtualize Data Sources.
   <FeatureCard 
     title="Emotion Detection" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#emotion-detection"
+    link="/documentation/ai-engines#emotion-detection-en"
     />
   
   <FeatureCard 
     title="Keyword Extraction" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#keyword-extraction"
+    link="/documentation/ai-engines#keyword-extraction-xx"
     />
   
   <FeatureCard 
     title="Language Detection" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#language-detection"
+    link="/documentation/ai-engines#language-detection-xx"
     />
   
   <FeatureCard 
     title="Question Answering" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#question-answering"
+    link="/documentation/ai-engines#question-answering-xx"
     />
   
   <FeatureCard 
     title="Similarity" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#similarity"
+    link="/documentation/ai-engines#similarity-xx"
     />
   
   <FeatureCard 
     title="Sentiment Analysis" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#sentiment-analysis"
+    link="/documentation/ai-engines#sentiment-analysis-xx"
     />
   
   <FeatureCard 
     title="Text Summary" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#summarization"
+    link="/documentation/ai-engines#summarization-en"
     />
   
   <FeatureCard 
     title="Toxicity Detection" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#toxicity-detection"
+    link="/documentation/ai-engines#toxicity-detection-en"
     />
   
   <FeatureCard 
     title="Translation" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#translation"
+    link="/documentation/ai-engines#translation-xx"
     />
   
   <FeatureCard 
@@ -264,37 +264,37 @@ Browse, configure, and virtualize Data Sources.
   <FeatureCard 
     title="PII Detection" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#pii-detection"
+    link="/documentation/ai-engines#pii-detection-xx"
     />
   
   <FeatureCard 
     title="Entity Extraction" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#entity-extraction"
+    link="/documentation/ai-engines#entity-extraction-xx"
     />
   
   <FeatureCard 
     title="Structured Extraction" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#structured-extraction"
+    link="/documentation/ai-engines#structured-extraction-xx"
     />
   
   <FeatureCard 
     title="Few-Shot Classification" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#few-shot-classification"
+    link="/documentation/ai-engines#few-shot-classification-xx"
     />
   
   <FeatureCard 
     title="Address Parsing" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#address-parsing"
+    link="/documentation/ai-engines#address-parsing-xx"
     />
   
   <FeatureCard 
     title="Value Normalization" 
     image="/logo/ai-text.png" 
-    link="/documentation/ai-engines#value-normalization"
+    link="/documentation/ai-engines#value-normalization-xx"
     />
 </div>
 <h3 style="padding-bottom: 20px">Image</h3>

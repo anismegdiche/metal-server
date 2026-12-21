@@ -11,8 +11,8 @@ describe("T__ai_engines schema validation", () => {
 		it.each([
 			"ocr-image-to-string",
 			"ocr-handwriting-to-string",
-			"text-translation",
-			"text-pii-detection",
+			"text-translation-xx",
+			"text-pii-detection-xx",
 			"image-zero-shot-classification",
 			"audio-speaker-diarization",
 			"document-parsing",

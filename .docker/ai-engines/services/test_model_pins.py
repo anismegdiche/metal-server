@@ -27,13 +27,13 @@ HF_DOCKERFILES = {
     "model/sentence-transformers/Dockerfile": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
     "model/whisper/Dockerfile": "536b0662742c02347bc0e980a01041f333bce120",
     "ocr/handwriting/Dockerfile": "eaacaf452b06415df8f10bb6fad3a4c11e609406",
-    "text/emotion-detection/Dockerfile": "98864ce5bb9cb58a41e882e62f1d8e55173b5ac6",
-    "text/question-answering/Dockerfile": "a5fab9908c8d856e8c583fd41ba6d92444e46477",
-    "text/sentiment-analysis/Dockerfile": "cf991100d706c13c0a080c097134c05b7f436c45",
-    "text/structured-extraction/Dockerfile": "63e2e80c804d9c97f3f19a4aa25613e7beca83c9",
-    "text/summarization/Dockerfile": "a4f8f3ea906ed274767e9906dbaede7531d660ff",
-    "text/toxicity-detection/Dockerfile": "4d6c22e74ba2fdd26bc4f7238f50766b045a0d94",
-    "text/translation/Dockerfile": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
+    "text/emotion-detection-en/Dockerfile": "98864ce5bb9cb58a41e882e62f1d8e55173b5ac6",
+    "text/question-answering-xx/Dockerfile": "a5fab9908c8d856e8c583fd41ba6d92444e46477",
+    "text/sentiment-analysis-xx/Dockerfile": "cf991100d706c13c0a080c097134c05b7f436c45",
+    "text/structured-extraction-xx/Dockerfile": "63e2e80c804d9c97f3f19a4aa25613e7beca83c9",
+    "text/summarization-en/Dockerfile": "a4f8f3ea906ed274767e9906dbaede7531d660ff",
+    "text/toxicity-detection-en/Dockerfile": "4d6c22e74ba2fdd26bc4f7238f50766b045a0d94",
+    "text/translation-xx/Dockerfile": "55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636",
     "text/zero-shot-classification-en/Dockerfile": "aa3ac24a77860a033c9e9a3aa90d5872722cb7bf",
     "text/zero-shot-classification-xx/Dockerfile": "0bd888b6c3ef9fca5f0a9d407bddfbbc7623486b",
 }
@@ -50,14 +50,14 @@ HF_LOADERS = {
     "image/zero-shot-classification/app.py": "8952a4eafcde3cb7ab46b1dd629b33f8784ca9c6",
     "model/gliner/gliner_common.py": "1fcf13e85f4eef5394e1fcd406cf2ca9ea82351d",
     "ocr/handwriting/app.py": "eaacaf452b06415df8f10bb6fad3a4c11e609406",
-    "text/emotion-detection/app.py": "98864ce5bb9cb58a41e882e62f1d8e55173b5ac6",
-    "text/few-shot-classification/app.py": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
-    "text/question-answering/app.py": "a5fab9908c8d856e8c583fd41ba6d92444e46477",
-    "text/sentiment-analysis/app.py": "cf991100d706c13c0a080c097134c05b7f436c45",
-    "text/similarity/app.py": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
-    "text/structured-extraction/app.py": "63e2e80c804d9c97f3f19a4aa25613e7beca83c9",
-    "text/summarization/app.py": "a4f8f3ea906ed274767e9906dbaede7531d660ff",
-    "text/toxicity-detection/app.py": "4d6c22e74ba2fdd26bc4f7238f50766b045a0d94",
+    "text/emotion-detection-en/app.py": "98864ce5bb9cb58a41e882e62f1d8e55173b5ac6",
+    "text/few-shot-classification-xx/app.py": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "text/question-answering-xx/app.py": "a5fab9908c8d856e8c583fd41ba6d92444e46477",
+    "text/sentiment-analysis-xx/app.py": "cf991100d706c13c0a080c097134c05b7f436c45",
+    "text/similarity-xx/app.py": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "text/structured-extraction-xx/app.py": "63e2e80c804d9c97f3f19a4aa25613e7beca83c9",
+    "text/summarization-en/app.py": "a4f8f3ea906ed274767e9906dbaede7531d660ff",
+    "text/toxicity-detection-en/app.py": "4d6c22e74ba2fdd26bc4f7238f50766b045a0d94",
     "text/zero-shot-classification-en/app.py": "aa3ac24a77860a033c9e9a3aa90d5872722cb7bf",
     "text/zero-shot-classification-xx/app.py": "0bd888b6c3ef9fca5f0a9d407bddfbbc7623486b",
 }
@@ -113,10 +113,10 @@ class PinnedModels(unittest.TestCase):
         self.assertIn("fetch_config=FetchConfig(revision=SPEAKER_MODEL_REVISION)", app)
 
     def test_non_hf_artifacts_are_pinned(self):
-        lid_bin = (ROOT / "text/language-detection/Dockerfile").read_text(encoding="utf-8")
+        lid_bin = (ROOT / "text/language-detection-xx/Dockerfile").read_text(encoding="utf-8")
         self.assertIn("7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e", lid_bin)
         self.assertIn("sha256sum -c", lid_bin)
-        lid_ftz = (ROOT / "text/keyword-extraction/Dockerfile").read_text(encoding="utf-8")
+        lid_ftz = (ROOT / "text/keyword-extraction-xx/Dockerfile").read_text(encoding="utf-8")
         self.assertIn("8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83", lid_ftz)
         self.assertIn("sha256sum -c", lid_ftz)
         yunet = (ROOT / "image/anonymization/Dockerfile").read_text(encoding="utf-8")

@@ -284,7 +284,7 @@ describe("new AI tasks", () => {
 		})
 
 		it("rejects an unknown task", async () => {
-			await expect(document.Run(args({ task: "translation", data: "b64" }))).rejects.toThrow(/Invalid document task/)
+			await expect(document.Run(args({ task: "translation-xx", data: "b64" }))).rejects.toThrow(/Invalid document task/)
 		})
 	})
 

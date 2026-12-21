@@ -2,7 +2,7 @@
 
 ## How to run
 - Command: `yarn workspace @metal/server tsx scripts/bench-ai-run.ts` (after Phase 0 scaffold is added)
-- Plan(s): `text-sentiment-analysis` (N=2000 rows), `text-translation` (N=2000 rows)
+- Plan(s): `text-sentiment-analysis-xx` (N=2000 rows), `text-translation-xx` (N=2000 rows)
 - Notes: record Docker stats, container count, and any retries/429s observed during the run.
 
 ## Environment
@@ -17,8 +17,8 @@
 ### Baseline (pre-Phase 1+)
 | Scenario | N | Total time (s) | rows/s | 429 count (observed) | retry attempts (observed) | avg CPU (%) | container count (peak) | Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| text-sentiment-analysis | 2000 |  |  |  |  |  |  |  |
-| text-translation | 2000 |  |  |  |  |  |  |  |
+| text-sentiment-analysis-xx | 2000 |  |  |  |  |  |  |  |
+| text-translation-xx | 2000 |  |  |  |  |  |  |  |
 
 ### After Phase 1
 | Scenario | N | Total time (s) | rows/s | 429 count (observed) | retry attempts (observed) | avg CPU (%) | container count (peak) | Notes |

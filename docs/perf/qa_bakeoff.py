@@ -2,13 +2,13 @@
 Question-answering bake-off harness (Phase 0).
 
 Runs extractive-QA candidates on docs/perf/qa-eval.json inside the existing
-`ai-engines-text-question-answering` image (transformers 4.57 + torch CPU), and writes
+`ai-engines-text-question-answering-xx` image (transformers 4.57 + torch CPU), and writes
 docs/perf/qa-bakeoff.json. One model per subprocess so RAM is released between runs.
 
     docker run --rm \
         -v "$PWD/docs/perf:/work" -v "$cachedir:/hf-cache" \
         -e HF_HOME=/hf-cache -e HF_HUB_DISABLE_XET=1 \
-        ai-engines-text-question-answering:latest \
+        ai-engines-text-question-answering-xx:latest \
         python /work/qa_bakeoff.py --eval /work/qa-eval.json --out /work/qa-bakeoff.json
 
 This is a benchmark tool, not part of the server: it exists to prove the model choice
@@ -189,7 +189,7 @@ def evaluate(model: Dict[str, Any], rows: List[Dict[str, Any]]) -> Dict[str, Any
 
     started = time.perf_counter()
     pipe = pipeline(
-        task="question-answering",
+        task="question-answering-xx",
         model=model["id"],
         tokenizer=model["id"],
         revision=model["revision"],

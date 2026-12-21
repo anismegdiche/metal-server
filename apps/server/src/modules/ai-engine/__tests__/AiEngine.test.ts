@@ -89,7 +89,7 @@ describe("AiEngine", () => {
 			PlansManager.Config = {
 				p1: {
 					steps: [
-						{ run: { ai: AI_ENGINE.TEXT, task: "similarity" } },
+						{ run: { ai: AI_ENGINE.TEXT, task: "similarity-xx" } },
 						{ run: { ai: AI_ENGINE.TEXT, task: "zero-shot-classification-xx" } },
 						{ run: { ai: AI_ENGINE.IMAGE, task: "object-detection" } },
 					],
@@ -113,7 +113,7 @@ describe("AiEngine", () => {
 		it("should not build model images the tasks do not use", async () => {
 			vi.mocked(ConfigManager.Has).mockReturnValue(true)
 			PlansManager.Config = {
-				p1: { steps: [{ run: { ai: AI_ENGINE.TEXT, task: "translation" } }, { run: { ai: AI_ENGINE.IMAGE, task: "t2" } }] },
+				p1: { steps: [{ run: { ai: AI_ENGINE.TEXT, task: "translation-xx" } }, { run: { ai: AI_ENGINE.IMAGE, task: "t2" } }] },
 			} as any
 			vi.spyOn(AiEngine, "CreateAll").mockResolvedValue(undefined)
 

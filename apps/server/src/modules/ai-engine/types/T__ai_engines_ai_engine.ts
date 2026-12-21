@@ -23,7 +23,7 @@ const ENGINE_TASKS: [AI_ENGINE, Record<string, string>][] = [
 	[AI_ENGINE.DATA, DATA_TASK],
 ]
 
-/** Every `<engine>-<task>` key (e.g. `text-translation`) */
+/** Every `<engine>-<task>` key (e.g. `text-translation-xx`) */
 export const AI_ENGINE_TASKS = ENGINE_TASKS.flatMap(([engine, tasks]) =>
 	Object.values(tasks).map((task) => `${engine}-${task}`),
 ) as [string, ...string[]]

@@ -39,10 +39,10 @@ const DEPENDENTS: [TAiDockerService, string[]][] = [
 		GliClassDockerService,
 		["text/zero-shot-classification-xx/Dockerfile", "text/zero-shot-classification-en/Dockerfile"],
 	],
-	[SentenceTransformersDockerService, ["text/similarity/Dockerfile", "text/few-shot-classification/Dockerfile"]],
+	[SentenceTransformersDockerService, ["text/similarity-xx/Dockerfile", "text/few-shot-classification-xx/Dockerfile"]],
 	[
 		GlinerDockerService,
-		["text/pii-detection/Dockerfile", "text/entity-extraction/Dockerfile", "data/column-type-detection/Dockerfile"],
+		["text/pii-detection-xx/Dockerfile", "text/entity-extraction-xx/Dockerfile", "data/column-type-detection/Dockerfile"],
 	],
 	[DoclingDockerService, ["document/parsing/Dockerfile", "document/table-extraction/Dockerfile"]],
 	[WhisperDockerService, ["audio/automatic-speech-recognition/Dockerfile", "audio/speaker-diarization/Dockerfile"]],
@@ -122,27 +122,27 @@ describe("ModelDockerService", () => {
 			expect(
 				ModelDockerServicesFor([
 					"audio-speaker-diarization",
-					"text-similarity",
-					"text-translation",
+					"text-similarity-xx",
+					"text-translation-xx",
 					"audio-automatic-speech-recognition",
 				]),
 			).toEqual([SentenceTransformersDockerService, WhisperDockerService])
 		})
 
 		it("should return nothing for tasks without a model image", () => {
-			expect(ModelDockerServicesFor(["text-translation", "ocr-image-to-string", "image-barcode-reading"])).toEqual([])
+			expect(ModelDockerServicesFor(["text-translation-xx", "ocr-image-to-string", "image-barcode-reading"])).toEqual([])
 		})
 	})
 
 	describe("BaseDockerServicesFor", () => {
 		it.each([
-			[["text-translation"], ["base-text"]],
+			[["text-translation-xx"], ["base-text"]],
 			[["data-forecasting"], ["base-text"]],
 			[["document-parsing", "image-anonymization"], ["base-image"]],
 			[["ocr-handwriting-to-string"], ["base-image"]],
 			[["ocr-image-to-string"], []],
 			[
-				["audio-speaker-diarization", "text-translation", "image-barcode-reading"],
+				["audio-speaker-diarization", "text-translation-xx", "image-barcode-reading"],
 				["base-text", "base-image", "base-audio"],
 			],
 		])("%j → %j", (aiTasks, expected) => {

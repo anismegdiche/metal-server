@@ -83,7 +83,7 @@ describe("U__plans_plan__step schema validation", () => {
 			expect(result).toHaveProperty(STEP.RUN)
 		})
 
-		it("should accept run step with text translation", () => {
+		it("should accept run step with text translation-xx", () => {
 			const result = z_U__plans_plan__step.parse({
 				[STEP.RUN]: {
 					ai: AI_ENGINE.TEXT,

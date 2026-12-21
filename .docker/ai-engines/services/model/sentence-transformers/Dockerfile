@@ -16,7 +16,7 @@ RUN pip install --upgrade pip && \
     --extra-index-url https://download.pytorch.org/whl/cpu \
     -r requirements.txt
 
-# Used by text-similarity (and any future sentence-transformers service): the weights are
+# Used by text-similarity-xx (and any future sentence-transformers service): the weights are
 # pre-downloaded here into HF_HOME (/data/models, from the base image) so service
 # images reuse this layer and run without a runtime download.
 # Only model.safetensors + config/tokenizer files are needed: the repo also ships ONNX,

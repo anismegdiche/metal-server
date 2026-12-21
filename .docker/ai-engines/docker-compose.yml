@@ -35,7 +35,7 @@ services:
       dockerfile: model/gliclass/Dockerfile
 
   # sentence-transformers + paraphrase-multilingual-MiniLM-L12-v2 weights,
-  # used by text-similarity
+  # used by text-similarity-xx
   model-sentence-transformers:
     image: metal-ai-engine-model-sentence-transformers:1.0.0
     build:
@@ -43,7 +43,7 @@ services:
       dockerfile: model/sentence-transformers/Dockerfile
 
 
-  # GLiNER + gliner_multi_pii-v1 weights, used by text-pii-detection, text-entity-extraction, data-column-type-detection
+  # GLiNER + gliner_multi_pii-v1 weights, used by text-pii-detection-xx, text-entity-extraction-xx, data-column-type-detection
   model-gliner:
     image: metal-ai-engine-model-gliner:1.0.0
     build:
@@ -68,7 +68,7 @@ services:
   # Text
   #
 
-  text-emotion-detection:
+  text-emotion-detection-en:
     build:
       context: ./services
       dockerfile: text/emotion-detection/Dockerfile
@@ -82,12 +82,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-emotion-detection
+      service: text-emotion-detection-en
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.0_route: "/text-emotion-detection/*"
+      caddy.0_route: "/text-emotion-detection-en/*"
       caddy.0_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.0_route.1_reverse_proxy.unhealthy_status: "429"
@@ -99,7 +99,7 @@ services:
       caddy.0_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.0_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-keyword-extraction:
+  text-keyword-extraction-xx:
     build:
       context: ./services
       dockerfile: text/keyword-extraction/Dockerfile
@@ -113,12 +113,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-keyword-extraction
+      service: text-keyword-extraction-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.1_route: "/text-keyword-extraction/*"
+      caddy.1_route: "/text-keyword-extraction-xx/*"
       caddy.1_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.1_route.1_reverse_proxy.unhealthy_status: "429"
@@ -130,7 +130,7 @@ services:
       caddy.1_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.1_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-language-detection:
+  text-language-detection-xx:
     build:
       context: ./services
       dockerfile: text/language-detection/Dockerfile
@@ -144,12 +144,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-language-detection
+      service: text-language-detection-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.2_route: "/text-language-detection/*"
+      caddy.2_route: "/text-language-detection-xx/*"
       caddy.2_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.2_route.1_reverse_proxy.unhealthy_status: "429"
@@ -162,7 +162,7 @@ services:
       caddy.2_route.1_reverse_proxy.lb_try_interval: 250ms
 
 
-  text-question-answering:
+  text-question-answering-xx:
     build:
       context: ./services
       dockerfile: text/question-answering/Dockerfile
@@ -176,12 +176,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-question-answering
+      service: text-question-answering-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.3_route: "/text-question-answering/*"
+      caddy.3_route: "/text-question-answering-xx/*"
       caddy.3_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.3_route.1_reverse_proxy.unhealthy_status: "429"
@@ -193,7 +193,7 @@ services:
       caddy.3_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.3_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-similarity:
+  text-similarity-xx:
     build:
       context: ./services
       dockerfile: text/similarity/Dockerfile
@@ -207,12 +207,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-similarity
+      service: text-similarity-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.4_route: "/text-similarity/*"
+      caddy.4_route: "/text-similarity-xx/*"
       caddy.4_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.4_route.1_reverse_proxy.unhealthy_status: "429"
@@ -224,7 +224,7 @@ services:
       caddy.4_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.4_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-sentiment-analysis:
+  text-sentiment-analysis-xx:
     build:
       context: ./services
       dockerfile: text/sentiment-analysis/Dockerfile
@@ -238,12 +238,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-sentiment-analysis
+      service: text-sentiment-analysis-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.5_route: "/text-sentiment-analysis/*"
+      caddy.5_route: "/text-sentiment-analysis-xx/*"
       caddy.5_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.5_route.1_reverse_proxy.unhealthy_status: "429"
@@ -255,7 +255,7 @@ services:
       caddy.5_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.5_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-summarization:
+  text-summarization-en:
     build:
       context: ./services
       dockerfile: text/summarization/Dockerfile
@@ -269,12 +269,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-summarization
+      service: text-summarization-en
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.6_route: "/text-summarization/*"
+      caddy.6_route: "/text-summarization-en/*"
       caddy.6_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.6_route.1_reverse_proxy.unhealthy_status: "429"
@@ -286,7 +286,7 @@ services:
       caddy.6_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.6_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-toxicity-detection:
+  text-toxicity-detection-en:
     build:
       context: ./services
       dockerfile: text/toxicity-detection/Dockerfile
@@ -300,12 +300,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-toxicity-detection
+      service: text-toxicity-detection-en
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.8_route: "/text-toxicity-detection/*"
+      caddy.8_route: "/text-toxicity-detection-en/*"
       caddy.8_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.8_route.1_reverse_proxy.unhealthy_status: "429"
@@ -317,7 +317,7 @@ services:
       caddy.8_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.8_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-translation:
+  text-translation-xx:
     build:
       context: ./services
       dockerfile: text/translation/Dockerfile
@@ -331,12 +331,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-translation
+      service: text-translation-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.9_route: "/text-translation/*"
+      caddy.9_route: "/text-translation-xx/*"
       caddy.9_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.9_route.1_reverse_proxy.unhealthy_status: "429"
@@ -412,7 +412,7 @@ services:
       caddy.11_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.11_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-pii-detection:
+  text-pii-detection-xx:
     build:
       context: ./services
       dockerfile: text/pii-detection/Dockerfile
@@ -422,12 +422,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-pii-detection
+      service: text-pii-detection-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.12_route: "/text-pii-detection/*"
+      caddy.12_route: "/text-pii-detection-xx/*"
       caddy.12_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.12_route.1_reverse_proxy.unhealthy_status: "429"
@@ -439,7 +439,7 @@ services:
       caddy.12_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.12_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-entity-extraction:
+  text-entity-extraction-xx:
     build:
       context: ./services
       dockerfile: text/entity-extraction/Dockerfile
@@ -449,12 +449,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-entity-extraction
+      service: text-entity-extraction-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.13_route: "/text-entity-extraction/*"
+      caddy.13_route: "/text-entity-extraction-xx/*"
       caddy.13_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.13_route.1_reverse_proxy.unhealthy_status: "429"
@@ -466,7 +466,7 @@ services:
       caddy.13_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.13_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-structured-extraction:
+  text-structured-extraction-xx:
     build:
       context: ./services
       dockerfile: text/structured-extraction/Dockerfile
@@ -476,12 +476,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-structured-extraction
+      service: text-structured-extraction-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.14_route: "/text-structured-extraction/*"
+      caddy.14_route: "/text-structured-extraction-xx/*"
       caddy.14_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.14_route.1_reverse_proxy.unhealthy_status: "429"
@@ -493,7 +493,7 @@ services:
       caddy.14_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.14_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-few-shot-classification:
+  text-few-shot-classification-xx:
     build:
       context: ./services
       dockerfile: text/few-shot-classification/Dockerfile
@@ -503,12 +503,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-few-shot-classification
+      service: text-few-shot-classification-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.16_route: "/text-few-shot-classification/*"
+      caddy.16_route: "/text-few-shot-classification-xx/*"
       caddy.16_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.16_route.1_reverse_proxy.unhealthy_status: "429"
@@ -520,7 +520,7 @@ services:
       caddy.16_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.16_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-address-parsing:
+  text-address-parsing-xx:
     build:
       context: ./services
       dockerfile: text/address-parsing/Dockerfile
@@ -530,12 +530,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-address-parsing
+      service: text-address-parsing-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.17_route: "/text-address-parsing/*"
+      caddy.17_route: "/text-address-parsing-xx/*"
       caddy.17_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.17_route.1_reverse_proxy.unhealthy_status: "429"
@@ -547,7 +547,7 @@ services:
       caddy.17_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.17_route.1_reverse_proxy.lb_try_interval: 250ms
 
-  text-value-normalization:
+  text-value-normalization-xx:
     build:
       context: ./services
       dockerfile: text/value-normalization/Dockerfile
@@ -557,12 +557,12 @@ services:
       - ALLOWED_METHODS=GET,POST,OPTIONS
       - ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
     labels:
-      service: text-value-normalization
+      service: text-value-normalization-xx
       scaled: "true"
       caddy_ingress_network: ai-engines_default
       # Caddy site
       caddy: ":5000"
-      caddy.18_route: "/text-value-normalization/*"
+      caddy.18_route: "/text-value-normalization-xx/*"
       caddy.18_route.1_reverse_proxy: '{{upstreams 5000}}'
       # Passive health checks
       caddy.18_route.1_reverse_proxy.unhealthy_status: "429"

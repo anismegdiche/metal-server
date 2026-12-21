@@ -18,8 +18,8 @@ GET {{textUrl}}/tasks
 
 ### 1. TEXT TASKS
 
-### @name sentiment-analysis
-POST {{textUrl}}/sentiment-analysis
+### @name sentiment-analysis-xx
+POST {{textUrl}}/sentiment-analysis-xx
 Content-Type: application/json
 
 {
@@ -43,8 +43,8 @@ Content-Type: application/json
 #   ]
 # }
 
-### @name question-answering
-POST {{textUrl}}/question-answering
+### @name question-answering-xx
+POST {{textUrl}}/question-answering-xx
 Content-Type: application/json
 
 {
@@ -66,8 +66,8 @@ Content-Type: application/json
 #   ]
 # }
 
-### @name summarization
-POST {{textUrl}}/summarization
+### @name summarization-en
+POST {{textUrl}}/summarization-en
 Content-Type: application/json
 
 {
@@ -87,8 +87,8 @@ Content-Type: application/json
 #   ]
 # }
 
-### @name translation
-POST {{textUrl}}/translation
+### @name translation-xx
+POST {{textUrl}}/translation-xx
 Content-Type: application/json
 
 {
