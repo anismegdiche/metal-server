@@ -1,0 +1,4 @@
+services:
+  koboldcpp:
+    volumes:
+      - ${MODEL_HOST_PATH:-../../../docker-volumes/koboldcpp/models}:/models

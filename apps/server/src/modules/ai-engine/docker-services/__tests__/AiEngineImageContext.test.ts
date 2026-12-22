@@ -20,7 +20,7 @@ describe("AiEngineImageContext", () => {
 
 		// Assert
 		expect(Object.getOwnPropertyDescriptor(imageContext, "context")?.get).toBeTypeOf("function")
-		expect(imageContext.src).toEqual(["base/text"])
+		expect(imageContext.src).toEqual(["base/text", "model_bootstrap.sh", "download_hf_model.py"])
 	})
 
 	it("should resolve the shared services context when read, not when created", () => {
@@ -46,7 +46,7 @@ describe("AiEngineImageContext", () => {
 
 		// Assert
 		expect(imageContext.context).toBe("C:/workspace/.docker/ai-engines/services")
-		expect(imageContext.src).toEqual(["ocr", "worker_common.py"])
+		expect(imageContext.src).toEqual(["ocr", "worker_common.py", "model_bootstrap.sh", "download_hf_model.py"])
 	})
 
 	it("should load every docker service definition without reading the workspace path eagerly", async () => {
@@ -80,6 +80,11 @@ describe("AiEngineImageContext", () => {
 
 		// Assert
 		expect(OcrDockerService.Dockerfile).toBe("ocr/dockerfile")
-		expect(OcrDockerService.ImageContext?.src).toEqual(["ocr", "worker_common.py"])
+		expect(OcrDockerService.ImageContext?.src).toEqual([
+			"ocr",
+			"worker_common.py",
+			"model_bootstrap.sh",
+			"download_hf_model.py",
+		])
 	})
 })

@@ -6,7 +6,10 @@ import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import type { TAiDockerService } from "../../types/TAiDockerService"
+import { AudioAutomaticSpeechRecognitionDockerService, AudioSpeakerDiarizationDockerService } from "../AudioDockerService"
 import { BaseDockerServicesFor } from "../BaseDockerService"
+import { DataColumnTypeDetectionDockerService } from "../DataDockerService"
+import { DocumentParsingDockerService, DocumentTableExtractionDockerService } from "../DocumentDockerService"
 import {
 	DoclingDockerService,
 	GliClassDockerService,
@@ -17,6 +20,12 @@ import {
 	SentenceTransformersDockerService,
 	WhisperDockerService,
 } from "../ModelDockerService"
+import {
+	TextEntityExtractionDockerService,
+	TextFewShotClassificationDockerService,
+	TextPiiDetectionDockerService,
+	TextSimilarityDockerService,
+} from "../TextDockerService"
 
 //
 const SERVICES_DIR = fileURLToPath(new URL("../../../../../../../.docker/ai-engines/services/", import.meta.url))
@@ -27,6 +36,14 @@ function readServiceFile(relativePath: string): string {
 
 function fromImage(dockerfile: string): string | undefined {
 	return /^FROM\s+(\S+)/m.exec(readServiceFile(dockerfile))?.[1]
+}
+
+function stages(dockerfile: string): string[] {
+	return [...readServiceFile(dockerfile).matchAll(/^FROM\s+\S+\s+AS\s+(\w+)/gm)].map((m) => m[1] as string)
+}
+
+function defaultVariantFrom(dockerfile: string): string | undefined {
+	return /^FROM\s+\S+:1\.0\.0-\$\{VARIANT\}/m.test(readServiceFile(dockerfile)) ? "slim" : undefined
 }
 
 function copySources(dockerfile: string): string[] {
@@ -58,6 +75,24 @@ const MODEL_BASE: [TAiDockerService, string][] = [
 ]
 
 const byName = ModelDockerServices.map((s) => [s.Name, s] as [string, TAiDockerService])
+
+const VARIANT_DEPENDENTS: TAiDockerService[] = [
+	TextSimilarityDockerService,
+	TextFewShotClassificationDockerService,
+	TextPiiDetectionDockerService,
+	TextEntityExtractionDockerService,
+	DataColumnTypeDetectionDockerService,
+	DocumentParsingDockerService,
+	DocumentTableExtractionDockerService,
+	AudioAutomaticSpeechRecognitionDockerService,
+	AudioSpeakerDiarizationDockerService,
+]
+
+function composeBlock(name: string, compose: string): string {
+	const start = compose.indexOf(`  ${name}:`)
+	expect(start).toBeGreaterThanOrEqual(0)
+	return compose.slice(start).split(/\n\s*\n/)[0] as string
+}
 
 describe("ModelDockerService", () => {
 	it("should list every model image", () => {
@@ -91,10 +126,40 @@ describe("ModelDockerService", () => {
 		expect(fromImage(service.Dockerfile as string)).toBe(base)
 	})
 
+	const variantModels = ModelDockerServices.filter((s) => s.SupportsModelVariants)
+
+	it.each(variantModels.map((s) => [s.Name, s] as [string, TAiDockerService]))(
+		"%s Dockerfile has base, converter, full and slim targets with slim last",
+		(_name, service) => {
+			expect(stages(service.Dockerfile as string)).toEqual(["base", "converter", "full", "slim"])
+		},
+	)
+
 	it.each(
-		DEPENDENTS.flatMap(([service, dockerfiles]) => dockerfiles.map((d) => [d, service] as const)),
-	)("%s builds FROM the model image name the server builds", (dockerfile, service) => {
-		expect(fromImage(dockerfile)).toBe(service.ImageName)
+		DEPENDENTS.filter(([service]) => service.SupportsModelVariants).flatMap(([service, dockerfiles]) =>
+			dockerfiles.map((d) => [d, service] as const),
+		),
+	)("%s builds FROM the variant-tagged model image", (dockerfile, service) => {
+		expect(defaultVariantFrom(dockerfile)).toBe("slim")
+		expect(fromImage(dockerfile)).toBe(`${service.ImageName}-\${VARIANT}`)
+	})
+
+	it.each(VARIANT_DEPENDENTS.map((s) => [s.Name, s] as [string, TAiDockerService]))(
+		"%s is wired for slim/full variants",
+		(name, service) => {
+			expect(service.SupportsModelVariants).toBe(true)
+			expect(service.DockerVolume?.length).toBeGreaterThan(0)
+		},
+	)
+
+	it("wires every variant dependent into docker-compose", () => {
+		const compose = readFileSync(`${SERVICES_DIR}../docker-compose.yml`, "utf8").replace(/\r\n/g, "\n")
+		for (const service of VARIANT_DEPENDENTS) {
+			const block = composeBlock(service.Name as string, compose)
+			expect(block).toContain(`image: ${service.ImageName}-\${VARIANT:-slim}`)
+			expect(block).toContain(`dockerfile: ${service.Dockerfile}`)
+			expect(block).toContain("VARIANT: ${VARIANT:-slim}")
+		}
 	})
 
 	it("should map every dependent service to its model image", () => {
@@ -112,9 +177,13 @@ describe("ModelDockerService", () => {
 	it.each(byName)("%s: docker-compose builds the same image from the shared services context", (name, service) => {
 		const compose = readFileSync(`${SERVICES_DIR}../docker-compose.yml`, "utf8").replace(/\r\n/g, "\n")
 		const block = compose.slice(compose.indexOf(`  ${name}:`)).split(/\n\s*\n/)[0] as string
-		expect(block).toContain(`image: ${service.ImageName}`)
+		const image = service.SupportsModelVariants
+			? `${service.ImageName}-\${VARIANT:-slim}`
+			: service.ImageName
+		expect(block).toContain(`image: ${image}`)
 		expect(block).toContain("context: ./services")
 		expect(block).toContain(`dockerfile: ${service.Dockerfile}`)
+		if (service.SupportsModelVariants) expect(block).toContain("target: ${VARIANT:-slim}")
 	})
 
 	describe("ModelDockerServicesFor", () => {

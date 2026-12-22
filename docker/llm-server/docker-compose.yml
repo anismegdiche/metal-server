@@ -1,15 +1,18 @@
 services:
   llm-server:
-    build: .
+    image: metal/llm-server:${VARIANT:-slim}
+    build:
+      context: .
+      target: ${VARIANT:-slim}
+      args:
+        OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3-groq-tool-use:8b}
     ports:
-      - "11011:11434"
-    volumes:
-      - llm-server-data:/root/.ollama
+      - "${PORT:-11011}:11434"
+    environment:
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3-groq-tool-use:8b}
+      MODEL_PATH: /root/.ollama
     deploy:
       resources:
         limits:
           memory: 12g
     restart: unless-stopped
-
-volumes:
-  llm-server-data:

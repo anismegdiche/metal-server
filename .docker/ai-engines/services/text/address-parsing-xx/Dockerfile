@@ -1,12 +1,13 @@
 # ---------------------------------------------------------------------------
-# Stage 1: compile libpostal (MIT) + download its data (~2 GB), build the `postal` wheel.
-# Build tools stay in this stage only.
+# Stage 1: compile libpostal (MIT) and build the `postal` wheel.
+# Build tools stay in this stage only; the data sets are downloaded by the
+# converter stage (full) or at container startup (slim) into /data/models.
 # ---------------------------------------------------------------------------
 FROM python:3.11-slim-bookworm AS builder
 
 ARG LIBPOSTAL_REF=master
 ENV LIBPOSTAL_PREFIX=/opt/libpostal
-ENV LIBPOSTAL_DATA=/opt/libpostal-data
+ENV LIBPOSTAL_DATA=/data/models/libpostal-data
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -32,18 +33,19 @@ RUN CFLAGS="-I${LIBPOSTAL_PREFIX}/include" LDFLAGS="-L${LIBPOSTAL_PREFIX}/lib" \
     pip wheel --no-cache-dir --no-deps -w /wheels "postal>=1.1.10,<2.0.0"
 
 # ---------------------------------------------------------------------------
-# Stage 2: runtime service
+# Runtime service
 # ---------------------------------------------------------------------------
-FROM metal-ai-engine-base-text:1.0.0
+FROM metal-ai-engine-base-text:1.0.0 AS base
 
 ENV PYTHONUNBUFFERED=1
 ENV HF_HUB_DISABLE_XET=1
+ENV LIBPOSTAL_DATA=/data/models/libpostal-data
 
 WORKDIR /app
 
-# libpostal shared library + data (path compiled into the library)
+# libpostal shared library + download tool (data path compiled into the library)
 COPY --from=builder /opt/libpostal/lib/ /opt/libpostal/lib/
-COPY --from=builder /opt/libpostal-data/ /opt/libpostal-data/
+COPY --from=builder /opt/libpostal/bin/libpostal_data /usr/local/bin/libpostal_data
 RUN rm -f /opt/libpostal/lib/*.a /opt/libpostal/lib/*.la && \
     echo "/opt/libpostal/lib" > /etc/ld.so.conf.d/libpostal.conf && ldconfig
 
@@ -57,12 +59,27 @@ RUN pip install --upgrade pip && \
 COPY worker_common.py ./worker_common.py
 COPY text/address-parsing-xx/app.py .
 
-# Fail the build if the binding or the data can't be loaded
-RUN python app.py --load-pipe
-
 HEALTHCHECK --interval=10s --timeout=10s --start-period=60s --retries=3 \
     CMD curl --fail http://127.0.0.1:5000/text-address-parsing-xx/health || exit 1
 
 EXPOSE 5000
 
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
+
+FROM base AS converter
+
+COPY text/address-parsing-xx/bootstrap.sh /app/model_bootstrap.d/10-download.sh
+RUN /app/model_bootstrap.d/10-download.sh
+# Fail the build if the binding or the data can't be loaded
+RUN python app.py --load-pipe
+
+FROM base AS full
+
+COPY --from=converter /data/models/libpostal-data /data/models/libpostal-data
+
+FROM base AS slim
+
+# Slim startup downloads the libpostal data sets into the mounted /data/models volume.
+COPY model_bootstrap.sh /app/model_bootstrap.sh
+COPY text/address-parsing-xx/bootstrap.sh /app/model_bootstrap.d/10-download.sh
+ENTRYPOINT ["/app/model_bootstrap.sh"]

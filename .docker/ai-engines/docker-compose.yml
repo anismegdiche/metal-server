@@ -29,54 +29,67 @@ services:
   # Models
   #
   model-gliclass:
-    image: metal-ai-engine-model-gliclass:1.0.0
+    image: metal-ai-engine-model-gliclass:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: model/gliclass/Dockerfile
-
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
   # sentence-transformers + paraphrase-multilingual-MiniLM-L12-v2 weights,
   # used by text-similarity-xx
   model-sentence-transformers:
-    image: metal-ai-engine-model-sentence-transformers:1.0.0
+    image: metal-ai-engine-model-sentence-transformers:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: model/sentence-transformers/Dockerfile
-
-
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
   # GLiNER + gliner_multi_pii-v1 weights, used by text-pii-detection-xx, text-entity-extraction-xx, data-column-type-detection
   model-gliner:
-    image: metal-ai-engine-model-gliner:1.0.0
+    image: metal-ai-engine-model-gliner:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: model/gliner/Dockerfile
-
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
   # Docling + layout/table/OCR weights, used by document-parsing, document-table-extraction
   model-docling:
-    image: metal-ai-engine-model-docling:1.0.0
+    image: metal-ai-engine-model-docling:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: model/docling/Dockerfile
-
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
   # faster-whisper + small int8 weights, used by audio-automatic-speech-recognition, audio-speaker-diarization
   model-whisper:
-    image: metal-ai-engine-model-whisper:1.0.0
+    image: metal-ai-engine-model-whisper:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: model/whisper/Dockerfile
-
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
   #
   # Text
   #
 
   text-emotion-detection-en:
+    image: metal-ai-engine-text-emotion-detection-en:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/emotion-detection/Dockerfile
+      dockerfile: text/emotion-detection-en/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/emotion-detection:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -100,14 +113,18 @@ services:
       caddy.0_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-keyword-extraction-xx:
+    image: metal-ai-engine-text-keyword-extraction-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/keyword-extraction/Dockerfile
+      dockerfile: text/keyword-extraction-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/keyword-extraction:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -131,14 +148,18 @@ services:
       caddy.1_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-language-detection-xx:
+    image: metal-ai-engine-text-language-detection-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/language-detection/Dockerfile
+      dockerfile: text/language-detection-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/language-detection:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -163,14 +184,18 @@ services:
 
 
   text-question-answering-xx:
+    image: metal-ai-engine-text-question-answering-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/question-answering/Dockerfile
+      dockerfile: text/question-answering-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/question-answering:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -194,14 +219,20 @@ services:
       caddy.3_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-similarity-xx:
+    image: metal-ai-engine-text-similarity-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/similarity/Dockerfile
+      dockerfile: text/similarity-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-sentence-transformers
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/similarity:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -225,14 +256,18 @@ services:
       caddy.4_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-sentiment-analysis-xx:
+    image: metal-ai-engine-text-sentiment-analysis-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/sentiment-analysis/Dockerfile
+      dockerfile: text/sentiment-analysis-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/sentiment-analysis:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -256,14 +291,18 @@ services:
       caddy.5_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-summarization-en:
+    image: metal-ai-engine-text-summarization-en:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/summarization/Dockerfile
+      dockerfile: text/summarization-en/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/summarization:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -287,14 +326,18 @@ services:
       caddy.6_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-toxicity-detection-en:
+    image: metal-ai-engine-text-toxicity-detection-en:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/toxicity-detection/Dockerfile
+      dockerfile: text/toxicity-detection-en/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/toxicity-detection:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -318,14 +361,18 @@ services:
       caddy.8_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-translation-xx:
+    image: metal-ai-engine-text-translation-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/translation/Dockerfile
+      dockerfile: text/translation-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/translation:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -349,14 +396,20 @@ services:
       caddy.9_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-zero-shot-classification-xx:
+    image: metal-ai-engine-text-zero-shot-classification-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: text/zero-shot-classification-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-gliclass
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/zero-shot-classification-xx:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -381,14 +434,20 @@ services:
       caddy.10_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-zero-shot-classification-en:
+    image: metal-ai-engine-text-zero-shot-classification-en:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: text/zero-shot-classification-en/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-gliclass
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/text/zero-shot-classification-en:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -413,9 +472,15 @@ services:
       caddy.11_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-pii-detection-xx:
+    image: metal-ai-engine-text-pii-detection-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/pii-detection/Dockerfile
+      dockerfile: text/pii-detection-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-gliner
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -440,9 +505,15 @@ services:
       caddy.12_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-entity-extraction-xx:
+    image: metal-ai-engine-text-entity-extraction-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/entity-extraction/Dockerfile
+      dockerfile: text/entity-extraction-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-gliner
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -467,9 +538,13 @@ services:
       caddy.13_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-structured-extraction-xx:
+    image: metal-ai-engine-text-structured-extraction-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/structured-extraction/Dockerfile
+      dockerfile: text/structured-extraction-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -494,9 +569,15 @@ services:
       caddy.14_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-few-shot-classification-xx:
+    image: metal-ai-engine-text-few-shot-classification-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/few-shot-classification/Dockerfile
+      dockerfile: text/few-shot-classification-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-sentence-transformers
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -521,9 +602,13 @@ services:
       caddy.16_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-address-parsing-xx:
+    image: metal-ai-engine-text-address-parsing-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/address-parsing/Dockerfile
+      dockerfile: text/address-parsing-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -548,9 +633,13 @@ services:
       caddy.17_route.1_reverse_proxy.lb_try_interval: 250ms
 
   text-value-normalization-xx:
+    image: metal-ai-engine-text-value-normalization-xx:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
-      dockerfile: text/value-normalization/Dockerfile
+      dockerfile: text/value-normalization-xx/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -579,14 +668,18 @@ services:
   #
     
   ocr:
+    image: metal-ai-engine-ocr:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: ocr/dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/ocr:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -610,9 +703,13 @@ services:
       caddy.20_route.1_reverse_proxy.lb_try_interval: 250ms
 
   ocr-handwriting:
+    image: metal-ai-engine-ocr-handwriting:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: ocr/handwriting/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -641,14 +738,18 @@ services:
   #
 
   image-image-classification:
+    image: metal-ai-engine-image-image-classification:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/image-classification/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/image/image-classification:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -672,14 +773,18 @@ services:
       caddy.21_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-image-segmentation:
+    image: metal-ai-engine-image-image-segmentation:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/image-segmentation/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/image/image-segmentation:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -703,14 +808,18 @@ services:
       caddy.22_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-image-to-text:
+    image: metal-ai-engine-image-image-to-text:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/image-to-text/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/image/image-to-text:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -734,14 +843,18 @@ services:
       caddy.23_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-object-detection:
+    image: metal-ai-engine-image-object-detection:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/object-detection/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/image/object-detection:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -765,14 +878,18 @@ services:
       caddy.24_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-visual-question-answering:
+    image: metal-ai-engine-image-visual-question-answering:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/visual-question-answering/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/image/visual-question-answering:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -796,9 +913,13 @@ services:
       caddy.25_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-zero-shot-classification:
+    image: metal-ai-engine-image-zero-shot-classification:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/zero-shot-classification/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -823,9 +944,13 @@ services:
       caddy.26_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-barcode-reading:
+    image: metal-ai-engine-image-barcode-reading:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/barcode-reading/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -850,9 +975,13 @@ services:
       caddy.27_route.1_reverse_proxy.lb_try_interval: 250ms
 
   image-anonymization:
+    image: metal-ai-engine-image-anonymization:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: image/anonymization/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -881,14 +1010,18 @@ services:
 #
 
   audio-audio-classification:
+    image: metal-ai-engine-audio-audio-classification:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: audio/audio-classification/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/audio/audio-classification:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -912,14 +1045,20 @@ services:
       caddy.29_route.1_reverse_proxy.lb_try_interval: 250ms
 
   audio-automatic-speech-recognition:
+    image: metal-ai-engine-audio-automatic-speech-recognition:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: audio/automatic-speech-recognition/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-whisper
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
-    # volumes:
+    volumes:
       # - ./services/worker_common.py:/app/worker_common.py
       # - ./services/audio/automatic-speech-recognition:/app
-      # - metal-model-cache:/data/models
+      - data-models:/data/models
     environment:
       - ALLOWED_ORIGINS=*
       - ALLOWED_METHODS=GET,POST,OPTIONS
@@ -943,9 +1082,15 @@ services:
       caddy.30_route.1_reverse_proxy.lb_try_interval: 250ms
 
   audio-speaker-diarization:
+    image: metal-ai-engine-audio-speaker-diarization:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: audio/speaker-diarization/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-whisper
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -974,9 +1119,15 @@ services:
   #
 
   document-parsing:
+    image: metal-ai-engine-document-parsing:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: document/parsing/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-docling
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -1001,9 +1152,15 @@ services:
       caddy.32_route.1_reverse_proxy.lb_try_interval: 250ms
 
   document-table-extraction:
+    image: metal-ai-engine-document-table-extraction:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: document/table-extraction/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-docling
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -1032,9 +1189,13 @@ services:
   #
 
   data-anomaly-detection:
+    image: metal-ai-engine-data-anomaly-detection:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: data/anomaly-detection/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -1059,9 +1220,13 @@ services:
       caddy.34_route.1_reverse_proxy.lb_try_interval: 250ms
 
   data-forecasting:
+    image: metal-ai-engine-data-forecasting:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: data/forecasting/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -1086,9 +1251,15 @@ services:
       caddy.35_route.1_reverse_proxy.lb_try_interval: 250ms
 
   data-column-type-detection:
+    image: metal-ai-engine-data-column-type-detection:1.0.0-${VARIANT:-slim}
     build:
       context: ./services
       dockerfile: data/column-type-detection/Dockerfile
+      target: ${VARIANT:-slim}
+      args:
+        VARIANT: ${VARIANT:-slim}
+    depends_on:
+      - model-gliner
     command: uvicorn app:app --host 0.0.0.0 --port 5000 --reload
     environment:
       - ALLOWED_ORIGINS=*
@@ -1112,10 +1283,10 @@ services:
       caddy.36_route.1_reverse_proxy.lb_try_duration: 5s
       caddy.36_route.1_reverse_proxy.lb_try_interval: 250ms
 
-# volumes:
-  # metal-model-cache:
-  #   driver: local
-  #   driver_opts:
-  #     type: none
-  #     o: bind
-  #     device: C:\docker_volumes\metal-model-cache
+volumes:
+  data-models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: C:\data\models

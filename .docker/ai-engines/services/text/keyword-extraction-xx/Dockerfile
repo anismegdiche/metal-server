@@ -1,4 +1,4 @@
-FROM metal-ai-engine-base-text:1.0.0
+FROM metal-ai-engine-base-text:1.0.0 AS base
 
 ENV PYTHONUNBUFFERED=1
 
@@ -10,14 +10,12 @@ COPY text/keyword-extraction-xx/requirements.txt ./
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-# Pre-download the compressed fastText language-ID model (~1 MB) at build time, used to
+# Pre-download the compressed fastText language-ID model (~1 MB) into /data/models, used to
 # pick YAKE stopwords per text when lang="auto". The URL has no version segment, so pin
 # the bytes by digest.
-ENV LID_MODEL_PATH=/app/models/lid.176.ftz
+ENV LID_MODEL_PATH=/data/models/keyword-extraction-xx/lid.176.ftz
 ARG LID_SHA256=8f3472cfe8738a7b6099e8e999c3cbfae0dcd15696aac7d7738a8039db603e83
-RUN mkdir -p /app/models && \
-    curl -fsSL -o ${LID_MODEL_PATH} https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz && \
-    echo "${LID_SHA256}  ${LID_MODEL_PATH}" | sha256sum -c -
+ENV LID_SHA256=${LID_SHA256}
 
 COPY worker_common.py ./worker_common.py
 COPY text/keyword-extraction-xx/app.py ./
@@ -29,3 +27,18 @@ EXPOSE 5000
 
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
 
+FROM base AS converter
+
+COPY text/keyword-extraction-xx/bootstrap.sh /app/model_bootstrap.d/10-download.sh
+RUN /app/model_bootstrap.d/10-download.sh
+
+FROM base AS full
+
+COPY --from=converter /data/models/keyword-extraction-xx /data/models/keyword-extraction-xx
+
+FROM base AS slim
+
+# Slim startup downloads the model into the mounted /data/models volume.
+COPY model_bootstrap.sh /app/model_bootstrap.sh
+COPY text/keyword-extraction-xx/bootstrap.sh /app/model_bootstrap.d/10-download.sh
+ENTRYPOINT ["/app/model_bootstrap.sh"]

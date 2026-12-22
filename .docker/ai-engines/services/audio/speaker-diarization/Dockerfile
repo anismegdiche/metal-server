@@ -1,4 +1,5 @@
-FROM metal-ai-engine-model-whisper:1.0.0
+ARG VARIANT=slim
+FROM metal-ai-engine-model-whisper:1.0.0-${VARIANT} AS base
 
 ENV PYTHONUNBUFFERED=1
 ENV HF_HUB_DISABLE_XET=1
@@ -14,16 +15,12 @@ RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
 # Speaker embeddings: speechbrain/spkrec-ecapa-voxceleb (Apache-2.0, not gated, ~90 MB),
-# pre-downloaded at build time (HF_HOME cache + SpeechBrain savedir).
+# downloaded into /data/models (HF_HOME cache + SpeechBrain savedir).
 ARG SPEAKER_MODEL_NAME=speechbrain/spkrec-ecapa-voxceleb
 ARG SPEAKER_MODEL_REVISION=0f99f2d0ebe89ac095bcc5903c4dd8f72b367286
 ENV SPEAKER_MODEL_NAME=${SPEAKER_MODEL_NAME}
 ENV SPEAKER_MODEL_REVISION=${SPEAKER_MODEL_REVISION}
-ENV SPEAKER_MODEL_PATH=/app/pretrained/spkrec-ecapa-voxceleb
-RUN python -c "import os; from speechbrain.inference.speaker import EncoderClassifier; from speechbrain.utils.fetching import FetchConfig; EncoderClassifier.from_hparams(source=os.environ['SPEAKER_MODEL_NAME'], savedir=os.environ['SPEAKER_MODEL_PATH'], run_opts={'device': 'cpu'}, fetch_config=FetchConfig(revision=os.environ['SPEAKER_MODEL_REVISION'])); print('speaker model cached at', os.environ['SPEAKER_MODEL_PATH'])"
-
-# Every model is baked into the image: never reach the Hub at runtime.
-ENV HF_HUB_OFFLINE=1
+ENV SPEAKER_MODEL_PATH=/data/models/speaker-diarization
 
 COPY worker_common.py ./worker_common.py
 COPY audio/speaker-diarization/app.py ./
@@ -34,3 +31,22 @@ HEALTHCHECK --interval=10s --timeout=10s --start-period=60s --retries=3 \
 EXPOSE 5000
 
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
+
+FROM base AS converter
+
+COPY audio/speaker-diarization/bootstrap.sh /app/model_bootstrap.d/10-speaker.sh
+RUN /app/model_bootstrap.d/10-speaker.sh
+
+FROM base AS full
+
+# Every model is baked into the image: never reach the Hub at runtime.
+ENV HF_HUB_OFFLINE=1
+ENTRYPOINT []
+COPY --from=metal-ai-engine-model-whisper:1.0.0-full /data/models/whisper /data/models/whisper
+COPY --from=converter /data/models/speaker-diarization /data/models/speaker-diarization
+
+FROM base AS slim
+
+# Parent slim startup downloads Whisper; this script adds the ECAPA speaker model.
+COPY audio/speaker-diarization/bootstrap.sh /app/model_bootstrap.d/10-speaker.sh
+ENTRYPOINT ["/app/model_bootstrap.sh"]

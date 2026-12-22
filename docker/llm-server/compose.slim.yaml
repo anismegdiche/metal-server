@@ -1,0 +1,7 @@
+services:
+  llm-server:
+    volumes:
+      - llm-server-data:/root/.ollama
+
+volumes:
+  llm-server-data:

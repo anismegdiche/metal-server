@@ -1,15 +1,20 @@
 services:
   koboldcpp:
-    build: .
+    image: metal/koboldcpp:${VARIANT:-slim}
+    build:
+      context: .
+      target: ${VARIANT:-slim}
+      args:
+        MODEL_REPO: ${MODEL_REPO:-bartowski/Llama-3-Groq-8B-Tool-Use-GGUF}
+        MODEL_FILE: ${MODEL_FILE:-Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf}
     ports:
-      - "8080:8080"
-    volumes:
-      - ../../../docker-volumes/koboldcpp/models:/models
+      - "${PORT:-8080}:8080"
     environment:
-      MODEL_REPO: "bartowski/Llama-3-Groq-8B-Tool-Use-GGUF"
-      MODEL_FILE: "Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf"
-      CTX_SIZE: "4096"
-      THREADS: "6"   # set to your physical core count
+      MODEL_REPO: ${MODEL_REPO:-bartowski/Llama-3-Groq-8B-Tool-Use-GGUF}
+      MODEL_FILE: ${MODEL_FILE:-Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf}
+      MODEL_PATH: /models/${MODEL_FILE:-Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf}
+      CTX_SIZE: ${CTX_SIZE:-4096}
+      THREADS: ${THREADS:-6}
       PORT: "8080"
     deploy:
       resources:

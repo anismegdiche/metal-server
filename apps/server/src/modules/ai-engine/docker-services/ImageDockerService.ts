@@ -14,9 +14,11 @@ export const ImageImageClassificationDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/image-classification", "worker_common.py"]),
 	Dockerfile: "image/image-classification/Dockerfile",
 	InternalUrl: "/image-image-classification",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const ImageImageSegmentationDockerService: TAiDockerService = {
@@ -26,9 +28,11 @@ export const ImageImageSegmentationDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/image-segmentation", "worker_common.py"]),
 	Dockerfile: "image/image-segmentation/Dockerfile",
 	InternalUrl: "/image-image-segmentation",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const ImageImageToTextDockerService: TAiDockerService = {
@@ -38,9 +42,11 @@ export const ImageImageToTextDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/image-to-text", "worker_common.py"]),
 	Dockerfile: "image/image-to-text/Dockerfile",
 	InternalUrl: "/image-image-to-text",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const ImageObjectDetectionDockerService: TAiDockerService = {
@@ -50,9 +56,11 @@ export const ImageObjectDetectionDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/object-detection", "worker_common.py"]),
 	Dockerfile: "image/object-detection/Dockerfile",
 	InternalUrl: "/image-object-detection",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const ImageVisualQuestionAnsweringDockerService: TAiDockerService = {
@@ -62,9 +70,11 @@ export const ImageVisualQuestionAnsweringDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/visual-question-answering", "worker_common.py"]),
 	Dockerfile: "image/visual-question-answering/Dockerfile",
 	InternalUrl: "/image-visual-question-answering",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const ImageZeroShotClassificationDockerService: TAiDockerService = {
@@ -74,9 +84,11 @@ export const ImageZeroShotClassificationDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/zero-shot-classification", "worker_common.py"]),
 	Dockerfile: "image/zero-shot-classification/Dockerfile",
 	InternalUrl: "/image-zero-shot-classification",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const ImageBarcodeReadingDockerService: TAiDockerService = {
@@ -86,9 +98,11 @@ export const ImageBarcodeReadingDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/barcode-reading", "worker_common.py"]),
 	Dockerfile: "image/barcode-reading/Dockerfile",
 	InternalUrl: "/image-barcode-reading",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const ImageAnonymizationDockerService: TAiDockerService = {
@@ -98,7 +112,20 @@ export const ImageAnonymizationDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["image/anonymization", "worker_common.py"]),
 	Dockerfile: "image/anonymization/Dockerfile",
 	InternalUrl: "/image-anonymization",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/image:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
+
+export const ImageDockerServices: TAiDockerService[] = [
+	ImageImageClassificationDockerService,
+	ImageImageSegmentationDockerService,
+	ImageImageToTextDockerService,
+	ImageObjectDetectionDockerService,
+	ImageVisualQuestionAnsweringDockerService,
+	ImageZeroShotClassificationDockerService,
+	ImageBarcodeReadingDockerService,
+	ImageAnonymizationDockerService,
+]

@@ -1,4 +1,4 @@
-FROM metal-ai-engine-base-image:1.0.0
+FROM metal-ai-engine-base-image:1.0.0 AS base
 
 ENV PYTHONUNBUFFERED=1
 # Disable Xet during build/runtime; it can stall silently on some networks and the
@@ -24,18 +24,16 @@ RUN pip install --upgrade pip && \
 # Shared helpers imported by document-parsing and document-table-extraction (/app/docling_common.py).
 COPY model/docling/docling_common.py ./docling_common.py
 
-# Used by document-parsing and document-table-extraction: the layout (heron), TableFormer and
-# RapidOCR weights are pre-downloaded into DOCLING_ARTIFACTS_PATH so service images reuse this
-# layer and run offline. RapidOCR ships its weights inside its wheel; building the real
-# converters through docling_common downloads the Docling artifacts exactly where runtime looks.
 ENV DOCLING_ARTIFACTS_PATH=/data/models/docling
+ENV MODEL_PATH=/data/models/docling
+
+FROM base AS converter
+
 # Docling will not fetch the pipeline models into artifacts_path on its own (it fails fast
 # instead), so prefetch them explicitly with the same backend/lang the runtime asks for:
 # layout (heron) + TableFormer for PDFs/images, RapidOCR for scanned pages and bitmaps.
-RUN mkdir -p "${DOCLING_ARTIFACTS_PATH}" && \
-    docling-tools models download layout tableformer rapidocr \
-        --rapidocr-backend-lang "onnxruntime:${DOCLING_OCR_LANG:-latin}" \
-        -o "${DOCLING_ARTIFACTS_PATH}"
+COPY model/docling/bootstrap.sh /app/model_bootstrap.d/10-download.sh
+RUN /app/model_bootstrap.d/10-download.sh
 RUN python -c "import docling_common; docling_common.load_all(); print('docling models cached in', docling_common.ARTIFACTS_PATH)" && \
     du -sh "${DOCLING_ARTIFACTS_PATH}"
 
@@ -43,3 +41,17 @@ RUN python -c "import docling_common; docling_common.load_all(); print('docling 
 ENV HF_HUB_OFFLINE=1
 ENV TRANSFORMERS_OFFLINE=1
 RUN python -c "import docling_common; docling_common.warmup(); print('docling ready offline')"
+
+FROM base AS full
+
+ENV HF_HUB_OFFLINE=1
+ENV TRANSFORMERS_OFFLINE=1
+COPY --from=converter /data/models/docling /data/models/docling
+
+FROM base AS slim
+
+# Slim startup downloads the Docling artifacts into the mounted /data/models volume.
+COPY model_bootstrap.sh /app/model_bootstrap.sh
+COPY model/docling/bootstrap.sh /app/model_bootstrap.d/10-download.sh
+ENTRYPOINT ["/app/model_bootstrap.sh"]
+VOLUME ["/data/models/docling"]

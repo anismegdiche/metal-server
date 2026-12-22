@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ##########################
-# Stage 1: build llama.cpp
+# Stage 0: build llama.cpp
 ##########################
 FROM ubuntu:24.04 AS build
 
@@ -28,18 +28,15 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF \
     && cmake --build build --config Release -j"$(nproc)"
 
 ##########################
-# Stage 2: runtime image
+# Stage 1: runtime base
 ##########################
-FROM ubuntu:24.04
+FROM ubuntu:24.04 AS base
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcurl4 \
     libgomp1 \
     ca-certificates \
-    python3 \
-    python3-pip \
-    && rm -rf /var/lib/apt/lists/* \
-    && pip3 install --no-cache-dir --break-system-packages "huggingface_hub[cli]"
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -58,11 +55,61 @@ ENV MODEL_DIR="/models"
 ENV CTX_SIZE="4096"
 ENV THREADS="6"
 ENV PORT="8080"
+ENV MODEL_PATH="/models/Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf"
 
-# Entrypoint script: download model if missing, then start server
+EXPOSE 8080
+
+##########################
+# Stage 2: converter (downloads model only in this stage)
+##########################
+FROM base AS converter
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    python3-pip \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir --break-system-packages "huggingface_hub[cli]"
+
+ARG MODEL_REPO="bartowski/Llama-3-Groq-8B-Tool-Use-GGUF"
+ARG MODEL_FILE="Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf"
+ENV MODEL_REPO=${MODEL_REPO}
+ENV MODEL_FILE=${MODEL_FILE}
+ENV MODEL_DIR="/models"
+ENV MODEL_PATH="/models/${MODEL_FILE}"
+
+RUN hf download "${MODEL_REPO}" \
+    --include "${MODEL_FILE}" \
+    --local-dir "${MODEL_DIR}" \
+    && test -f "${MODEL_PATH}"
+
+##########################
+# Stage 3: full (model baked in, no HF cache)
+##########################
+FROM base AS full
+
+ARG MODEL_FILE="Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf"
+ENV MODEL_FILE=${MODEL_FILE}
+ENV MODEL_PATH="/models/${MODEL_FILE}"
+ENV HF_HUB_OFFLINE=1
+
+COPY --from=converter /models/${MODEL_FILE} /models/${MODEL_FILE}
+
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
-EXPOSE 8080
+ENTRYPOINT ["/app/entrypoint.sh"]
+
+##########################
+# Stage 4: slim (default) - model mounted at MODEL_PATH
+##########################
+FROM base AS slim
+
+ARG MODEL_FILE="Llama-3-Groq-8B-Tool-Use-Q4_K_M.gguf"
+ENV MODEL_FILE=${MODEL_FILE}
+ENV MODEL_PATH="/models/${MODEL_FILE}"
+ENV MODEL_VARIANT=slim
+
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 
 ENTRYPOINT ["/app/entrypoint.sh"]

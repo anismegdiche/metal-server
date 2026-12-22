@@ -1,4 +1,4 @@
-FROM metal-ai-engine-base-image:1.0.0
+FROM metal-ai-engine-base-image:1.0.0 AS base
 
 ENV PYTHONUNBUFFERED=1
 ENV HF_HUB_DISABLE_XET=1
@@ -24,3 +24,15 @@ HEALTHCHECK --interval=10s --timeout=10s --start-period=10s --retries=3 \
 EXPOSE 5000
 
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
+
+# No external model weights: dependencies and code are identical in both variants.
+FROM base AS converter
+
+FROM base AS full
+
+ENV HF_HUB_OFFLINE=1
+
+FROM base AS slim
+
+COPY model_bootstrap.sh /app/model_bootstrap.sh
+ENTRYPOINT ["/app/model_bootstrap.sh"]

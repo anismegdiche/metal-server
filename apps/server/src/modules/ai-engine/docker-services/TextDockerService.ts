@@ -32,10 +32,10 @@ export const TextEmotionDetectionDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-emotion-detection-en",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -56,10 +56,10 @@ export const TextKeywordExtractionDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-keyword-extraction-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -80,10 +80,10 @@ export const TextLanguageDetectionDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-language-detection-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -104,10 +104,10 @@ export const TextQuestionAnsweringDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-question-answering-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -128,10 +128,10 @@ export const TextSimilarityDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-similarity-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -152,10 +152,10 @@ export const TextSentimentAnalysisDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-sentiment-analysis-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -176,10 +176,10 @@ export const TextSummarizationDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-summarization-en",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -200,10 +200,10 @@ export const TextToxicityDetectionDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-toxicity-detection-en",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -224,10 +224,10 @@ export const TextTranslationDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-translation-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -248,10 +248,10 @@ export const TextZeroShotClassificationXXDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-zero-shot-classification-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -272,10 +272,10 @@ export const TextZeroShotClassificationENDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-zero-shot-classification-en",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -290,16 +290,16 @@ export const TextPiiDetectionDockerService: TAiDockerService = {
 
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-text-pii-detection-xx:1.0.0`,
 
-	ImageContext: AiEngineImageContext(["text/pii-detection-xx", "worker_common.py"]),
+	ImageContext: AiEngineImageContext(["text/pii-detection-xx", "model/gliner/gliner_common.py", "worker_common.py"]),
 
 	Dockerfile: "text/pii-detection-xx/Dockerfile",
 
 	InternalUrl: "/text-pii-detection-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -314,16 +314,16 @@ export const TextEntityExtractionDockerService: TAiDockerService = {
 
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-text-entity-extraction-xx:1.0.0`,
 
-	ImageContext: AiEngineImageContext(["text/entity-extraction-xx", "worker_common.py"]),
+	ImageContext: AiEngineImageContext(["text/entity-extraction-xx", "model/gliner/gliner_common.py", "worker_common.py"]),
 
 	Dockerfile: "text/entity-extraction-xx/Dockerfile",
 
 	InternalUrl: "/text-entity-extraction-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -344,10 +344,10 @@ export const TextStructuredExtractionDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-structured-extraction-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -368,10 +368,10 @@ export const TextFewShotClassificationDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-few-shot-classification-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -392,10 +392,10 @@ export const TextAddressParsingDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-address-parsing-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
@@ -416,11 +416,30 @@ export const TextValueNormalizationDockerService: TAiDockerService = {
 
 	InternalUrl: "/text-value-normalization-xx",
 
+
+	SupportsModelVariants: true,
 	get DockerVolume() {
-
-		return [`${AiEngine.modelsPath}/text:/data`]
-
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
 
 }
 
+export const TextDockerServices: TAiDockerService[] = [
+	TextEmotionDetectionDockerService,
+	TextKeywordExtractionDockerService,
+	TextLanguageDetectionDockerService,
+	TextQuestionAnsweringDockerService,
+	TextSimilarityDockerService,
+	TextSentimentAnalysisDockerService,
+	TextSummarizationDockerService,
+	TextToxicityDetectionDockerService,
+	TextTranslationDockerService,
+	TextZeroShotClassificationXXDockerService,
+	TextZeroShotClassificationENDockerService,
+	TextPiiDetectionDockerService,
+	TextEntityExtractionDockerService,
+	TextStructuredExtractionDockerService,
+	TextFewShotClassificationDockerService,
+	TextAddressParsingDockerService,
+	TextValueNormalizationDockerService,
+]

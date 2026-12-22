@@ -17,6 +17,10 @@ export type TAiDockerService = {
 	/** Dockerfile path relative to the build context root (defaults to `Dockerfile`) */
 	Dockerfile?: string
 	DockerVolume?: string[]
+	/** Extra Docker build args (VARIANT is added automatically for variant-capable services) */
+	BuildArgs?: Record<string, string>
+	/** True when this service image supports slim/full targets and model volume mounting */
+	SupportsModelVariants?: boolean
 	Options?: TJson
 	InternalUrl?: string
 	Lock?: Mutex

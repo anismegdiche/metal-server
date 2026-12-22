@@ -27,6 +27,7 @@ export function AiEngineImageContext(src: string[]): ImageBuildContext {
 		get context(): string {
 			return `${ServerCore.GetWorkspacePath()}/.docker/ai-engines/services`
 		},
-		src,
+		// Shared slim/full bootstrap helpers used by service Dockerfiles.
+		src: [...new Set([...src, "model_bootstrap.sh", "download_hf_model.py"])],
 	}
 }

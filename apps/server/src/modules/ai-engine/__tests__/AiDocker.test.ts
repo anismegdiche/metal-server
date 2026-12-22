@@ -1,3 +1,6 @@
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import { Readable } from "node:stream"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -34,6 +37,7 @@ describe("AiDocker", () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		AiDocker.docker = mockDockerInstance as any
+		AiDocker.ImageVariant = "slim"
 	})
 
 	describe("Init", () => {
@@ -89,11 +93,95 @@ describe("AiDocker", () => {
 		})
 	})
 
+	describe("ListActiveContainers", () => {
+		it("filters variant containers by variant and leaves plain services unchanged", async () => {
+			const variantService = { Name: "variant", ImageName: "variant:1.0.0", SupportsModelVariants: true } as any
+			const plainService = { Name: "plain", ImageName: "plain:1.0.0" } as any
+
+			await AiDocker.ListActiveContainers(variantService)
+			expect(mockDockerInstance.listContainers).toHaveBeenLastCalledWith({
+				filters: { label: ["service=variant", "variant=slim"] },
+			})
+
+			await AiDocker.ListActiveContainers(plainService)
+			expect(mockDockerInstance.listContainers).toHaveBeenLastCalledWith({
+				filters: { label: ["service=plain"] },
+			})
+		})
+	})
+
+	describe("CreateServiceContainer", () => {
+		const config = {
+			cpu: 1,
+			memory: 1,
+			"cpu-scale-up": 2,
+			"cpu-scale-down": 0.5,
+			"scale-interval": 1000,
+			"scale-down-grace-period": 1000,
+			cors: {},
+		} as any
+
+		beforeEach(() => {
+			AiDocker.ImageVariant = "slim"
+			AiDocker.Config = config
+			AiDocker.Instances = new Map()
+			mockDockerInstance.createContainer.mockResolvedValue({
+				start: vi.fn().mockResolvedValue(undefined),
+			})
+		})
+
+		it("allows an empty slim model bind mount and creates its host directory", async () => {
+			const hostDir = path.join(os.tmpdir(), `metal-slim-models-${Date.now()}-${Math.random().toString(36).slice(2)}`)
+			const service = {
+				Name: "slim-service",
+				ImageName: "test-image:1.0.0",
+				SupportsModelVariants: true,
+				PipeLoaded: true,
+				DockerVolume: [`${hostDir}:/data/models`],
+			} as any
+
+			await (AiDocker as any).CreateServiceContainer(service)
+
+			expect(fs.existsSync(hostDir)).toBe(true)
+			expect(fs.readdirSync(hostDir)).toEqual([])
+			expect(mockDockerInstance.createContainer).toHaveBeenCalledWith(
+				expect.objectContaining({
+					Image: "test-image:1.0.0-slim",
+					HostConfig: expect.objectContaining({ Binds: [`${hostDir}:/data/models`] }),
+				}),
+			)
+			expect(mockDockerInstance.createContainer.mock.calls[0]?.[0]?.name).toContain("_slim_")
+			fs.rmSync(hostDir, { recursive: true, force: true })
+		})
+
+		it("does not mount models for full images", async () => {
+			AiDocker.ImageVariant = "full"
+			const service = {
+				Name: "full-service",
+				ImageName: "test-image:1.0.0",
+				SupportsModelVariants: true,
+				PipeLoaded: true,
+				DockerVolume: ["/definitely-missing-metal-models:/models"],
+			} as any
+
+			await (AiDocker as any).CreateServiceContainer(service)
+
+			expect(mockDockerInstance.createContainer).toHaveBeenCalledWith(
+				expect.objectContaining({
+					Image: "test-image:1.0.0-full",
+					HostConfig: expect.objectContaining({ Binds: undefined }),
+				}),
+			)
+			expect(mockDockerInstance.createContainer.mock.calls[0]?.[0]?.name).toContain("_full_")
+		})
+	})
+
 	describe("BuildServiceImage", () => {
 		const service = {
 			Name: "test",
 			ImageName: "test-image:1.0.0",
 			ImageContext: {},
+			SupportsModelVariants: true,
 		} as any
 
 		it("resolves when the build stream only contains warnings", async () => {
@@ -106,6 +194,10 @@ describe("AiDocker", () => {
 			)
 
 			await expect(AiDocker.BuildServiceImage(service)).resolves.toBeUndefined()
+			expect(mockDockerInstance.buildImage).toHaveBeenCalledWith(
+				service.ImageContext,
+				expect.objectContaining({ t: "test-image:1.0.0-slim", target: "slim" }),
+			)
 		})
 
 		it("rejects when the build stream reports an error", async () => {

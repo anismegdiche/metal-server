@@ -1,4 +1,4 @@
-FROM python:3.11-slim-bookworm
+FROM python:3.11-slim-bookworm AS base
 
 WORKDIR /app
 
@@ -20,9 +20,9 @@ RUN apt-get update && \
     curl && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Set Tesseract data directory
-ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
-RUN mkdir -p $TESSDATA_PREFIX
+# Set Tesseract data directory to the volume-friendly path
+ENV TESSDATA_PREFIX=/data/models/tessdata
+RUN mkdir -p "${TESSDATA_PREFIX}"
 
 # Copy requirements first for better caching
 COPY ocr/requirements.txt .
@@ -41,3 +41,19 @@ EXPOSE 5000
 
 # Default command
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
+
+FROM base AS converter
+
+COPY ocr/bootstrap.sh /app/model_bootstrap.d/10-tessdata.sh
+RUN /app/model_bootstrap.d/10-tessdata.sh
+
+FROM base AS full
+
+COPY --from=converter /data/models/tessdata /data/models/tessdata
+
+FROM base AS slim
+
+# Slim startup populates the mounted /data/models/tessdata from the OS package.
+COPY model_bootstrap.sh /app/model_bootstrap.sh
+COPY ocr/bootstrap.sh /app/model_bootstrap.d/10-tessdata.sh
+ENTRYPOINT ["/app/model_bootstrap.sh"]

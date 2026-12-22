@@ -15,9 +15,11 @@ export const DocumentParsingDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["document/parsing", "worker_common.py"]),
 	Dockerfile: "document/parsing/Dockerfile",
 	InternalUrl: "/document-parsing",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/document:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
 
 export const DocumentTableExtractionDockerService: TAiDockerService = {
@@ -27,7 +29,14 @@ export const DocumentTableExtractionDockerService: TAiDockerService = {
 	ImageContext: AiEngineImageContext(["document/table-extraction", "worker_common.py"]),
 	Dockerfile: "document/table-extraction/Dockerfile",
 	InternalUrl: "/document-table-extraction",
+	SupportsModelVariants: true,
 	get DockerVolume() {
-		return [`${AiEngine.modelsPath}/document:/data`]
+		return [`${AiEngine.modelsPath}:/data/models`]
 	},
+
 }
+
+export const DocumentDockerServices: TAiDockerService[] = [
+	DocumentParsingDockerService,
+	DocumentTableExtractionDockerService,
+]

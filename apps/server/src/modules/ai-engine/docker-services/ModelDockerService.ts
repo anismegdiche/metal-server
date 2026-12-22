@@ -1,3 +1,4 @@
+import { AiEngine } from "../AiEngine"
 //
 //
 //
@@ -20,6 +21,11 @@ export const GliClassDockerService: TAiDockerService = {
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-model-gliclass:1.0.0`,
 	ImageContext: AiEngineImageContext(["model/gliclass"]),
 	Dockerfile: "model/gliclass/Dockerfile",
+	SupportsModelVariants: true,
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}:/data/models`]
+	},
+
 }
 
 /** sentence-transformers + paraphrase-multilingual-MiniLM-L12-v2 weights, FROM base-text */
@@ -28,6 +34,11 @@ export const SentenceTransformersDockerService: TAiDockerService = {
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-model-sentence-transformers:1.0.0`,
 	ImageContext: AiEngineImageContext(["model/sentence-transformers"]),
 	Dockerfile: "model/sentence-transformers/Dockerfile",
+	SupportsModelVariants: true,
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}:/data/models`]
+	},
+
 }
 
 /** GLiNER + multilingual PII weights, FROM base-text */
@@ -36,6 +47,11 @@ export const GlinerDockerService: TAiDockerService = {
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-model-gliner:1.0.0`,
 	ImageContext: AiEngineImageContext(["model/gliner"]),
 	Dockerfile: "model/gliner/Dockerfile",
+	SupportsModelVariants: true,
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}:/data/models`]
+	},
+
 }
 
 /** Docling + layout / table / OCR weights, FROM base-image */
@@ -44,6 +60,11 @@ export const DoclingDockerService: TAiDockerService = {
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-model-docling:1.0.0`,
 	ImageContext: AiEngineImageContext(["model/docling"]),
 	Dockerfile: "model/docling/Dockerfile",
+	SupportsModelVariants: true,
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}:/data/models`]
+	},
+
 }
 
 /** faster-whisper + small int8 weights, FROM base-audio */
@@ -52,6 +73,11 @@ export const WhisperDockerService: TAiDockerService = {
 	ImageName: `${DOCKER.AI_ENGINE_PREFIX}-model-whisper:1.0.0`,
 	ImageContext: AiEngineImageContext(["model/whisper"]),
 	Dockerfile: "model/whisper/Dockerfile",
+	SupportsModelVariants: true,
+	get DockerVolume() {
+		return [`${AiEngine.modelsPath}:/data/models`]
+	},
+
 }
 
 /** All model images, in build order */

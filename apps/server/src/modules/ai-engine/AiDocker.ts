@@ -3,6 +3,7 @@
 //
 
 import fs from "node:fs"
+import path from "node:path"
 import { Logger } from "@metal/logger"
 import { JsonUtils, StringUtils } from "@metal/utils"
 import Docker from "dockerode"
@@ -13,6 +14,14 @@ import { ConfigManager } from "../core/ConfigManager"
 import type { U__server_ai_engines } from "../core/types/U__server"
 import { HttpErrorInternalServerError } from "../errors/HttpErrors"
 import { getAiPerfConfig } from "./aiPerfConfig"
+import {
+	AiImageNameForVariant,
+	AiModelVolumeForVariant,
+	BindMountHostPath,
+	type TAiImageVariant,
+	IsBindMount,
+	ResolveAiImageVariant,
+} from "./aiImageVariant"
 import { DOCKER } from "./consts/DOCKER"
 import { CaddyDockerService } from "./docker-services/CaddyDockerService"
 import type { TAiDockerService } from "./types/TAiDockerService"
@@ -28,6 +37,7 @@ export class AiDocker {
 	static Instances: Map<string, TAiDockerService> = new Map()
 	static PendingBatchesByService: Map<string, number> = new Map()
 	private static PendingScaleChecks: Map<string, Promise<void>> = new Map()
+	static ImageVariant: TAiImageVariant = ResolveAiImageVariant()
 
 	static Config: U__server_ai_engines
 
@@ -252,10 +262,12 @@ export class AiDocker {
 
 	@Logger.LogFunction()
 	static async BuildServiceImage(service: TAiDockerService): Promise<void> {
+		const variant = service.SupportsModelVariants ? AiDocker.ImageVariant : undefined
+		const imageName = variant ? AiImageNameForVariant(service.ImageName, variant) : service.ImageName
 		const existingImages = await AiDocker.docker
 			.listImages({
 				filters: {
-					reference: [service.ImageName],
+					reference: [imageName],
 				},
 			})
 			.catch((error) => {
@@ -264,16 +276,24 @@ export class AiDocker {
 			})
 
 		if (existingImages.length > 0) {
-			Logger.Info(
-				`${Logger.Out} 📦 Service '${service.Name}' image '${service.ImageName}' already exists. Skipping build.`,
-			)
+			Logger.Info(`${Logger.Out} 📦 Service '${service.Name}' image '${imageName}' already exists. Skipping build.`)
 			return
 		}
 
-		Logger.Info(`${Logger.In} 🔨 Building service '${service.Name}' image '${service.ImageName}'...`)
+		Logger.Info(`${Logger.In} 🔨 Building service '${service.Name}' image '${imageName}'${variant ? ` (${variant})` : ""}...`)
 
-		const buildOptions: Docker.ImageBuildOptions = { t: service.ImageName }
+		const buildOptions: Docker.ImageBuildOptions = {
+			t: imageName,
+			version: "2",
+		}
 		if (service.Dockerfile) buildOptions.dockerfile = service.Dockerfile
+		if (variant) {
+			buildOptions.buildargs = {
+				...(service.BuildArgs ?? {}),
+				VARIANT: variant,
+			}
+			;(buildOptions as Docker.ImageBuildOptions & { target?: string }).target = variant
+		}
 
 		const stream = await AiDocker.docker.buildImage(service.ImageContext as Docker.ImageBuildContext, buildOptions)
 
@@ -291,7 +311,7 @@ export class AiDocker {
 				if (_settled) return
 				_settled = true
 				cleanup()
-				Logger.Error(`${Logger.Out} 🔨 ❌ Error building '${service.ImageName}' image: ${error.message}`)
+				Logger.Error(`${Logger.Out} 🔨 ❌ Error building '${imageName}' image: ${error.message}`)
 				if ("destroy" in stream && typeof stream.destroy === "function") stream.destroy()
 				reject(error)
 			}
@@ -315,21 +335,21 @@ export class AiDocker {
 				// Last part may be incomplete, keep it in buffer
 				_streamData = lines.pop() || ""
 
-				for (const line of lines) logEntries(AiDocker._convertStreamToLog(line), service.ImageName)
+				for (const line of lines) logEntries(AiDocker._convertStreamToLog(line), imageName)
 			}
 
 			const onEnd = () => {
 				if (_settled) return
 
 				if (_streamData.length > 0) {
-					logEntries(AiDocker._convertStreamToLog(_streamData), service.ImageName)
+					logEntries(AiDocker._convertStreamToLog(_streamData), imageName)
 					_streamData = ""
 					if (_settled) return
 				}
 
 				_settled = true
 				cleanup()
-				Logger.Info(`${Logger.Out} ✔️  Building '${service.ImageName}' image finished successfully`)
+				Logger.Info(`${Logger.Out} ✔️  Building '${imageName}' image finished successfully`)
 				resolve()
 			}
 
@@ -337,7 +357,7 @@ export class AiDocker {
 				if (_settled) return
 				_settled = true
 				cleanup()
-				Logger.Error(`${Logger.Out} ❌ Error building '${service.ImageName}' image: ${err}`)
+				Logger.Error(`${Logger.Out} ❌ Error building '${imageName}' image: ${err}`)
 				reject(err)
 			}
 
@@ -366,11 +386,26 @@ export class AiDocker {
 		Assert.Var<number>(_scaleDownGracePeriod, "server.ai-engines.scale-down-grace-period is not defined")
 
 		const serviceName = service.InstanceName ?? service.Name
-		const containerName = `${DOCKER.AI_ENGINE_PREFIX}_${serviceName}_${Date.now()}`
+		const variant = service.SupportsModelVariants ? AiDocker.ImageVariant : undefined
+		const containerName = `${DOCKER.AI_ENGINE_PREFIX}_${serviceName}_${variant ?? "default"}_${Date.now()}`
 		const serviceIndex = Array.from(AiDocker.Instances.keys()).indexOf(serviceName)
+		const imageName = variant ? AiImageNameForVariant(service.ImageName, variant) : service.ImageName
+		const dockerVolume = variant ? AiModelVolumeForVariant(service.DockerVolume, variant) : service.DockerVolume
+
+		// Slim images download their models at startup into the mounted /data/models, so an empty
+		// mount is valid: only ensure bind-mount host directories exist.
+		if (variant === "slim" && dockerVolume?.length) {
+			for (const binding of dockerVolume) {
+				if (!IsBindMount(binding)) continue // Compose-managed named volumes are created on demand.
+				const hostPath = BindMountHostPath(binding)
+				if (!hostPath) continue
+				const resolved = path.resolve(hostPath)
+				if (!fs.existsSync(resolved)) fs.mkdirSync(resolved, { recursive: true })
+			}
+		}
 
 		const container = await AiDocker.docker.createContainer({
-			Image: service.ImageName,
+			Image: imageName,
 			name: containerName,
 			Hostname: containerName,
 			NetworkingConfig: {
@@ -389,6 +424,7 @@ export class AiDocker {
 			Labels: {
 				service: serviceName,
 				scaled: "true",
+				variant: variant ?? "default",
 
 				caddy_ingress_network: DOCKER.AI_NETWORK,
 
@@ -427,8 +463,8 @@ export class AiDocker {
 				// Network
 				NetworkMode: DOCKER.AI_NETWORK,
 
-				// Volume
-				Binds: service.DockerVolume,
+				// Volume (slim only; full images bake the model in)
+				Binds: dockerVolume,
 
 				// CPU Configuration
 				NanoCpus: _cpu * 1_000_000_000, // 4 CPUs (1 CPU = 1e9 nanocpus)
@@ -542,10 +578,13 @@ export class AiDocker {
 
 	@Logger.LogFunction()
 	static async ListActiveContainers(service: TAiDockerService): Promise<Docker.ContainerInfo[]> {
+		const variant = service.SupportsModelVariants ? AiDocker.ImageVariant : undefined
+		const labels = [`service=${service.InstanceName ?? service.Name}`]
+		if (variant) labels.push(`variant=${variant}`)
 		return AiDocker.docker
 			.listContainers({
 				filters: {
-					label: [`service=${service.InstanceName ?? service.Name}`],
+					label: labels,
 				},
 			})
 			.catch(() => {

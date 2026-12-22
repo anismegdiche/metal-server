@@ -1,0 +1,123 @@
+# Slim-only model mounts. Never include this override for `full` builds:
+# full images bake the models in, and a mount here would hide them.
+services:
+  model-gliclass:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  model-sentence-transformers:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  model-gliner:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  model-docling:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  model-whisper:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-emotion-detection-en:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-keyword-extraction-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-language-detection-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-question-answering-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-similarity-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-sentiment-analysis-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-summarization-en:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-toxicity-detection-en:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-translation-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-zero-shot-classification-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-zero-shot-classification-en:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-pii-detection-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-entity-extraction-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-structured-extraction-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-few-shot-classification-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-address-parsing-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  text-value-normalization-xx:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  ocr:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  ocr-handwriting:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-image-classification:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-image-segmentation:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-image-to-text:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-object-detection:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-visual-question-answering:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-zero-shot-classification:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-barcode-reading:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  image-anonymization:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  audio-audio-classification:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  audio-automatic-speech-recognition:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  audio-speaker-diarization:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  document-parsing:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  document-table-extraction:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  data-anomaly-detection:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  data-forecasting:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models
+  data-column-type-detection:
+    volumes:
+      - ${AI_MODELS_PATH:-./models}:/data/models

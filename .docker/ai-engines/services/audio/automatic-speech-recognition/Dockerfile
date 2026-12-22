@@ -1,4 +1,5 @@
-FROM metal-ai-engine-model-whisper:1.0.0
+ARG VARIANT=slim
+FROM metal-ai-engine-model-whisper:1.0.0-${VARIANT} AS base
 
 ENV PYTHONUNBUFFERED=1
 ENV HF_HUB_DISABLE_XET=1
@@ -10,7 +11,6 @@ WORKDIR /app
 
 # The weights are baked into the image: never reach the Hub at runtime (WhisperModel(MODEL_ID,
 # download_root=...) otherwise queries the Hub on every start and can hang without network).
-ENV HF_HUB_OFFLINE=1
 
 COPY worker_common.py ./worker_common.py
 COPY audio/automatic-speech-recognition/app.py ./
@@ -21,3 +21,15 @@ HEALTHCHECK --interval=10s --timeout=10s --start-period=30s --retries=3 \
 EXPOSE 5000
 
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
+
+FROM base AS converter
+
+FROM base AS full
+
+ENV HF_HUB_OFFLINE=1
+ENTRYPOINT []
+COPY --from=metal-ai-engine-model-whisper:1.0.0-full /data/models/whisper /data/models/whisper
+
+FROM base AS slim
+
+# Parent slim startup entrypoint downloads the shared model into /data/models.
